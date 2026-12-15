@@ -2,7 +2,7 @@
 
 | Status | Date | Deciders | Design doc | Supersedes |
 | --- | --- | --- | --- | --- |
-| Proposed | 2026-12-15 | Nassim Afrete | [Mira MVP](../design/mira-mvp.md) | — |
+| Accepted | 2026-12-15 | Nassim Afrete | [Mira MVP](../design/mira-mvp.md) | — |
 
 ## Context
 A project's id names its log folder in Application Support ([ADR-0010](0010-sqlite-event-log-in-application-support.md)) and lives in the repo's `.mira/project.yaml`. Every event carries a `featureId` forever ([ADR-0011](0011-versioned-event-envelope-with-upcasters.md)). Both ids are written once and never change.

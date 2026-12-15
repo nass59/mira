@@ -2,7 +2,7 @@
 
 | Status | Date | Deciders | Design doc | Supersedes |
 | --- | --- | --- | --- | --- |
-| Proposed | 2026-12-15 | Nassim Afrete | [Mira MVP](../design/mira-mvp.md) | — |
+| Accepted | 2026-12-15 | Nassim Afrete | [Mira MVP](../design/mira-mvp.md) | — |
 
 ## Context
 `seq` is per project ([ADR-0011](0011-versioned-event-envelope-with-upcasters.md)), so a resume point from `Last-Event-ID` only means something inside one project's log. Slice 0 closed the stream on any error, because a new core launch gets a new port and token.

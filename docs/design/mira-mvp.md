@@ -210,8 +210,8 @@ There are no users to migrate, so there are no feature flags. Rollback means ins
 | 2026-12-15 | SVG diagrams for our docs, Mermaid for agents | [ADR-0016](../adr/0016-svg-diagrams-for-human-docs.md) | Nassim Afrete |
 | 2026-12-15 | Bun as the only package manager (replaces pnpm from ADR-0006) | [ADR-0017](../adr/0017-bun-as-the-only-package-manager.md) | Nassim Afrete |
 | 2026-12-15 | Core token accepted in the query for the event stream | [ADR-0018](../adr/0018-token-in-query-for-event-stream.md) | Nassim Afrete |
-| 2026-12-15 | Projects identified by a slug in `project.yaml`, features by UUIDv7 (proposed) | [ADR-0019](../adr/0019-project-slug-and-feature-uuid-ids.md) | Nassim Afrete |
-| 2026-12-15 | One event stream per project; the UI refetches on each event (proposed) | [ADR-0020](../adr/0020-one-event-stream-per-project.md) | Nassim Afrete |
+| 2026-12-15 | Projects identified by a slug in `project.yaml`, features by UUIDv7 | [ADR-0019](../adr/0019-project-slug-and-feature-uuid-ids.md) | Nassim Afrete |
+| 2026-12-15 | One event stream per project; the UI refetches on each event | [ADR-0020](../adr/0020-one-event-stream-per-project.md) | Nassim Afrete |
 
 ## Links
 
