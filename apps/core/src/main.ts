@@ -1,0 +1,25 @@
+import { randomBytes } from "node:crypto";
+import { formatHandshake } from "@mira/contract/handshake";
+import { createHandler } from "./server.ts";
+
+// The packaged app's WebView, and the Vite dev server that `tauri dev` loads.
+const ALLOWED_ORIGINS = new Set(["tauri://localhost", "http://localhost:1420"]);
+
+const token = randomBytes(32).toString("base64url");
+const handler = createHandler({ token, allowedOrigins: ALLOWED_ORIGINS });
+
+const server = Bun.serve({
+	hostname: "127.0.0.1",
+	port: 0,
+	// Above the SSE heartbeat, so Bun never closes a live stream as idle.
+	idleTimeout: 30,
+	fetch: (request, bunServer) => handler(request, bunServer.port ?? 0),
+});
+
+console.log(formatHandshake({ port: server.port ?? 0, token }));
+
+// The shell holds our stdin: when it closes, the app is gone and the core must not linger.
+if (process.argv.includes("--exit-with-stdin")) {
+	process.stdin.on("end", () => process.exit(0));
+	process.stdin.resume();
+}

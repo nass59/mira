@@ -199,6 +199,8 @@ There are no users to migrate, so there are no feature flags. Rollback means ins
 | 2026-12-15 | Two apps and two packages | [ADR-0014](../adr/0014-two-apps-two-packages.md) | Nassim Afrete |
 | 2026-12-15 | Zod for events and API schemas | [ADR-0015](../adr/0015-zod-for-schemas.md) | Nassim Afrete |
 | 2026-12-15 | SVG diagrams for our docs, Mermaid for agents | [ADR-0016](../adr/0016-svg-diagrams-for-human-docs.md) | Nassim Afrete |
+| 2026-12-15 | Bun as the only package manager (replaces pnpm from ADR-0006) | [ADR-0017](../adr/0017-bun-as-the-only-package-manager.md) | Nassim Afrete |
+| 2026-12-15 | Core token accepted in the query for the event stream | [ADR-0018](../adr/0018-token-in-query-for-event-stream.md) | Nassim Afrete |
 
 ## Links
 

@@ -1,0 +1,31 @@
+:root {
+	color-scheme: light dark;
+	font-family: system-ui, sans-serif;
+}
+
+.app {
+	padding: 2rem;
+}
+
+.core-status {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+.core-status::before {
+	content: "";
+	inline-size: 0.625rem;
+	block-size: 0.625rem;
+	border-radius: 50%;
+	background: GrayText;
+}
+
+/* Text says the state too, so color is never the only signal. */
+.core-status[data-status="connected"]::before {
+	background: #1a7f37;
+}
+
+.core-status[data-status="disconnected"]::before {
+	background: #cf222e;
+}

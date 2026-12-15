@@ -2,7 +2,7 @@
 
 | Status | Date | Deciders | Design doc | Supersedes |
 | --- | --- | --- | --- | --- |
-| Accepted | 2026-12-15 | Nassim Afrete | [Mira MVP](../design/mira-mvp.md) | — |
+| Accepted; package manager superseded by [ADR-0017](0017-bun-as-the-only-package-manager.md) | 2026-12-15 | Nassim Afrete | [Mira MVP](../design/mira-mvp.md) | — |
 
 ## Context
 The constraints are TypeScript everywhere and a Turborepo monorepo. The user's `turborepo-nextjs` repo already has a proven setup and written code standards.

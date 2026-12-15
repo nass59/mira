@@ -1,0 +1,33 @@
+{
+	"name": "mira",
+	"private": true,
+	"workspaces": [
+		"apps/*",
+		"packages/*"
+	],
+	"scripts": {
+		"dev": "turbo run dev --filter=@mira/desktop",
+		"build": "turbo run build",
+		"lint": "vp check",
+		"format": "vp check --fix",
+		"typecheck": "turbo run typecheck",
+		"test": "turbo run test",
+		"check-dependencies": "sherif",
+		"boundaries": "turbo boundaries",
+		"clean": "git clean -xdf node_modules"
+	},
+	"devDependencies": {
+		"sherif": "^1.13.0",
+		"turbo": "2.11.14",
+		"typescript": "^7.0.2",
+		"vite-plus": "^1.10.0"
+	},
+	"overrides": {
+		"vite": "npm:@voidzero-dev/vite-plus-core@8.4.2000",
+		"vitest": "5.1.2"
+	},
+	"engines": {
+		"bun": ">=1.4"
+	},
+	"packageManager": "bun@1.4.5"
+}

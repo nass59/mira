@@ -1,0 +1,21 @@
+{
+	"name": "@mira/contract",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"exports": {
+		"./handshake": "./src/handshake.ts"
+	},
+	"scripts": {
+		"test": "vp test",
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"zod": "^4.6.7"
+	},
+	"devDependencies": {
+		"@mira/typescript-config": "workspace:*",
+		"typescript": "^7.0.2",
+		"vite-plus": "^1.10.0"
+	}
+}

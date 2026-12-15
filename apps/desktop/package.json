@@ -1,0 +1,33 @@
+{
+	"name": "@mira/desktop",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"dev": "tauri dev",
+		"dev:web": "vp dev",
+		"build:web": "vp build",
+		"tauri": "tauri",
+		"test": "vp test",
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@mira/contract": "workspace:*",
+		"@tauri-apps/api": "^2.13.0",
+		"@tauri-apps/plugin-shell": "^2.6.0",
+		"@ui-sdk/core": "0.1.0-beta.25",
+		"@ui-sdk/react": "0.1.0-beta.25",
+		"react": "^19.3.1",
+		"react-dom": "^19.3.1"
+	},
+	"devDependencies": {
+		"@mira/typescript-config": "workspace:*",
+		"@tauri-apps/cli": "^2.13.1",
+		"@types/node": "^26.6.12",
+		"@types/react": "^19.3.4",
+		"@types/react-dom": "^19.3.0",
+		"@vitejs/plugin-react": "^6.3.1",
+		"typescript": "^7.0.2",
+		"vite-plus": "^1.10.0"
+	}
+}
