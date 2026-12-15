@@ -98,7 +98,7 @@ The event log is the only source of truth; every other table is a projection the
 
 There is one such database per project, plus a small global database in `Application Support/Mira/mira.sqlite` that lists projects (id, name, repo path). Retention is forever in the MVP; see Open questions.
 
-Projections are updated in the same transaction as the append, so the UI never sees an event without its effect. Rebuilding all projections replays events in `seq` order, in O(n) time. At an estimated 200 events per feature, 1,000 features means 200,000 events; slice 1 measures the replay time.
+Projections are updated in the same transaction as the append, so the UI never sees an event without its effect. Rebuilding all projections replays events in `seq` order, in O(n) time. At an estimated 200 events per feature, 1,000 features means 200,000 events. Measured in slice 1 (issue #3) on the M4 Max with `bun:sqlite`: opening a log of 200,000 events and replaying them takes about 1.0 s, and an append about 50 µs.
 
 The decision tier in git uses a fixed layout inside the target repo, so anyone can find the "why" without Mira.
 
@@ -123,12 +123,14 @@ All requests and responses are Zod schemas in `packages/contract`, shared by the
 | Query | `listInbox`, `listFeatures` | Current projections |
 | Query | `featureTimeline`, `projectFeed` | Events, filtered by feature, type or role |
 | Query | `docVersions` | Versions of a doc with their producing event |
-| Stream | `GET /events` (SSE) | Every new event; resumes from `Last-Event-ID` = `seq` |
+| Stream | `GET /projects/:id/events` (SSE) | Every new event of one project; resumes from `Last-Event-ID` = `seq` ([ADR-0020](../adr/0020-one-event-stream-per-project.md)) |
+| Stream | `GET /events` (SSE) | Core liveness for the status in the window |
 
 Event types follow the envelope of [ADR-0011](../adr/0011-versioned-event-envelope-with-upcasters.md). The MVP needs these:
 
 | Group | Types |
 | --- | --- |
+| Project | `project.added` (the first event of every log, [ADR-0019](../adr/0019-project-slug-and-feature-uuid-ids.md)) |
 | Feature | `feature.requested`, `feature.stopped`, `feature.completed` |
 | Run | `run.queued`, `run.started`, `run.finished`, `run.failed`, `budget.stopped` |
 | Artifact | `artifact.committed` (PRD, design doc, ADR, review) |
@@ -159,7 +161,7 @@ The choice at the level of this doc is how to hold the state of features and age
 
 > **Risk:** prompt injection from repo content. A file in the target repo can instruct an agent to write elsewhere or leak data. Likelihood: medium; impact: high. Mitigation: guards are enforced in code, not in prompts, and writes outside `docs/` fail the run. The PM's web tool is still an exit path for data; see Open questions.
 
-> **Risk:** the two SQLite drivers (Bun in production, Node in tests) behave differently. Likelihood: low; impact: medium. Mitigation: shared SQL with no driver-specific features, plus one smoke test on the compiled sidecar ([ADR-0010](../adr/0010-sqlite-event-log-in-application-support.md)).
+> **Risk:** the two SQLite drivers (Bun in production, Node in tests) behave differently. Likelihood: low; impact: medium. It happened once in slice 1: on no row, `get()` returns `null` in Bun and `undefined` in Node. Mitigation: shared SQL with no driver-specific features, a driver port without `get()`, a seam-1 test that runs the core under Bun, plus one smoke test on the compiled sidecar ([ADR-0010](../adr/0010-sqlite-event-log-in-application-support.md)).
 
 > **Risk:** a crash between the git commit and the event append. Likelihood: low; impact: medium. Mitigation: git is written first and the core reconciles on restart (see the gate approval flow).
 
@@ -208,6 +210,8 @@ There are no users to migrate, so there are no feature flags. Rollback means ins
 | 2026-12-15 | SVG diagrams for our docs, Mermaid for agents | [ADR-0016](../adr/0016-svg-diagrams-for-human-docs.md) | Nassim Afrete |
 | 2026-12-15 | Bun as the only package manager (replaces pnpm from ADR-0006) | [ADR-0017](../adr/0017-bun-as-the-only-package-manager.md) | Nassim Afrete |
 | 2026-12-15 | Core token accepted in the query for the event stream | [ADR-0018](../adr/0018-token-in-query-for-event-stream.md) | Nassim Afrete |
+| 2026-12-15 | Projects identified by a slug in `project.yaml`, features by UUIDv7 (proposed) | [ADR-0019](../adr/0019-project-slug-and-feature-uuid-ids.md) | Nassim Afrete |
+| 2026-12-15 | One event stream per project; the UI refetches on each event (proposed) | [ADR-0020](../adr/0020-one-event-stream-per-project.md) | Nassim Afrete |
 
 ## Links
 

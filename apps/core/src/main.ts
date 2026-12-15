@@ -1,12 +1,21 @@
+import { Database } from "bun:sqlite";
 import { randomBytes } from "node:crypto";
+import { homedir } from "node:os";
+import { join } from "node:path";
 import { formatHandshake } from "@mira/contract/handshake";
+import { openProjects } from "@mira/core/projects";
 import { createHandler } from "./server.ts";
 
 // The packaged app's WebView, and the Vite dev server that `tauri dev` loads.
 const ALLOWED_ORIGINS = new Set(["tauri://localhost", "http://localhost:1420"]);
 
+// ADR-0010: outside every repo, so `git clean` can't delete it. The override is for smoke tests.
+const DATA_DIR =
+	process.env["MIRA_DATA_DIR"] ?? join(homedir(), "Library", "Application Support", "Mira");
+
 const token = randomBytes(32).toString("base64url");
-const handler = createHandler({ token, allowedOrigins: ALLOWED_ORIGINS });
+const projects = openProjects({ dataDir: DATA_DIR, openDb: (path) => new Database(path) });
+const handler = createHandler({ token, allowedOrigins: ALLOWED_ORIGINS, projects });
 
 const server = Bun.serve({
 	hostname: "127.0.0.1",

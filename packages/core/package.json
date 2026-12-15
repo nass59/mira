@@ -1,0 +1,22 @@
+{
+	"name": "@mira/core",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"exports": {
+		"./projects": "./src/projects.ts",
+		"./sqlite": "./src/sqlite.ts"
+	},
+	"scripts": {
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@mira/contract": "workspace:*",
+		"yaml": "^2.9.0"
+	},
+	"devDependencies": {
+		"@mira/typescript-config": "workspace:*",
+		"@types/node": "^26.6.12",
+		"typescript": "^7.0.2"
+	}
+}

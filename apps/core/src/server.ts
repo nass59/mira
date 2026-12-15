@@ -1,15 +1,25 @@
 import { timingSafeEqual } from "node:crypto";
+import { addProjectRequest, requestFeatureRequest } from "@mira/contract/api";
+import type { MiraEvent } from "@mira/contract/events";
+import { ProjectError, type ProjectLog, type Projects } from "@mira/core/projects";
+import type { z } from "zod";
 
 type Options = {
 	token: string;
 	allowedOrigins: ReadonlySet<string>;
+	projects: Projects;
 	heartbeatMs?: number;
 };
 
-export type Handler = (request: Request, port: number) => Response;
+export type Handler = (request: Request, port: number) => Promise<Response>;
 
 // A plain fetch handler, so tests call it without Bun. The four guards come from ADR-0012.
-export function createHandler({ token, allowedOrigins, heartbeatMs = 5_000 }: Options): Handler {
+export function createHandler({
+	token,
+	allowedOrigins,
+	projects,
+	heartbeatMs = 5_000,
+}: Options): Handler {
 	const expected = Buffer.from(token);
 
 	function hasToken(request: Request): boolean {
@@ -19,7 +29,7 @@ export function createHandler({ token, allowedOrigins, heartbeatMs = 5_000 }: Op
 		return given.length === expected.length && timingSafeEqual(given, expected);
 	}
 
-	return (request, port) => {
+	return async (request, port) => {
 		const origin = request.headers.get("origin");
 		// A browser always sends Host; it differs when a page reaches us through DNS rebinding.
 		const host = request.headers.get("host") ?? new URL(request.url).host;
@@ -45,34 +55,170 @@ export function createHandler({ token, allowedOrigins, heartbeatMs = 5_000 }: Op
 			return new Response("Unauthorized", { status: 401, headers: cors });
 		}
 
-		const { pathname } = new URL(request.url);
+		const response = await route(request, projects, heartbeatMs);
 
-		if (request.method === "GET" && pathname === "/health") {
-			return Response.json({ status: "ok" }, { headers: cors });
+		for (const [name, value] of Object.entries(cors)) {
+			response.headers.set(name, value);
 		}
 
-		if (request.method === "GET" && pathname === "/events") {
-			return new Response(eventStream(heartbeatMs), {
-				headers: { ...cors, "content-type": "text/event-stream", "cache-control": "no-store" },
-			});
-		}
-
-		return new Response("Not found", { status: 404, headers: cors });
+		return response;
 	};
 }
 
-// For now the stream only proves the core is alive; domain events arrive with the event log (#3).
-function eventStream(heartbeatMs: number): ReadableStream<Uint8Array> {
-	const encoder = new TextEncoder();
-	let timer: ReturnType<typeof setInterval> | undefined;
+async function route(request: Request, projects: Projects, heartbeatMs: number): Promise<Response> {
+	const { method } = request;
+	const [collection, projectId, resource, ...rest] = new URL(request.url).pathname
+		.split("/")
+		.filter(Boolean);
 
-	return new ReadableStream({
+	if (collection === "health" && projectId === undefined && method === "GET") {
+		return Response.json({ status: "ok" });
+	}
+
+	if (collection === "events" && projectId === undefined && method === "GET") {
+		return eventStream(heartbeatMs, (send) => send("event: ready\ndata: {}\n\n"));
+	}
+
+	if (collection !== "projects" || rest.length > 0) {
+		return notFound();
+	}
+
+	if (projectId === undefined) {
+		if (method === "GET") {
+			return Response.json(projects.list());
+		}
+
+		if (method === "POST") {
+			const body = await parseBody(request, addProjectRequest);
+
+			if (body instanceof Response) {
+				return body;
+			}
+
+			try {
+				return Response.json(projects.add(body.repoPath), { status: 201 });
+			} catch (error) {
+				if (error instanceof ProjectError) {
+					return badRequest(error.message);
+				}
+
+				throw error;
+			}
+		}
+
+		return notFound();
+	}
+
+	const log = projects.log(projectId);
+
+	if (log === undefined) {
+		return notFound();
+	}
+
+	if (resource === "features" && method === "GET") {
+		return Response.json(log.features());
+	}
+
+	if (resource === "features" && method === "POST") {
+		const body = await parseBody(request, requestFeatureRequest);
+
+		return body instanceof Response
+			? body
+			: Response.json(log.requestFeature(body), { status: 201 });
+	}
+
+	if (resource === "events" && method === "GET") {
+		return projectEvents(request, log, heartbeatMs);
+	}
+
+	return notFound();
+}
+
+// Resumes after `Last-Event-ID` (a seq) when the browser reconnects, else starts at the head.
+function projectEvents(request: Request, log: ProjectLog, heartbeatMs: number): Response {
+	const lastEventId = request.headers.get("last-event-id");
+	const after = lastEventId === null ? log.head() : Number(lastEventId);
+
+	if (!Number.isSafeInteger(after) || after < 0) {
+		return badRequest("Last-Event-ID must be an event seq");
+	}
+
+	return eventStream(heartbeatMs, (send) => {
+		const sendEvent = (event: MiraEvent) =>
+			send(`id: ${event.seq}\ndata: ${JSON.stringify(event)}\n\n`);
+
+		// Reading the backlog and subscribing in the same tick leaves no gap and no duplicate:
+		// appends are synchronous, so none can land in between.
+		for (const event of log.read(after)) {
+			sendEvent(event);
+		}
+
+		return log.subscribe(sendEvent);
+	});
+}
+
+// `start` writes the first messages and returns what to undo when the client goes away.
+function eventStream(
+	heartbeatMs: number,
+	start: (send: (chunk: string) => void) => (() => void) | void,
+): Response {
+	const encoder = new TextEncoder();
+	let stop = () => {};
+
+	const body = new ReadableStream<Uint8Array>({
 		start(controller) {
-			controller.enqueue(encoder.encode("event: ready\ndata: {}\n\n"));
-			timer = setInterval(() => controller.enqueue(encoder.encode(": ping\n\n")), heartbeatMs);
+			const send = (chunk: string) => {
+				try {
+					controller.enqueue(encoder.encode(chunk));
+				} catch {
+					stop();
+				}
+			};
+
+			send("retry: 1000\n\n");
+
+			const unsubscribe = start(send);
+			const timer = setInterval(() => send(": ping\n\n"), heartbeatMs);
+
+			stop = () => {
+				clearInterval(timer);
+				unsubscribe?.();
+			};
 		},
 		cancel() {
-			clearInterval(timer);
+			stop();
 		},
 	});
+
+	return new Response(body, {
+		headers: { "content-type": "text/event-stream", "cache-control": "no-store" },
+	});
+}
+
+async function parseBody<T>(request: Request, schema: z.ZodType<T>): Promise<T | Response> {
+	let json: unknown;
+
+	try {
+		json = await request.json();
+	} catch {
+		return badRequest("The body must be JSON");
+	}
+
+	const parsed = schema.safeParse(json);
+
+	if (parsed.success) {
+		return parsed.data;
+	}
+
+	const issue = parsed.error.issues[0];
+
+	return badRequest(`${issue?.path.join(".") || "body"}: ${issue?.message}`);
+}
+
+function badRequest(message: string): Response {
+	return Response.json({ error: message }, { status: 400 });
+}
+
+function notFound(): Response {
+	return new Response("Not found", { status: 404 });
 }
