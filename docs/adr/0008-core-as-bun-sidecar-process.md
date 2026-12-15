@@ -2,7 +2,7 @@
 
 | Status | Date | Deciders | Design doc | Supersedes |
 | --- | --- | --- | --- | --- |
-| Accepted | 2026-12-15 | Nassim Afrete | — (step 3) | — |
+| Accepted | 2026-12-15 | Nassim Afrete | [Mira MVP](../design/mira-mvp.md) | — |
 
 ## Context
 The core runs agents, the workflow engine, git and the event log. Tauri's backend is Rust, and the agent SDK needs a JavaScript runtime. Agents should keep running when the window closes.

@@ -2,7 +2,7 @@
 
 | Status | Date | Deciders | Design doc | Supersedes |
 | --- | --- | --- | --- | --- |
-| Accepted | 2026-12-15 | Nassim Afrete | — (step 3) | — |
+| Accepted | 2026-12-15 | Nassim Afrete | [Mira MVP](../design/mira-mvp.md) | — |
 
 ## Context
 The UI needs accessible inbox lists, dialogs, menus and a doc viewer with text selection. The user already builds interfaces with ui-sdk in `turborepo-nextjs`, with a skill that guides agents.

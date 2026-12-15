@@ -2,7 +2,7 @@
 
 | Status | Date | Deciders | Design doc | Supersedes |
 | --- | --- | --- | --- | --- |
-| Accepted | 2026-12-15 | Nassim Afrete | — (step 3) | — |
+| Accepted | 2026-12-15 | Nassim Afrete | [Mira MVP](../design/mira-mvp.md) | — |
 
 ## Context
 Events are never edited, so their shape lasts forever. Traceability needs every event tied to what caused it, in a reliable order.

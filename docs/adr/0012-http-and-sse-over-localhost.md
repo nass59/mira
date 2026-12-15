@@ -2,7 +2,7 @@
 
 | Status | Date | Deciders | Design doc | Supersedes |
 | --- | --- | --- | --- | --- |
-| Accepted | 2026-12-15 | Nassim Afrete | — (step 3) | — |
+| Accepted | 2026-12-15 | Nassim Afrete | [Mira MVP](../design/mira-mvp.md) | — |
 
 ## Context
 The UI runs in WKWebView and the core is a Bun sidecar ([ADR-0008](0008-core-as-bun-sidecar-process.md)). Live updates only flow from the core to the UI. A localhost port is reachable by any local process and by web pages in the browser.

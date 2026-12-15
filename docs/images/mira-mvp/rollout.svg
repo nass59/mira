@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1220" height="330" viewBox="0 0 1220 330" role="img" aria-label="Seven slices in order: 1 event log and decision inbox, no agents; 2 config loader for roles and team; 3 first agent, the PM, in a worktree with guards; 4 design phase with Architect, security loop and cost measured; 5 doc viewer and read-only chat; 6 failures and budgets; 7 packaging and dogfooding on Mira.">
+<title>MVP slices</title>
+<style>
+:root{--bg:#ffffff;--panel:#f6f8fa;--border:#d0d7de;--text:#1f2328;--muted:#59636e;--blue:#0969da;--green:#1a7f37;--amber:#9a6700;--purple:#8250df;--red:#cf222e}
+@media (prefers-color-scheme: dark){:root{--bg:#0d1117;--panel:#161b22;--border:#30363d;--text:#e6edf3;--muted:#8b949e;--blue:#58a6ff;--green:#3fb950;--amber:#f0b72f;--purple:#bc8cff;--red:#f85149}}
+.bg{fill:var(--bg)}
+.box{fill:var(--panel);stroke:var(--border);stroke-width:1.5}
+.group{fill:none;stroke:var(--border);stroke-width:1.5;stroke-dasharray:6 5}
+.proj{stroke-dasharray:5 4}
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;fill:var(--muted)}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.title{font-size:22px;font-weight:700;fill:var(--text)}
+.sub{font-size:13.5px}
+.name{font-size:15px;font-weight:600;fill:var(--text)}
+.field{font-size:12.5px;fill:var(--text)}
+.note{font-size:12.5px}
+.label{font-size:12px;font-weight:500}
+.num{font-size:11px;font-weight:700;fill:var(--bg)}
+.line{fill:none;stroke:var(--muted);stroke-width:1.6}
+.dash{stroke-dasharray:6 5}
+.life{stroke:var(--border);stroke-width:1.2;stroke-dasharray:4 4}
+.s-blue{stroke:var(--blue)}.s-green{stroke:var(--green)}.s-amber{stroke:var(--amber)}.s-purple{stroke:var(--purple)}.s-red{stroke:var(--red)}.s-text{stroke:var(--text)}
+.f-blue{fill:var(--blue)}.f-green{fill:var(--green)}.f-amber{fill:var(--amber)}.f-purple{fill:var(--purple)}.f-red{fill:var(--red)}.f-muted{fill:var(--muted)}.f-text{fill:var(--text)}
+</style>
+<defs><marker id="m-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-muted"/></marker><marker id="m-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-blue"/></marker><marker id="m-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-green"/></marker><marker id="m-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-amber"/></marker><marker id="m-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-purple"/></marker><marker id="m-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-red"/></marker></defs>
+<rect class="bg" width="1220" height="330" rx="16"/>
+<text x="40" y="52" class="title" text-anchor="start">MVP slices</text>
+<text x="40" y="76" class="sub" text-anchor="start">Each slice is usable on its own. Agents arrive in slice 3: slices 1 and 2 prove the log and inbox with scripted events.</text>
+<rect x="40" y="150" width="148" height="110" rx="10" class="box s-amber"/>
+<rect x="40" y="162" width="3" height="86" rx="1.5" class="f-amber"/>
+<text x="114.0" y="181.5" class="name" text-anchor="middle">Event log</text>
+<text x="114.0" y="200.5" class="label f-amber" text-anchor="middle">slice 1</text>
+<text x="114.0" y="218.5" class="note" text-anchor="middle">and decision inbox</text>
+<text x="114.0" y="236.5" class="note" text-anchor="middle">no agents</text>
+<path d="M188 205 H202" class="line s-muted" marker-end="url(#m-muted)"/>
+<rect x="204" y="150" width="148" height="110" rx="10" class="box s-amber"/>
+<rect x="204" y="162" width="3" height="86" rx="1.5" class="f-amber"/>
+<text x="278.0" y="181.5" class="name" text-anchor="middle">Config</text>
+<text x="278.0" y="200.5" class="label f-amber" text-anchor="middle">slice 2</text>
+<text x="278.0" y="218.5" class="note" text-anchor="middle">roles and team</text>
+<text x="278.0" y="236.5" class="note" text-anchor="middle">validated, reloaded</text>
+<path d="M352 205 H366" class="line s-muted" marker-end="url(#m-muted)"/>
+<rect x="368" y="150" width="148" height="110" rx="10" class="box s-blue"/>
+<rect x="368" y="162" width="3" height="86" rx="1.5" class="f-blue"/>
+<text x="442.0" y="181.5" class="name" text-anchor="middle">First agent</text>
+<text x="442.0" y="200.5" class="label f-blue" text-anchor="middle">slice 3</text>
+<text x="442.0" y="218.5" class="note" text-anchor="middle">PM writes a PRD</text>
+<text x="442.0" y="236.5" class="note" text-anchor="middle">worktree + guards</text>
+<path d="M516 205 H530" class="line s-muted" marker-end="url(#m-muted)"/>
+<rect x="532" y="150" width="148" height="110" rx="10" class="box s-blue"/>
+<rect x="532" y="162" width="3" height="86" rx="1.5" class="f-blue"/>
+<text x="606.0" y="181.5" class="name" text-anchor="middle">Design phase</text>
+<text x="606.0" y="200.5" class="label f-blue" text-anchor="middle">slice 4</text>
+<text x="606.0" y="218.5" class="note" text-anchor="middle">Architect, Security</text>
+<text x="606.0" y="236.5" class="note" text-anchor="middle">loop, cost measured</text>
+<path d="M680 205 H694" class="line s-muted" marker-end="url(#m-muted)"/>
+<rect x="696" y="150" width="148" height="110" rx="10" class="box s-blue"/>
+<rect x="696" y="162" width="3" height="86" rx="1.5" class="f-blue"/>
+<text x="770.0" y="181.5" class="name" text-anchor="middle">Doc viewer</text>
+<text x="770.0" y="200.5" class="label f-blue" text-anchor="middle">slice 5</text>
+<text x="770.0" y="218.5" class="note" text-anchor="middle">Markdown, Mermaid</text>
+<text x="770.0" y="236.5" class="note" text-anchor="middle">read-only chat</text>
+<path d="M844 205 H858" class="line s-muted" marker-end="url(#m-muted)"/>
+<rect x="860" y="150" width="148" height="110" rx="10" class="box s-blue"/>
+<rect x="860" y="162" width="3" height="86" rx="1.5" class="f-blue"/>
+<text x="934.0" y="181.5" class="name" text-anchor="middle">Failures</text>
+<text x="934.0" y="200.5" class="label f-blue" text-anchor="middle">slice 6</text>
+<text x="934.0" y="218.5" class="note" text-anchor="middle">retries, budgets</text>
+<text x="934.0" y="236.5" class="note" text-anchor="middle">monthly gauge</text>
+<path d="M1008 205 H1022" class="line s-muted" marker-end="url(#m-muted)"/>
+<rect x="1024" y="150" width="148" height="110" rx="10" class="box s-green"/>
+<rect x="1024" y="162" width="3" height="86" rx="1.5" class="f-green"/>
+<text x="1098.0" y="181.5" class="name" text-anchor="middle">Packaging</text>
+<text x="1098.0" y="200.5" class="label f-green" text-anchor="middle">slice 7</text>
+<text x="1098.0" y="218.5" class="note" text-anchor="middle">sidecar in the app</text>
+<text x="1098.0" y="236.5" class="note" text-anchor="middle">dogfood on Mira</text>
+<path d="M40 290 H352" class="line s-amber" marker-end="url(#m-amber)"/>
+<text x="196" y="310" class="label f-amber" text-anchor="middle">no agents: scripted features</text>
+<path d="M368 290 H1008" class="line s-blue" marker-end="url(#m-blue)"/>
+<text x="688" y="310" class="label f-blue" text-anchor="middle">agents, docs only</text>
+<path d="M1024 290 H1188" class="line s-green" marker-end="url(#m-green)"/>
+<text x="1106" y="310" class="label f-green" text-anchor="middle">Mira designs itself</text>
+</svg>

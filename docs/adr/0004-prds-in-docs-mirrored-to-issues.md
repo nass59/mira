@@ -2,7 +2,7 @@
 
 | Status | Date | Deciders | Design doc | Supersedes |
 | --- | --- | --- | --- | --- |
-| Accepted | 2026-12-15 | Nassim Afrete | — (step 3) | — |
+| Accepted | 2026-12-15 | Nassim Afrete | [Mira MVP](../design/mira-mvp.md) | — |
 
 ## Context
 The `to-prd` skill publishes PRDs as GitHub issues. The project rule is that reasoning lives in docs, and Mira's own agents write PRDs to `docs/`.

@@ -1,0 +1,142 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="620" viewBox="0 0 1240 620" role="img" aria-label="EVENT (seq, id, type, version, occurredAt, actorKind, actorRole, runId, featureId, causationId, payload) is the source of truth, and each event can cause others. Projections: FEATURE groups events, passes GATEs, triggers RUNs and produces ARTIFACTs. GATEs and RUNs raise INBOX_ITEMs, and RUNs write ARTIFACTs.">
+<title>Data model</title>
+<style>
+:root{--bg:#ffffff;--panel:#f6f8fa;--border:#d0d7de;--text:#1f2328;--muted:#59636e;--blue:#0969da;--green:#1a7f37;--amber:#9a6700;--purple:#8250df;--red:#cf222e}
+@media (prefers-color-scheme: dark){:root{--bg:#0d1117;--panel:#161b22;--border:#30363d;--text:#e6edf3;--muted:#8b949e;--blue:#58a6ff;--green:#3fb950;--amber:#f0b72f;--purple:#bc8cff;--red:#f85149}}
+.bg{fill:var(--bg)}
+.box{fill:var(--panel);stroke:var(--border);stroke-width:1.5}
+.group{fill:none;stroke:var(--border);stroke-width:1.5;stroke-dasharray:6 5}
+.proj{stroke-dasharray:5 4}
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;fill:var(--muted)}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.title{font-size:22px;font-weight:700;fill:var(--text)}
+.sub{font-size:13.5px}
+.name{font-size:15px;font-weight:600;fill:var(--text)}
+.field{font-size:12.5px;fill:var(--text)}
+.note{font-size:12.5px}
+.label{font-size:12px;font-weight:500}
+.num{font-size:11px;font-weight:700;fill:var(--bg)}
+.line{fill:none;stroke:var(--muted);stroke-width:1.6}
+.dash{stroke-dasharray:6 5}
+.life{stroke:var(--border);stroke-width:1.2;stroke-dasharray:4 4}
+.s-blue{stroke:var(--blue)}.s-green{stroke:var(--green)}.s-amber{stroke:var(--amber)}.s-purple{stroke:var(--purple)}.s-red{stroke:var(--red)}.s-text{stroke:var(--text)}
+.f-blue{fill:var(--blue)}.f-green{fill:var(--green)}.f-amber{fill:var(--amber)}.f-purple{fill:var(--purple)}.f-red{fill:var(--red)}.f-muted{fill:var(--muted)}.f-text{fill:var(--text)}
+</style>
+<defs><marker id="m-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-muted"/></marker><marker id="m-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-blue"/></marker><marker id="m-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-green"/></marker><marker id="m-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-amber"/></marker><marker id="m-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-purple"/></marker><marker id="m-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-red"/></marker></defs>
+<rect class="bg" width="1240" height="620" rx="16"/>
+<text x="40" y="52" class="title" text-anchor="start">Data model</text>
+<text x="40" y="76" class="sub" text-anchor="start">One SQLite file per project. EVENT is the source of truth; every other table is rebuilt by replaying it.</text>
+<rect x="40" y="140" width="270" height="282" rx="10" class="box s-amber"/>
+<line x1="40" y1="174" x2="310" y2="174" class="life"/>
+<text x="56" y="163" class="name mono" text-anchor="start">EVENT</text>
+<text x="56" y="196" class="field mono" text-anchor="start">seq</text>
+<text x="294" y="196" class="note mono" text-anchor="end">int PK</text>
+<text x="56" y="218" class="field mono" text-anchor="start">id</text>
+<text x="294" y="218" class="note mono" text-anchor="end">uuidv7</text>
+<text x="56" y="240" class="field mono" text-anchor="start">type</text>
+<text x="294" y="240" class="note mono" text-anchor="end">string</text>
+<text x="56" y="262" class="field mono" text-anchor="start">version</text>
+<text x="294" y="262" class="note mono" text-anchor="end">int</text>
+<text x="56" y="284" class="field mono" text-anchor="start">occurredAt</text>
+<text x="294" y="284" class="note mono" text-anchor="end">iso time</text>
+<text x="56" y="306" class="field mono" text-anchor="start">actorKind</text>
+<text x="294" y="306" class="note mono" text-anchor="end">string</text>
+<text x="56" y="328" class="field mono" text-anchor="start">actorRole</text>
+<text x="294" y="328" class="note mono" text-anchor="end">string</text>
+<text x="56" y="350" class="field mono" text-anchor="start">runId</text>
+<text x="294" y="350" class="note mono" text-anchor="end">string</text>
+<text x="56" y="372" class="field mono" text-anchor="start">featureId</text>
+<text x="294" y="372" class="note mono" text-anchor="end">string</text>
+<text x="56" y="394" class="field mono" text-anchor="start">causationId</text>
+<text x="294" y="394" class="note mono" text-anchor="end">string</text>
+<text x="56" y="416" class="field mono" text-anchor="start">payload</text>
+<text x="294" y="416" class="note mono" text-anchor="end">json</text>
+<rect x="420" y="140" width="240" height="172" rx="10" class="box proj"/>
+<line x1="420" y1="174" x2="660" y2="174" class="life"/>
+<text x="436" y="163" class="name mono" text-anchor="start">FEATURE</text>
+<text x="436" y="196" class="field mono" text-anchor="start">id</text>
+<text x="644" y="196" class="note mono" text-anchor="end">PK</text>
+<text x="436" y="218" class="field mono" text-anchor="start">title</text>
+<text x="644" y="218" class="note mono" text-anchor="end">string</text>
+<text x="436" y="240" class="field mono" text-anchor="start">state</text>
+<text x="644" y="240" class="note mono" text-anchor="end">string</text>
+<text x="436" y="262" class="field mono" text-anchor="start">branch</text>
+<text x="644" y="262" class="note mono" text-anchor="end">string</text>
+<text x="436" y="284" class="field mono" text-anchor="start">tokensUsed</text>
+<text x="644" y="284" class="note mono" text-anchor="end">int</text>
+<text x="436" y="306" class="field mono" text-anchor="start">costUsd</text>
+<text x="644" y="306" class="note mono" text-anchor="end">float</text>
+<rect x="760" y="140" width="200" height="128" rx="10" class="box proj"/>
+<line x1="760" y1="174" x2="960" y2="174" class="life"/>
+<text x="776" y="163" class="name mono" text-anchor="start">GATE</text>
+<text x="776" y="196" class="field mono" text-anchor="start">featureId</text>
+<text x="944" y="196" class="note mono" text-anchor="end">PK</text>
+<text x="776" y="218" class="field mono" text-anchor="start">gateId</text>
+<text x="944" y="218" class="note mono" text-anchor="end">PK</text>
+<text x="776" y="240" class="field mono" text-anchor="start">status</text>
+<text x="944" y="240" class="note mono" text-anchor="end">string</text>
+<text x="776" y="262" class="field mono" text-anchor="start">blockLoops</text>
+<text x="944" y="262" class="note mono" text-anchor="end">int</text>
+<rect x="760" y="310" width="200" height="150" rx="10" class="box proj"/>
+<line x1="760" y1="344" x2="960" y2="344" class="life"/>
+<text x="776" y="333" class="name mono" text-anchor="start">INBOX_ITEM</text>
+<text x="776" y="366" class="field mono" text-anchor="start">id</text>
+<text x="944" y="366" class="note mono" text-anchor="end">PK</text>
+<text x="776" y="388" class="field mono" text-anchor="start">featureId</text>
+<text x="944" y="388" class="note mono" text-anchor="end">string</text>
+<text x="776" y="410" class="field mono" text-anchor="start">kind</text>
+<text x="944" y="410" class="note mono" text-anchor="end">string</text>
+<text x="776" y="432" class="field mono" text-anchor="start">openedBySeq</text>
+<text x="944" y="432" class="note mono" text-anchor="end">int</text>
+<text x="776" y="454" class="field mono" text-anchor="start">resolvedBySeq</text>
+<text x="944" y="454" class="note mono" text-anchor="end">int</text>
+<rect x="1010" y="140" width="200" height="194" rx="10" class="box proj"/>
+<line x1="1010" y1="174" x2="1210" y2="174" class="life"/>
+<text x="1026" y="163" class="name mono" text-anchor="start">RUN</text>
+<text x="1026" y="196" class="field mono" text-anchor="start">id</text>
+<text x="1194" y="196" class="note mono" text-anchor="end">PK</text>
+<text x="1026" y="218" class="field mono" text-anchor="start">featureId</text>
+<text x="1194" y="218" class="note mono" text-anchor="end">string</text>
+<text x="1026" y="240" class="field mono" text-anchor="start">role</text>
+<text x="1194" y="240" class="note mono" text-anchor="end">string</text>
+<text x="1026" y="262" class="field mono" text-anchor="start">status</text>
+<text x="1194" y="262" class="note mono" text-anchor="end">string</text>
+<text x="1026" y="284" class="field mono" text-anchor="start">tokensIn</text>
+<text x="1194" y="284" class="note mono" text-anchor="end">int</text>
+<text x="1026" y="306" class="field mono" text-anchor="start">tokensOut</text>
+<text x="1194" y="306" class="note mono" text-anchor="end">int</text>
+<text x="1026" y="328" class="field mono" text-anchor="start">costUsd</text>
+<text x="1194" y="328" class="note mono" text-anchor="end">float</text>
+<rect x="1010" y="370" width="200" height="172" rx="10" class="box proj"/>
+<line x1="1010" y1="404" x2="1210" y2="404" class="life"/>
+<text x="1026" y="393" class="name mono" text-anchor="start">ARTIFACT</text>
+<text x="1026" y="426" class="field mono" text-anchor="start">featureId</text>
+<text x="1194" y="426" class="note mono" text-anchor="end">PK</text>
+<text x="1026" y="448" class="field mono" text-anchor="start">path</text>
+<text x="1194" y="448" class="note mono" text-anchor="end">PK</text>
+<text x="1026" y="470" class="field mono" text-anchor="start">version</text>
+<text x="1194" y="470" class="note mono" text-anchor="end">PK</text>
+<text x="1026" y="492" class="field mono" text-anchor="start">kind</text>
+<text x="1194" y="492" class="note mono" text-anchor="end">string</text>
+<text x="1026" y="514" class="field mono" text-anchor="start">commitSha</text>
+<text x="1194" y="514" class="note mono" text-anchor="end">string</text>
+<text x="1026" y="536" class="field mono" text-anchor="start">eventSeq</text>
+<text x="1194" y="536" class="note mono" text-anchor="end">int</text>
+<path d="M420 200 H312" class="line s-muted" marker-end="url(#m-muted)"/>
+<text x="366" y="192" class="label" text-anchor="middle">groups</text>
+<path d="M120 420 C120 470, 240 470, 240 422" class="line s-muted" marker-end="url(#m-muted)"/>
+<text x="180" y="482" class="label" text-anchor="middle">causes</text>
+<path d="M660 200 H758" class="line s-muted" marker-end="url(#m-muted)"/>
+<text x="709" y="192" class="label" text-anchor="middle">passes</text>
+<path d="M540 140 V112 H1110 V138" class="line s-muted" marker-end="url(#m-muted)"/>
+<text x="830" y="106" class="label" text-anchor="middle">triggers</text>
+<path d="M860 264 V308" class="line s-muted" marker-end="url(#m-muted)"/>
+<text x="870" y="292" class="label" text-anchor="start">raises</text>
+<path d="M1010 300 H985 V360 H962" class="line s-muted" marker-end="url(#m-muted)"/>
+<text x="990" y="290" class="label" text-anchor="end">raises</text>
+<path d="M1110 334 V368" class="line s-muted" marker-end="url(#m-muted)"/>
+<text x="1120" y="356" class="label" text-anchor="start">writes</text>
+<path d="M540 316 V580 H1110 V544" class="line s-muted" marker-end="url(#m-muted)"/>
+<text x="830" y="572" class="label" text-anchor="middle">produces</text>
+<text x="40" y="604" class="note" text-anchor="start">Solid border: source of truth · dashed: projection. Each arrow is one-to-many.</text>
+</svg>

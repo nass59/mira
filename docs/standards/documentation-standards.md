@@ -78,8 +78,8 @@ Pick the diagram by what you're explaining:
 
 Rules:
 
-- **Diagrams are code.** Mermaid or D2, stored in the doc next to the text. No screenshots, no hand-drawn exports: they can't be diffed or updated by agents.
-- **Animations are generated from the same source**, never built by hand. A hand-made animation is out of date after the first refactor.
+- **Diagrams are code.** In docs written for this repo, each diagram is an SVG file in `docs/images/<doc-slug>/`, drawn and checked with the `svg-diagram` skill and embedded with full alt text. Documents Mira's agents produce use Mermaid, which lays itself out ([ADR-0016](../adr/0016-svg-diagrams-for-human-docs.md)). No screenshots and no exports from drawing tools: they can't be diffed or updated.
+- **Animations live in the same source**: CSS inside the SVG, or Mira's step-through of a Mermaid diagram. Never a separate video or GIF, which is out of date after the first refactor.
 - **One idea per diagram.** If it needs more than about 12 boxes, split it or zoom out a level.
 - **Every diagram is introduced in the text** with one sentence saying what to look at: "Note that the cache sits behind the queue, not in front of it."
 - **Labels are words a newcomer understands.** No internal codenames without a legend.

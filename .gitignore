@@ -1,0 +1,4 @@
+# Share repo skills; keep the rest of .claude/ (local settings) ignored.
+!.claude/
+.claude/*
+!.claude/skills/

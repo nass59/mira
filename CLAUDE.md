@@ -8,6 +8,10 @@ Issues live in this repo's GitHub Issues, managed with the `gh` CLI. See `docs/a
 
 Uses the default label names: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
 
+### Diagrams
+
+Diagrams in this repo's docs are SVG files in `docs/images/<doc-slug>/`, drawn and checked with `.claude/skills/svg-diagram`. See ADR-0016.
+
 ### Domain docs
 
 Single-context: one `CONTEXT.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.

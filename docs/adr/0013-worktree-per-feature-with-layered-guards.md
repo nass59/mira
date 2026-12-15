@@ -2,7 +2,7 @@
 
 | Status | Date | Deciders | Design doc | Supersedes |
 | --- | --- | --- | --- | --- |
-| Accepted | 2026-12-15 | Nassim Afrete | — (step 3) | — |
+| Accepted | 2026-12-15 | Nassim Afrete | [Mira MVP](../design/mira-mvp.md) | — |
 
 ## Context
 Agents must write on the feature branch without touching the user's working copy, and only inside `docs/` ([ADR-0001](0001-mvp-workflow-stops-at-design-approval.md)). They must not send secrets to the model. Later, an Engineer will write code and run commands.
