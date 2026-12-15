@@ -266,7 +266,7 @@ paths:
   docs: docs/
   adr: docs/adr/
   design: docs/design/
-  event_log: .mira/events.sqlite   # git-ignored
+  prd: docs/prd/
 
 overrides:
   add_roles: [frontend-reviewer]        # extra role for this project only
@@ -287,8 +287,8 @@ budget:
 
 What lives where:
 
-- **In git:** `project.yaml`, all docs, ADRs and diagrams. The reasoning travels with the code and survives the app.
-- **Git-ignored:** the event log and the search index. Both can be rebuilt from git and the GitHub history.
+- **In git:** `project.yaml`, all docs, ADRs and diagrams, plus every review and gate decision with its reason. The reasoning travels with the code and survives the app ([ADR-0002](../adr/0002-two-tier-traceability.md)).
+- **Outside the repo, in `~/Library/Application Support/Mira/projects/<id>/`:** the event log and the search index, so a `git clean` can't delete them ([ADR-0010](../adr/0010-sqlite-event-log-in-application-support.md)). Only the decision tier can be rebuilt from git; agent transcripts, tool calls and chat live here only.
 - **In your home folder:** shared roles and team templates, reused across projects.
 
 ## Adding a new role
