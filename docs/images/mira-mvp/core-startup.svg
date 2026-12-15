@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1220" height="810" viewBox="0 0 1220 810" role="img" aria-label="Sequence between the WebView UI, the Tauri shell and the core, a Bun process: 1 the UI asks the shell to spawn core-dev, the only command it may run; 2 the shell runs bun run main.ts with --exit-with-stdin; 3 the core binds 127.0.0.1 on a random port and makes a new token; 4 it prints MIRA_CORE_READY with the port and token on stdout; 5 the shell passes the line to the UI, which parses it with Zod; 6 the UI opens GET /events with the token; 7 the core checks Host, Origin and token, answering 403 or 401 on failure; 8 it sends event ready and the UI shows Core connected; 9 it sends a ping every 5 seconds; 10 if the core stops, the stream breaks and the UI shows Core disconnected; 11 when the app closes, the core&#x27;s stdin ends and it exits.">
+<title>Core startup: how the window finds and trusts the core</title>
+<style>
+:root{--bg:#ffffff;--panel:#f6f8fa;--border:#d0d7de;--text:#1f2328;--muted:#59636e;--blue:#0969da;--green:#1a7f37;--amber:#9a6700;--purple:#8250df;--red:#cf222e}
+@media (prefers-color-scheme: dark){:root{--bg:#0d1117;--panel:#161b22;--border:#30363d;--text:#e6edf3;--muted:#8b949e;--blue:#58a6ff;--green:#3fb950;--amber:#f0b72f;--purple:#bc8cff;--red:#f85149}}
+.bg{fill:var(--bg)}
+.box{fill:var(--panel);stroke:var(--border);stroke-width:1.5}
+.group{fill:none;stroke:var(--border);stroke-width:1.5;stroke-dasharray:6 5}
+.proj{stroke-dasharray:5 4}
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;fill:var(--muted)}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.title{font-size:22px;font-weight:700;fill:var(--text)}
+.sub{font-size:13.5px}
+.name{font-size:15px;font-weight:600;fill:var(--text)}
+.field{font-size:12.5px;fill:var(--text)}
+.note{font-size:12.5px}
+.label{font-size:12px;font-weight:500}
+.num{font-size:11px;font-weight:700;fill:var(--bg)}
+.line{fill:none;stroke:var(--muted);stroke-width:1.6}
+.dash{stroke-dasharray:6 5}
+.life{stroke:var(--border);stroke-width:1.2;stroke-dasharray:4 4}
+.s-blue{stroke:var(--blue)}.s-green{stroke:var(--green)}.s-amber{stroke:var(--amber)}.s-purple{stroke:var(--purple)}.s-red{stroke:var(--red)}.s-text{stroke:var(--text)}
+.f-blue{fill:var(--blue)}.f-green{fill:var(--green)}.f-amber{fill:var(--amber)}.f-purple{fill:var(--purple)}.f-red{fill:var(--red)}.f-muted{fill:var(--muted)}.f-text{fill:var(--text)}
+</style>
+<defs><marker id="m-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-muted"/></marker><marker id="m-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-blue"/></marker><marker id="m-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-green"/></marker><marker id="m-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-amber"/></marker><marker id="m-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-purple"/></marker><marker id="m-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-red"/></marker></defs>
+<rect class="bg" width="1220" height="810" rx="16"/>
+<text x="40" y="52" class="title" text-anchor="start">Core startup: how the window finds and trusts the core</text>
+<text x="40" y="76" class="sub" text-anchor="start">The UI starts the core, learns its port and token from stdout, and shows it live only while the stream is open.</text>
+<line x1="160" y1="162" x2="160" y2="752" class="life"/>
+<rect x="78" y="110" width="164" height="52" rx="10" class="box s-green"/>
+<rect x="78" y="122" width="3" height="28" rx="1.5" class="f-green"/>
+<text x="160.0" y="141.0" class="name" text-anchor="middle">WebView UI</text>
+<line x1="500" y1="162" x2="500" y2="752" class="life"/>
+<rect x="418" y="110" width="164" height="52" rx="10" class="box"/>
+<text x="500.0" y="141.0" class="name" text-anchor="middle">Tauri shell</text>
+<line x1="840" y1="162" x2="840" y2="752" class="life"/>
+<rect x="758" y="110" width="164" height="52" rx="10" class="box s-blue"/>
+<rect x="758" y="122" width="3" height="28" rx="1.5" class="f-blue"/>
+<text x="840.0" y="141.0" class="name" text-anchor="middle">Core (Bun)</text>
+<path d="M164 202 H496" class="line s-muted" marker-end="url(#m-muted)"/>
+<text x="330.0" y="194" class="label" text-anchor="middle">spawn core-dev (only command allowed)</text>
+<circle cx="146" cy="202" r="9" class="f-text"/>
+<text x="146" y="206" class="num" text-anchor="middle">1</text>
+<path d="M504 252 H836" class="line s-muted" marker-end="url(#m-muted)"/>
+<text x="670.0" y="244" class="label" text-anchor="middle">bun run main.ts --exit-with-stdin</text>
+<circle cx="486" cy="252" r="9" class="f-text"/>
+<text x="486" y="256" class="num" text-anchor="middle">2</text>
+<path d="M840 296 H874 V314 H844" class="line s-blue" marker-end="url(#m-blue)"/>
+<text x="884" y="309" class="label" text-anchor="start">bind 127.0.0.1, random port, new token</text>
+<circle cx="826" cy="302" r="9" class="f-blue"/>
+<text x="826" y="306" class="num" text-anchor="middle">3</text>
+<path d="M836 352 H504" class="line s-muted dash" marker-end="url(#m-muted)"/>
+<text x="670.0" y="344" class="label" text-anchor="middle">stdout: MIRA_CORE_READY {port, token}</text>
+<circle cx="854" cy="352" r="9" class="f-text"/>
+<text x="854" y="356" class="num" text-anchor="middle">4</text>
+<path d="M496 402 H164" class="line s-muted dash" marker-end="url(#m-muted)"/>
+<text x="330.0" y="394" class="label" text-anchor="middle">stdout line, parsed with Zod</text>
+<circle cx="514" cy="402" r="9" class="f-text"/>
+<text x="514" y="406" class="num" text-anchor="middle">5</text>
+<path d="M164 452 H836" class="line s-blue" marker-end="url(#m-blue)"/>
+<text x="500.0" y="444" class="label" text-anchor="middle">GET /events?token=…</text>
+<circle cx="146" cy="452" r="9" class="f-blue"/>
+<text x="146" y="456" class="num" text-anchor="middle">6</text>
+<path d="M840 496 H874 V514 H844" class="line s-red" marker-end="url(#m-red)"/>
+<text x="884" y="509" class="label" text-anchor="start">check Host, Origin, token: else 403 / 401</text>
+<circle cx="826" cy="502" r="9" class="f-red"/>
+<text x="826" y="506" class="num" text-anchor="middle">7</text>
+<path d="M836 552 H164" class="line s-green dash" marker-end="url(#m-green)"/>
+<text x="500.0" y="544" class="label" text-anchor="middle">event: ready  →  Core connected</text>
+<circle cx="854" cy="552" r="9" class="f-green"/>
+<text x="854" y="556" class="num" text-anchor="middle">8</text>
+<path d="M836 602 H164" class="line s-muted dash" marker-end="url(#m-muted)"/>
+<text x="500.0" y="594" class="label" text-anchor="middle">: ping every 5 s</text>
+<circle cx="854" cy="602" r="9" class="f-text"/>
+<text x="854" y="606" class="num" text-anchor="middle">9</text>
+<path d="M836 652 H164" class="line s-red dash" marker-end="url(#m-red)"/>
+<text x="500.0" y="644" class="label" text-anchor="middle">core stops: stream breaks  →  Core disconnected</text>
+<circle cx="854" cy="652" r="9" class="f-red"/>
+<text x="854" y="656" class="num" text-anchor="middle">10</text>
+<path d="M504 702 H836" class="line s-muted" marker-end="url(#m-muted)"/>
+<text x="670.0" y="694" class="label" text-anchor="middle">app closes: stdin ends, core exits</text>
+<circle cx="486" cy="702" r="9" class="f-text"/>
+<text x="486" y="706" class="num" text-anchor="middle">11</text>
+<text x="40" y="786" class="note" text-anchor="start">Blue: the core.  Green: the UI, or a success.  Red: a guard or a failure.  Dashed: a reply or a stream.</text>
+
+</svg>

@@ -44,7 +44,7 @@ The shell is the generated Tauri v2 app with official plugins only, and no custo
 
 ### Code layout
 
-The monorepo has two apps and two packages, following the toolchain of [ADR-0006](../adr/0006-toolchain-from-turborepo-nextjs.md) and the layout of [ADR-0014](../adr/0014-two-apps-two-packages.md).
+The monorepo has two apps and two packages, plus two tooling packages, following the toolchain of [ADR-0006](../adr/0006-toolchain-from-turborepo-nextjs.md) (with Bun as the package manager, [ADR-0017](../adr/0017-bun-as-the-only-package-manager.md)) and the layout of [ADR-0014](../adr/0014-two-apps-two-packages.md).
 
 | Workspace | Contains | Depends on |
 | --- | --- | --- |
@@ -52,6 +52,7 @@ The monorepo has two apps and two packages, following the toolchain of [ADR-0006
 | `apps/core` | HTTP and SSE server, launch, wiring of real adapters | `core`, `contract` |
 | `packages/core` | Domain modules: event log, workflow engine, inbox, config loader, workspace, agent runtime adapter | `contract` |
 | `packages/contract` | Zod schemas for events, commands, queries and SSE messages ([ADR-0015](../adr/0015-zod-for-schemas.md)) | — |
+| `packages/lint-rules`, `packages/typescript-config` | Tooling ported from `turborepo-nextjs`: the `readable/blank-lines` rule and the strict TypeScript configs | — |
 
 Inside `packages/core`, each module is a folder with one public entry. I/O sits behind small ports (the SQLite driver, git, the agent runtime, the clock), so test seam 1 swaps them without mocking our own code.
 
@@ -64,6 +65,12 @@ A feature moves through two phases and two human gates. Note the loop between re
 Two exits are left out of the diagram to keep it readable. From any state, the user can stop the feature, which ends it as `Stopped`. A failed run or a budget stop pauses the feature in its current state until the user retries, raises the limit, or stops it.
 
 ### Key flows
+
+#### Core startup
+
+Before anything else, the window has to find the core and trust it. Look at steps 4 to 7: the port and token only travel over stdout, and the core rejects any request whose Host, Origin or token is wrong ([ADR-0012](../adr/0012-http-and-sse-over-localhost.md), [ADR-0018](../adr/0018-token-in-query-for-event-stream.md)).
+
+<img src="../images/mira-mvp/core-startup.svg" alt="Sequence between the WebView UI, the Tauri shell and the core, a Bun process: 1 the UI asks the shell to spawn core-dev, the only command it may run; 2 the shell runs bun run main.ts with --exit-with-stdin; 3 the core binds 127.0.0.1 on a random port and makes a new token; 4 it prints MIRA_CORE_READY with the port and token on stdout; 5 the shell passes the line to the UI, which parses it with Zod; 6 the UI opens GET /events with the token; 7 the core checks Host, Origin and token, answering 403 or 401 on failure; 8 it sends event ready and the UI shows Core connected; 9 it sends a ping every 5 seconds; 10 if the core stops, the stream breaks and the UI shows Core disconnected; 11 when the app closes, the core's stdin ends and it exits." width="100%">
 
 #### Agent run
 
