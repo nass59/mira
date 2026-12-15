@@ -3,7 +3,7 @@ name = "mira"
 version = "0.1.0"
 description = "Mira desktop shell (generated, no custom Rust: ADR-0007)"
 edition = "2024"
-rust-version = "1.92"
+rust-version = "1.94"
 
 [lib]
 name = "mira_lib"
@@ -14,4 +14,5 @@ tauri-build = { version = "2.8.1", features = [] }
 
 [dependencies]
 tauri = { version = "2.13.1", features = [] }
+tauri-plugin-dialog = "2"
 tauri-plugin-shell = "2"

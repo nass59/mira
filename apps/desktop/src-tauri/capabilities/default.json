@@ -1,7 +1,7 @@
 {
 	"$schema": "../gen/schemas/desktop-schema.json",
 	"identifier": "default",
-	"description": "The UI may only start the core (dev: Bun on the core source) and stop it.",
+	"description": "The UI may start the core (dev: Bun on the core source), stop it, and open a folder picker.",
 	"windows": ["main"],
 	"permissions": [
 		"core:default",
@@ -11,10 +11,17 @@
 				{
 					"name": "core-dev",
 					"cmd": "bun",
-					"args": ["run", { "validator": "^/.+/apps/core/src/main\\.ts$" }, "--exit-with-stdin"]
+					"args": [
+						"run",
+						{
+							"validator": "^/.+/apps/core/src/main\\.ts$"
+						},
+						"--exit-with-stdin"
+					]
 				}
 			]
 		},
-		"shell:allow-kill"
+		"shell:allow-kill",
+		"dialog:allow-open"
 	]
 }

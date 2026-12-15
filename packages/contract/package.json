@@ -4,7 +4,10 @@
 	"private": true,
 	"type": "module",
 	"exports": {
-		"./handshake": "./src/handshake.ts"
+		"./api": "./src/api.ts",
+		"./events": "./src/events.ts",
+		"./handshake": "./src/handshake.ts",
+		"./project-file": "./src/project-file.ts"
 	},
 	"scripts": {
 		"test": "vp test",

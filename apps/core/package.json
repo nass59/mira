@@ -9,7 +9,9 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
-		"@mira/contract": "workspace:*"
+		"@mira/contract": "workspace:*",
+		"@mira/core": "workspace:*",
+		"zod": "^4.6.7"
 	},
 	"devDependencies": {
 		"@mira/typescript-config": "workspace:*",

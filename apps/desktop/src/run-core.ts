@@ -1,9 +1,13 @@
-import { parseHandshake } from "@mira/contract/handshake";
+import { type Handshake, parseHandshake } from "@mira/contract/handshake";
 import { Command, type Child } from "@tauri-apps/plugin-shell";
 import { type CoreStatus, watchCore } from "./core-connection.ts";
 
-// Starts the core with Bun (ADR-0008) and reports its status. Returns a function that stops it.
-export function runCore(onStatus: (status: CoreStatus) => void): () => void {
+// Starts the core with Bun (ADR-0008), reports its status and hands over its port and token.
+// Returns a function that stops it.
+export function runCore(
+	onStatus: (status: CoreStatus) => void,
+	onHandshake: (handshake: Handshake) => void,
+): () => void {
 	let stopped = false;
 	let child: Child | undefined;
 	let stopWatching = () => {};
@@ -14,6 +18,7 @@ export function runCore(onStatus: (status: CoreStatus) => void): () => void {
 		const handshake = parseHandshake(line.trim());
 
 		if (handshake !== undefined && !stopped) {
+			onHandshake(handshake);
 			stopWatching = watchCore(handshake, onStatus);
 		}
 	});
