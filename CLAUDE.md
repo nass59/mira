@@ -15,3 +15,7 @@ Diagrams in this repo's docs are SVG files in `docs/images/<doc-slug>/`, drawn a
 ### Domain docs
 
 Single-context: one `CONTEXT.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+
+### Code standards
+
+How code is written here: `docs/agents/code-standards.md`. Build UI with the `ui-sdk` skill in `.claude/skills/ui-sdk`.

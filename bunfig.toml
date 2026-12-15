@@ -1,0 +1,6 @@
+# ADR-0017: Bun keeps the two protections pnpm gave us.
+[install]
+# Strict node_modules: a package imports only what it declares.
+linker = "isolated"
+# Skip versions published less than a day ago (supply-chain guard).
+minimumReleaseAge = 86400

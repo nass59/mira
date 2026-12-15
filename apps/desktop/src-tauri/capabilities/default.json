@@ -1,0 +1,20 @@
+{
+	"$schema": "../gen/schemas/desktop-schema.json",
+	"identifier": "default",
+	"description": "The UI may only start the core (dev: Bun on the core source) and stop it.",
+	"windows": ["main"],
+	"permissions": [
+		"core:default",
+		{
+			"identifier": "shell:allow-spawn",
+			"allow": [
+				{
+					"name": "core-dev",
+					"cmd": "bun",
+					"args": ["run", { "validator": "^/.+/apps/core/src/main\\.ts$" }, "--exit-with-stdin"]
+				}
+			]
+		},
+		"shell:allow-kill"
+	]
+}
