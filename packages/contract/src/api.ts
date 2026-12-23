@@ -48,6 +48,8 @@ export const taskSchema = z.object({
 	startedAt: at,
 	endedAt: at.nullable(),
 	pausedUntil: at.nullable(),
+	// When its pull request was merged or closed.
+	decidedAt: at.nullable(),
 	pullRequest: z.number().nullable(),
 	// It ended, and waits for something only you can do on GitHub.
 	needsYou: z.boolean(),

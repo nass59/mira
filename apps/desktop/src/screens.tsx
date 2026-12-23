@@ -6,6 +6,8 @@ import { History } from "./history.tsx";
 import { Now } from "./now.tsx";
 import { type Screen, Sidebar } from "./sidebar.tsx";
 import { TaskStory } from "./task-story.tsx";
+import { projectColours } from "./world/colours.ts";
+import { World } from "./world/world.tsx";
 
 type Props = {
 	// Undefined until the core runs.
@@ -20,6 +22,7 @@ export function Screens({ core, status, snapshot, now }: Props) {
 	const [project, setProject] = useState<string | null>(null);
 	const [opened, setOpened] = useState<string | null>(null);
 	const tasks = snapshot?.tasks ?? [];
+	const colours = projectColours(tasks);
 
 	return (
 		<div className="app">
@@ -29,6 +32,7 @@ export function Screens({ core, status, snapshot, now }: Props) {
 				tasks={tasks}
 				project={project}
 				onProject={setProject}
+				colours={screen === "world" ? colours : undefined}
 				now={now}
 			/>
 			{/* A new screen starts at its top. */}
@@ -39,6 +43,8 @@ export function Screens({ core, status, snapshot, now }: Props) {
 				) : (
 					<Shown
 						screen={screen}
+						core={core}
+						colours={colours}
 						snapshot={project === null ? snapshot : ofProject(snapshot, project)}
 						now={now}
 						onOpen={setOpened}
@@ -64,17 +70,22 @@ const ofProject = (snapshot: Snapshot, project: string): Snapshot => ({
 
 type ShownProps = {
 	screen: Screen;
+	core: Handshake | undefined;
+	colours: ReadonlyMap<string, string>;
 	snapshot: Snapshot;
 	now: number;
 	onOpen: (id: string) => void;
 };
 
-function Shown({ screen, snapshot, now, onOpen }: ShownProps) {
-	return screen === "now" ? (
-		<Now snapshot={snapshot} now={now} onOpen={onOpen} />
-	) : (
-		<History tasks={snapshot.tasks} now={now} onOpen={onOpen} />
-	);
+function Shown({ screen, core, colours, snapshot, now, onOpen }: ShownProps) {
+	switch (screen) {
+		case "now":
+			return <Now snapshot={snapshot} now={now} onOpen={onOpen} />;
+		case "world":
+			return <World core={core} snapshot={snapshot} colours={colours} now={now} onOpen={onOpen} />;
+		case "history":
+			return <History tasks={snapshot.tasks} now={now} onOpen={onOpen} />;
+	}
 }
 
 function Notices({ status, problems }: { status: CoreStatus; problems: string[] }) {

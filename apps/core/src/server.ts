@@ -82,6 +82,8 @@ function route(request: Request, logs: FactoryLogs, heartbeatMs: number): Respon
 			return Response.json({ status: "ok" });
 		case "/tasks":
 			return Response.json(logs.snapshot());
+		case "/recent":
+			return Response.json(logs.recent());
 		case "/events":
 			// The UI refetches /tasks on both events, so nothing is lost while it was away.
 			return eventStream(heartbeatMs, (send) => {

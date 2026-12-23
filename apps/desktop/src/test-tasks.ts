@@ -28,6 +28,7 @@ export const task = (more: Partial<Task> = {}): Task => ({
 	startedAt: at(0),
 	endedAt: null,
 	pausedUntil: null,
+	decidedAt: null,
 	pullRequest: null,
 	needsYou: false,
 	dailyLimits: null,

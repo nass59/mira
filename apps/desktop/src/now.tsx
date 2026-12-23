@@ -33,7 +33,7 @@ export function Now({ snapshot: { tasks, queue, unread }, now, onOpen }: Props) 
 	);
 }
 
-function headline(tasks: Task[]): string {
+export function headline(tasks: Task[]): string {
 	const running = tasks.filter(isRunning).length;
 
 	if (running === 0) {
@@ -43,7 +43,7 @@ function headline(tasks: Task[]): string {
 	return running === 1 ? "1 task running" : `${running} tasks running`;
 }
 
-function today(now: number): string {
+export function today(now: number): string {
 	const day = new Date(now).toLocaleDateString("en-GB", {
 		weekday: "long",
 		day: "numeric",

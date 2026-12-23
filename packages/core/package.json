@@ -5,6 +5,7 @@
 	"type": "module",
 	"exports": {
 		"./detail": "./src/detail.ts",
+		"./moment": "./src/moment.ts",
 		"./queue": "./src/queue.ts",
 		"./tasks": "./src/tasks.ts"
 	},
