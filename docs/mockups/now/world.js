@@ -1,199 +1,43 @@
-// Throwaway mock-up of the World: the factory as one isometric production line. Rooms are steps, crates are issues.
-// It draws the same views as Now (`read` in app.js) and stores nothing but where each crate was, to move it from there.
+// Throwaway mock-up of the World: what moves on the island. Rooms are steps, crates are issues.
+// Everything comes from the same events as Now (`read` in app.js), at the moment on screen: now, or earlier today.
 const World = (() => {
-	// Camera: x runs right along the line, y comes towards you, z goes up.
-	const A = (28 * Math.PI) / 180;
-	const [CX, SX, CY, SY, CZ] = [Math.cos(A), Math.sin(A) * 0.545, Math.sin(A), Math.cos(A) * 0.545, 0.839];
-	const px = (x, y, z = 0) => [x * CX - y * CY, x * SX + y * SY - z * CZ];
-	const pt = (...p) => px(...p).map((n) => n.toFixed(2)).join(" ");
-	const poly = (cls, ...points) => `<path class="${cls}" d="M${points.map((p) => pt(...p)).join("L")}Z"/>`;
-	const line = (cls, ...points) => `<path class="${cls}" d="M${points.map((p) => pt(...p)).join("L")}"/>`;
-	const tint = (colour, ...parts) => `<g style="--c:var(--${colour})">${parts.join("")}</g>`;
-
-	// Each solid shows its top, its front (towards you) and its right side.
-	const box = (x, y, z, w, d, h) => poly("t", [x, y, z + h], [x + w, y, z + h], [x + w, y + d, z + h], [x, y + d, z + h])
-		+ poly("f", [x, y + d, z], [x + w, y + d, z], [x + w, y + d, z + h], [x, y + d, z + h])
-		+ poly("r", [x + w, y, z], [x + w, y + d, z], [x + w, y + d, z + h], [x + w, y, z + h]);
-
-	function drum(x, y, z, r, h) {
-		const [cx, low] = px(x, y, z);
-		const high = low - h * CZ;
-		const ry = r * 0.545;
-
-		return `<path class="f" d="M${cx - r} ${high}V${low}A${r} ${ry} 0 0 0 ${cx + r} ${low}V${high}Z"/><path class="shade" d="M${cx + r * 0.35} ${high}V${low + ry * 0.93}A${r} ${ry} 0 0 0 ${cx + r} ${low}V${high}Z"/><ellipse class="t" cx="${cx}" cy="${high}" rx="${r}" ry="${ry}"/>`;
-	}
-
-	const dot = (cls, x, y, z, r) => { const [cx, cy] = px(x, y, z); return `<circle class="${cls}" cx="${cx}" cy="${cy}" r="${r}"/>`; };
-	// Text painted on a wall or on the front of a crate.
-	const paint = (cls, x, y, z, text, attrs = "") => { const [e, f] = px(x, y, z); return `<text class="${cls}" ${attrs} transform="matrix(${CX} ${SX} 0 ${CZ} ${e} ${f})">${text}</text>`; };
-	const wallPane = (cls, x, z, w, h, y = 0) => poly(cls, [x, y, z], [x + w, y, z], [x + w, y, z + h], [x, y, z + h]);
-
-	const DEPTH = 172;
-	const WALL = 92;
-	const BENCH = 15;
-	const BELT = { y: 98, d: 26, z: 9 };
-	const RETURN = { y: 138, d: 18, z: 6 };
-	const ROOMS = [
-		{ stage: "triage", x: 112, w: 128, benches: [118, 178] },
-		{ stage: "implement", x: 240, w: 190, benches: [246, 308, 370] },
-		{ stage: "review", x: 430, w: 128, benches: [436, 496] },
-		{ stage: "pr", x: 558, w: 106, benches: [580] },
-	];
-	const END = 664;
-	const YOU = { x: 682, w: 122 };
-	const TRUCK = { x: 828, y: 54, w: 92, d: 46, z: 14 };
-
-	function building() {
-		const width = END - ROOMS[0].x;
-		const left = ROOMS[0].x;
-		const seams = [];
-
-		for (let x = left + 21; x < END; x += 21) {
-			seams.push(line("seam", [x, 0, 0], [x, DEPTH, 0]));
-		}
-
-		for (let y = 24; y < DEPTH; y += 24) {
-			seams.push(line("seam", [left, y, 0], [END, y, 0]));
-		}
-
-		return tint("ground", box(-14, -8, -12, 966, DEPTH + 22, 6))
-			+ tint("floor", box(left, -6, -6, width, DEPTH + 6, 6))
-			+ ROOMS.map((room) => `<g class="lit" data-room="${room.stage}">${poly("inlay", [room.x + 4, 3, 0], [room.x + room.w - 4, 3, 0], [room.x + room.w - 4, 92, 0], [room.x + 4, 92, 0])}</g>`).join("")
-			+ seams.join("")
-			+ tint("wall", box(left, -6, 0, width, 6, WALL))
-			+ line("trim", [left, 0, 5], [END, 0, 5]) + line("trim", [left, 0, WALL - 5], [END, 0, WALL - 5])
-			+ ROOMS.map(decor).join("")
-			+ ROOMS.slice(1).map((room) => tint("wall", box(room.x - 2, 0, 0, 4, 34, 62)) + line("trim", [room.x - 2, 34, 56], [room.x + 2, 34, 56])).join("");
-	}
-
-	// What hangs on each room's wall says what the room is for.
-	function decor({ stage, x, w }) {
-		const sign = tint("sign", wallPane("f", x + 8, 68, w - 16, 18))
-			+ paint("sign-name", x + 14, 0, 73.5, NAMES[stage])
-			+ `<g class="lamp" data-lamp="${stage}">${dot("bulb", x + w - 15, 0, 77, 3)}</g>`;
-		const things = {
-			triage: () => tint("metal", box(x + 12, 0, 40, 46, 7, 2)) + ["shop", "sign", "notes", "sign", "shop", "metal"].map((colour, i) => tint(colour, box(x + 15 + i * 6, 0, 42, 4.5, 6, 12 + (i % 3) * 2))).join("")
-				+ tint("paper", wallPane("f", x + 72, 32, 36, 28)) + [0, 1, 2, 3].map((i) => line("rule", [x + 77, 0, 54 - i * 5], [x + 103 - (i % 2) * 8, 0, 54 - i * 5])).join(""),
-			implement: () => tint("board", wallPane("f", x + 12, 28, 62, 34)) + Array.from({ length: 24 }, (_, i) => dot("peg", x + 18 + (i % 8) * 7, 0, 34 + Math.floor(i / 8) * 11, 0.7)).join("")
-				+ tint("metal", wallPane("f", x + 20, 38, 3, 19) + wallPane("f", x + 16.5, 53, 10, 5) + wallPane("f", x + 34, 36, 3, 14) + wallPane("f", x + 32.5, 48, 6, 9) + wallPane("f", x + 48, 36, 18, 3) + wallPane("f", x + 50, 40, 4, 16))
-				+ tint("sign", wallPane("f", x + 92, 26, 76, 36)) + wallPane("glass", x + 95, 29, 70, 30) + [22, 34, 14, 28].map((length, i) => line("code", [x + 100 + (i % 2) * 6, 0, 53 - i * 6], [x + 100 + (i % 2) * 6 + length, 0, 53 - i * 6])).join(""),
-			review: () => tint("paper", wallPane("f", x + 12, 28, 38, 34)) + [0, 1, 2, 3].map((i) => line("tick", [x + 16, 0, 54 - i * 7], [x + 18, 0, 52 - i * 7], [x + 21, 0, 57 - i * 7]) + line("rule", [x + 25, 0, 54 - i * 7], [x + 44 - (i % 2) * 5, 0, 54 - i * 7])).join("")
-				+ tint("sign", wallPane("f", x + 66, 28, 48, 34)) + wallPane("glass", x + 69, 31, 45 - 3, 28) + line("code", [x + 73, 0, 52], [x + 88, 0, 52]) + line("code add", [x + 73, 0, 46], [x + 100, 0, 46]) + line("code cut-out", [x + 73, 0, 40], [x + 93, 0, 40]),
-			pr: () => tint("metal", box(x + 20, 0, 40, 46, 7, 2)) + tint("wood", box(x + 24, 0, 42, 12, 6, 9) + box(x + 38, 0, 42, 10, 6, 13)) + tint("sign", box(x + 51, 0, 42, 11, 6, 7)),
-		};
-
-		return sign + things[stage]();
-	}
-
-	function bench(stage, x) {
-		const legs = [[x + 2, 34], [x + 47, 34], [x + 2, 60], [x + 47, 60]].map(([lx, ly]) => box(lx, ly, 0, 3, 3, BENCH - 3)).join("");
-		const tools = {
-			// A lamp over the desk, a screen, a frame that lights what is under it, a roll of tape.
-			triage: tint("metal", drum(x + 46, 56, BENCH, 3.4, 1.4) + line("arm", [x + 46, 56, BENCH + 1], [x + 46, 56, BENCH + 17], [x + 38, 56, BENCH + 21])) + tint("sign", drum(x + 37, 56, BENCH + 18, 4, 3)),
-			implement: tint("metal", box(x + 34, 51, BENCH, 12, 6, 1.4)) + tint("sign", box(x + 31, 53, BENCH + 4, 18, 2.4, 12)) + wallPane("screen", x + 32.4, BENCH + 5.4, 15.2, 9.2, 55.4),
-			review: "",
-			pr: tint("wood", drum(x + 40, 54, BENCH, 5, 4)) + tint("paper", drum(x + 40, 54, BENCH + 4, 2, 0.4)),
-		};
-
-		return tint("metal", legs) + tint("wood", box(x, 32, BENCH - 3, 52, 32, 3)) + tools[stage];
-	}
-
-	const arch = (x) => tint("metal", box(x + 1, 58, BENCH, 3, 3, 26) + box(x + 29, 58, BENCH, 3, 3, 26) + box(x + 1, 58, BENCH + 26, 31, 3, 3));
-
-	function belt({ y, d, z }, from, to, chevron, mark) {
-		const rollers = [];
-
-		for (let x = from + 8; x < to; x += 8) {
-			rollers.push(line("roller", [x, y + 2, z], [x, y + d - 2, z]));
-		}
-
-		const marks = [];
-
-		for (let x = from + 30; x < to - 10; x += 62) {
-			marks.push(line(mark, [x, y + d / 2 - 4, z], [x + 5 * chevron, y + d / 2, z], [x, y + d / 2 + 4, z]));
-		}
-
-		const feet = [];
-
-		for (let x = from + 6; x < to; x += 60) {
-			feet.push(box(x, y + d - 4, 0, 4, 3, z - 4));
-		}
-
-		return tint("metal", feet.join("")) + tint("belt", box(from, y, z - 4, to - from, d, 4)) + rollers.join("") + marks.join("");
-	}
-
-	function yard() {
-		const plank = (x, y) => tint("wood", ...[0, 9, 18, 27].map((step) => box(x, y + step, 0, 58, 6, 4)));
-
-		return plank(18, 30) + plank(18, 88)
-			+ `<g class="lit you" data-room="you">${poly("inlay", [YOU.x, 22, -6], [YOU.x + YOU.w, 22, -6], [YOU.x + YOU.w, 150, -6], [YOU.x, 150, -6])}</g>`
-			+ line("kerb", [YOU.x, 22, -6], [YOU.x + YOU.w, 22, -6], [YOU.x + YOU.w, 150, -6], [YOU.x, 150, -6], [YOU.x, 22, -6])
-			+ tint("shadow", poly("f", [TRUCK.x - 2, TRUCK.y + 6, -6], [TRUCK.x + 124, TRUCK.y + 6, -6], [TRUCK.x + 124, TRUCK.y + TRUCK.d + 6, -6], [TRUCK.x - 2, TRUCK.y + TRUCK.d + 6, -6]))
-			+ [TRUCK.x + 18, TRUCK.x + 72, TRUCK.x + 108].map(wheel).join("")
-			+ tint("metal", box(TRUCK.x, TRUCK.y, 6, TRUCK.w + 30, TRUCK.d, 4)) + tint("wood", box(TRUCK.x, TRUCK.y, 10, TRUCK.w, TRUCK.d, 4))
-			+ [1, 2, 3].map((i) => line("seam", [TRUCK.x, TRUCK.y + i * 11.5, 14], [TRUCK.x + TRUCK.w, TRUCK.y + i * 11.5, 14])).join("");
-	}
-
-	const plane = (x, y, z) => { const [e, f] = px(x, y, z); return `matrix(${CX} ${SX} 0 ${CZ} ${e} ${f})`; };
-	const wheel = (x) => `<g transform="${plane(x, TRUCK.y + TRUCK.d + 1, 1)}"><circle class="tyre" r="7.5"/><circle class="hub" r="3.2"/></g>`;
-
-	function cab() {
-		const x = TRUCK.x + TRUCK.w + 3;
-		const y = TRUCK.y;
-		const front = y + TRUCK.d;
-
-		return tint("ok", box(x, y, 8, 28, TRUCK.d, 34)) + wallPane("glass", x + 6, 25, 16, 12, front)
-			+ poly("glass", [x + 28, y + 5, 24], [x + 28, front - 5, 24], [x + 28, front - 5, 38], [x + 28, y + 5, 38])
-			+ poly("light", [x + 28, y + 4, 12], [x + 28, y + 11, 12], [x + 28, y + 11, 16], [x + 28, y + 4, 16]) + poly("light", [x + 28, front - 11, 12], [x + 28, front - 4, 12], [x + 28, front - 4, 16], [x + 28, front - 11, 16])
-			+ line("seam", [x, front, 22], [x + 28, front, 22]);
-	}
-
-	// Drawn around its own feet, then moved into place.
-	const robot = () => tint("bot", drum(0, 0, 0, 8.5, 26))
-		+ tint("metal", drum(0, 0, 9, 8.7, 2))
-		+ `<g class="head">${tint("bot", box(-8, -7, 29, 16, 14, 13))}${wallPane("face", -6.4, 31.5, 12.8, 8, 7)}${dot("eye", -2.8, 7, 35.6, 1.5)}${dot("eye", 3, 7, 35.6, 1.5)}${line("arm", [0, 0, 42], [0, 0, 48])}${dot("tip", 0, 0, 49, 1.8)}</g>`;
-
-	const SIZE = 22;
-	const crate = (issue) => `<g class="flag">${line("pole", [4, 4, 18], [4, 4, 42])}${poly("cloth", [4, 4, 42], [18, 4, 38], [4, 4, 33])}</g>`
-		+ box(0, 0, 0, SIZE, SIZE, 18) + poly("tape", [8, 0, 18], [14, 0, 18], [14, SIZE, 18], [8, SIZE, 18])
-		+ line("seam", [0, SIZE, 13.5], [SIZE, SIZE, 13.5]) + line("seam", [SIZE, SIZE, 13.5], [SIZE, 0, 13.5])
-		+ paint("number", SIZE / 2, SIZE, 4, `#${issue}`, 'text-anchor="middle"');
-
-	// Where each kind of crate stands. Beyond the last place they stack.
-	const grid = (x, y, z, columns, rows, dx, dy) => (index) => {
-		const layer = Math.floor(index / (columns * rows));
-		const at = index % (columns * rows);
-
-		return { x: x + (at % columns) * dx, y: y + Math.floor(at / columns) * dy, z: z + layer * 18 };
-	};
-	const PLACES = {
-		queue: grid(21, 36, 4, 2, 2, 28, 58),
-		you: grid(YOU.x + 12, 42, -6, 3, 2, 36, 56),
-		truck: grid(TRUCK.x + 5, TRUCK.y + 12, 14, 3, 1, 28, 0),
-	};
-
+	const { at, px, BELT, BENCH, PIECES, PLACES, RETURN, ROOMS, SIZE, TRUCK, YOU, bots } = Scene;
+	const NEEDS = ["review", "needs_info", "handed_back", "failed"];
+	const WRITES = new Set(["Write", "Edit"]);
+	const REPLAY_MS = 40_000;
+	const WHOLE = { x: -134, y: -134, w: 1040, h: 556 };
 	const el = document.createElement("div");
-	const bots = ROOMS.flatMap(({ stage, benches }) => benches.map((x) => ({ stage, x })));
-	const at = (x, y, z) => `translate(${pt(x, y, z)})`;
+	const still = matchMedia("(prefers-reduced-motion: reduce)");
+	const ui2 = { back: null, playing: false, follow: false, room: null, followed: 0 };
 
 	el.className = "world";
 	el.innerHTML = `<header class="head"></header>
-		<div class="scene panel"><svg viewBox="-108 -70 990 446" role="group" aria-label="The factory">
-			${building()}${yard()}
-			${bots.map((bot, i) => `<g class="bot" data-bot="${i}" transform="${at(bot.x + 39, 22, 0)}">${robot()}</g>`).join("")}
-			${bots.map((bot) => bench(bot.stage, bot.x)).join("")}
-			${belt(BELT, 84, YOU.x - 4, 1, "chevron")}${belt(RETURN, 262, 520, -1, "chevron back-mark")}
-			<g class="actors"><g data-fixed="cab">${cab()}</g></g>
-			<g class="arches">${ROOMS[2].benches.map(arch).join("")}</g>
-			<g class="says"></g>
-			<g class="places"></g>
-		</svg></div><ul class="panel rows doing"></ul>`;
+		<div class="scene panel">
+			<span class="orb" aria-hidden="true"></span>
+			<svg role="group" aria-label="The factory">${Scene.markup()}</svg>
+			<div class="camera"><button type="button" class="whole">Whole factory</button><button type="button" class="follow" aria-pressed="false">Follow the work</button></div>
+			<div class="memory"><button type="button" class="replay-day">Replay today</button>
+				<div class="track"><div class="bars" aria-hidden="true"></div><input type="range" step="1000" aria-label="Moment of the day"></div>
+				<button type="button" class="live-now">Live</button></div>
+		</div><ul class="panel rows doing"></ul>`;
 
 	const find = (selector) => el.querySelector(selector);
+	const svg = find("svg");
 	const actors = find(".actors");
 	const crates = new Map();
-	const still = matchMedia("(prefers-reduced-motion: reduce)");
-	const depth = ({ x, y, z }) => (x + SIZE / 2) * CY + (y + SIZE / 2) * CX + z * 0.2;
+	const written = new WeakMap();
+
+	// Rewriting the same markup would restart its animations.
+	function write(node, html) {
+		if (written.get(node) !== html) {
+			written.set(node, html);
+			node.innerHTML = html;
+		}
+	}
+
+	// --- Crates on the move ---
+
+	const depth = ({ x, y, z }) => (x + SIZE / 2) * Scene.CY + (y + SIZE / 2) * Scene.CX + z * 0.2;
 	const cabAt = { node: find("[data-fixed]"), now: { x: TRUCK.x + TRUCK.w + 10, y: TRUCK.y + 24, z: 10 } };
 
 	// Off the bench, along the belt, onto the next place. What review sends back takes the front belt.
@@ -202,12 +46,13 @@ const World = (() => {
 		const points = [from, { x: from.x, ...lane }, { x: to.x, ...lane }, to];
 		const lengths = points.slice(1).map((p, i) => Math.hypot(p.x - points[i].x, p.y - points[i].y, p.z - points[i].z));
 		const total = lengths.reduce((sum, length) => sum + length, 0);
+		const full = Math.min(2200, 500 + total * 5);
 
-		return { points, lengths, total, start: performance.now(), time: Math.min(2200, 500 + total * 5) };
+		return { points, lengths, total, isBack, start: performance.now(), time: ui2.playing ? Math.min(900, full) : full };
 	}
 
 	function along({ points, lengths, total, start, time: length }, now) {
-		const t = Math.min(1, (now - start) / length);
+		const t = Math.min(1, Math.max(0, (now - start) / length));
 		let left = (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2) * total;
 		const leg = lengths.findIndex((size, i) => { if (left <= size || i === lengths.length - 1) { return true; } left -= size; return false; });
 		const part = lengths[leg] === 0 ? 1 : Math.min(1, left / lengths[leg]);
@@ -218,15 +63,20 @@ const World = (() => {
 
 	let frame = 0;
 	function move(now) {
-		let isMoving = false;
+		const moving = { there: false, back: false };
 
 		for (const item of crates.values()) {
 			if (item.path) {
 				const spot = along(item.path, now);
 
+				moving[item.path.isBack ? "back" : "there"] ||= spot !== null;
 				item.now = spot ?? item.to;
-				item.path = spot ? item.path : undefined;
-				isMoving ||= spot !== null;
+
+				if (spot === null) {
+					item.path = undefined;
+					item.arrive?.();
+					item.arrive = undefined;
+				}
 			}
 
 			item.node.setAttribute("transform", at(item.now.x, item.now.y, item.now.z));
@@ -238,7 +88,10 @@ const World = (() => {
 			actors.append(...order);
 		}
 
-		frame = isMoving ? requestAnimationFrame(move) : 0;
+		const [there, back] = el.querySelectorAll(".belt");
+		there.classList.toggle("runs", moving.there);
+		back.classList.toggle("runs", moving.back);
+		frame = moving.there || moving.back ? requestAnimationFrame(move) : 0;
 	}
 
 	function put(key, spot, about) {
@@ -246,33 +99,49 @@ const World = (() => {
 
 		if (item === undefined) {
 			const node = document.createElementNS("http://www.w3.org/2000/svg", "g");
-			node.innerHTML = crate(about.issue);
+			node.innerHTML = Scene.crate(about.issue);
 			node.setAttribute("role", "button");
 			node.setAttribute("tabindex", "0");
 			node.style.setProperty("--c", `var(--${short(about.project) === "atlas-shop" ? "shop" : "notes"})`);
 			item = { node, now: spot, to: spot };
-			node.addEventListener("click", () => item.open());
-			node.addEventListener("keydown", (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); item.open(); } });
+			press(node, () => item.open());
 			crates.set(key, item);
 			actors.append(node);
-		}
-
-		const hasMoved = ["x", "y", "z"].some((axis) => item.to[axis] !== spot[axis]);
-
-		if (hasMoved) {
+		} else if (["x", "y", "z"].some((axis) => item.to[axis] !== spot[axis])) {
 			item.to = spot;
 			item.path = still.matches ? undefined : route(item.now, spot, about.isBack);
 			item.now = still.matches ? spot : item.now;
+			item.arrive = about.isMerged && !item.isMerged ? () => celebrate(spot) : undefined;
 		}
 
 		item.open = about.open;
-		item.node.setAttribute("class", `crate ${about.waits ? "waits" : ""}`);
+		item.seen = true;
+		item.isMerged = about.isMerged;
+		item.node.setAttribute("class", ["crate", about.waits && "waits", about.isOpen && "is-open", about.seal].filter(Boolean).join(" "));
 		item.node.setAttribute("aria-label", about.words);
 		item.node.dataset.key = `crate-${key}`;
-		item.seen = true;
+		[...item.node.querySelector(".built").children].forEach((piece, i) => piece.classList.toggle("in", i < (about.pieces ?? 0)));
 	}
 
-	function places(views, next) {
+	function press(node, act) {
+		node.addEventListener("click", act);
+		node.addEventListener("keydown", (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); act(); } });
+	}
+
+	function celebrate({ x, y, z }) {
+		const [cx, cy] = px(x + 11, y + 11, z + 22);
+
+		find(".party").innerHTML = Array.from({ length: 22 }, (_, i) => {
+			const angle = (i / 22) * 2 * Math.PI;
+			const reach = 26 + (i % 4) * 11;
+
+			return `<rect x="${cx}" y="${cy}" width="3.4" height="2.2" style="--tx:${(Math.cos(angle) * reach).toFixed(1)}px;--ty:${(Math.sin(angle) * reach * 0.6 - 26).toFixed(1)}px;fill:var(--${["ok", "gold", "shop", "notes"][i % 4]})"/>`;
+		}).join("");
+	}
+
+	// --- What stands where ---
+
+	function placesOf(views) {
 		const keyOf = ({ project, issue }) => `${project}#${issue}`;
 		const latest = new Map();
 
@@ -291,13 +160,37 @@ const World = (() => {
 			working.filter((view) => (view.runs.at(-1)?.stage ?? "triage") === stage).forEach((view, i) => seats.set(view, { stage, x: benches[Math.min(i, benches.length - 1)] }));
 		}
 
-		return { keyOf, groups, working, seats, next };
+		return { keyOf, groups, working, seats };
 	}
 
-	const NEEDS = ["review", "needs_info", "handed_back", "failed"];
+	// A crate gets a piece each time its agent writes or edits a file, and carries the result of its latest checks.
+	function contentOf(view, stage) {
+		const checks = view.runs.findLast((run) => run.checks)?.checks;
 
-	function update(views, next) {
-		const { keyOf, groups, working, seats } = places(views, next);
+		return {
+			isOpen: stage === "triage" || stage === "implement",
+			pieces: Math.min(PIECES, view.runs.flatMap((run) => run.acts).filter((act) => WRITES.has(act.tool)).length),
+			seal: checks === undefined || stage === "implement" ? "" : checks.every((check) => check.ok) ? "sealed-ok" : "sealed-bad",
+		};
+	}
+
+	function update() {
+		const real = ui.now;
+
+		ui.now = ui2.back ?? real;
+
+		try {
+			draw(real);
+		} finally {
+			ui.now = real;
+		}
+	}
+
+	function draw(real) {
+		const isShown = ({ project }) => ui.project === null || project === ui.project;
+		const views = tasks.map(read).filter((view) => view.start !== undefined && isShown(view.task));
+		const next = upNext();
+		const { keyOf, groups, working, seats } = placesOf(views);
 		const words = (view, where) => `Issue ${view.task.issue}, ${view.task.title}: ${where}`;
 
 		for (const item of crates.values()) {
@@ -308,11 +201,11 @@ const World = (() => {
 
 		for (const [view, { stage, x }] of seats) {
 			const isBack = stage === "implement" && view.runs.at(-2)?.stage === "review";
-			put(keyOf(view.task), { x: x + 5, y: 37, z: BENCH }, { ...view.task, isBack, open: () => go(view.task.id), words: words(view, NAMES[stage]) });
+			put(keyOf(view.task), { x: x + 5, y: 37, z: BENCH }, { ...view.task, ...contentOf(view, stage), isBack, open: () => go(view.task.id), words: words(view, NAMES[stage]) });
 		}
 
 		for (const [name, list] of Object.entries(groups)) {
-			list.sort((a, b) => (a.decided ?? a.end) - (b.decided ?? b.end)).forEach((view, i) => put(keyOf(view.task), PLACES[name](i), { ...view.task, waits: name === "you", open: () => go(view.task.id), words: words(view, LABELS[view.state][0]) }));
+			list.sort((a, b) => (a.decided ?? a.end) - (b.decided ?? b.end)).forEach((view, i) => put(keyOf(view.task), PLACES[name](i), { ...view.task, ...contentOf(view), waits: name === "you", isMerged: name === "truck", open: () => go(view.task.id), words: words(view, LABELS[view.state][0]) }));
 		}
 
 		for (const [key, item] of crates) {
@@ -322,57 +215,260 @@ const World = (() => {
 			}
 		}
 
-		if (!frame) {
-			frame = requestAnimationFrame(move);
-		}
-
-		light(working, seats, groups.you.length);
+		frame ||= requestAnimationFrame(move);
+		sky();
+		light(seats, groups.you.length);
 		speak(seats);
+		boards(views, seats);
 		count(views, next.length, groups);
-		find(".head").replaceChildren(h("h1", {}, headline(working.length)), h("p", { class: "soft" }, today()));
+		memory(real);
+		follow(seats);
+		write(find(".head"), `<h1>${ui2.back === null ? headline(working.length) : `${ui2.playing ? "Replaying" : "Back at"} ${time(ui.now)}`}</h1><p class="soft">${ui2.back === null ? today() : headline(working.length)}</p>`);
 		find(".doing").replaceChildren(...[...seats].map(([view, seat]) => row(view, seat.stage)));
 		find(".doing").hidden = working.length === 0;
 	}
 
-	function light(working, seats, waiting) {
-		const busy = new Set([...seats].filter(([view]) => view.state === "working").map(([, seat]) => seat.stage));
-		const paused = new Set([...seats].filter(([view]) => view.state === "paused").map(([, seat]) => seat.stage));
+	// --- Light, words and numbers ---
+
+	function sky() {
+		const hour = (ui.now - new Date(ui.now).setHours(0, 0, 0, 0)) / 3_600_000;
+		const name = hour < 7.5 || hour >= 18.2 ? "night" : hour < 9 ? "dawn" : hour >= 16.7 ? "dusk" : "day";
+		// The sun crosses from 7:30 to 18:10, the moon the rest of the time.
+		const part = name === "night" ? ((hour + 24 - 18.2) % 24) / 13.3 : (hour - 7.5) / 10.7;
+		const orb = find(".orb");
+
+		find(".scene").dataset.sky = name;
+		orb.style.left = `${6 + part * 86}%`;
+		orb.style.top = `${26 - Math.sin(part * Math.PI) * 20}%`;
+	}
+
+	function light(seats, waiting) {
+		const list = [...seats];
 
 		for (const { stage } of ROOMS) {
-			find(`[data-room="${stage}"]`).classList.toggle("on", busy.has(stage));
-			find(`[data-lamp="${stage}"]`).setAttribute("class", `lamp ${paused.has(stage) ? "paused" : busy.has(stage) ? "on" : ""}`);
+			const here = list.filter(([, seat]) => seat.stage === stage).map(([view]) => view.state);
+			const isBusy = here.includes("working");
+
+			find(`[data-room="${stage}"]`).classList.toggle("on", isBusy);
+			find(`[data-dim="${stage}"]`).classList.toggle("on", here.length > 0);
+			find(`[data-lamp="${stage}"]`).setAttribute("class", `lamp ${isBusy ? "on" : here.length > 0 ? "paused" : ""}`);
 		}
 
 		find('[data-room="you"]').classList.toggle("on", waiting > 0);
+		find(".smoke").classList.toggle("on", list.some(([view]) => view.state === "working"));
+
 		bots.forEach((bot, i) => {
-			const view = [...seats].find(([, seat]) => seat.stage === bot.stage && seat.x === bot.x)?.[0];
-			find(`[data-bot="${i}"]`).setAttribute("class", `bot ${view === undefined ? "" : view.state === "paused" ? "paused" : "on"}`);
+			const view = list.find(([, seat]) => seat.stage === bot.stage && seat.x === bot.x)?.[0];
+			const state = view === undefined ? "" : view.state === "paused" ? "paused" : isQuiet(view) ? "quiet" : "on";
+			const skills = view === undefined ? [] : [...(view.runs.at(-1)?.skills ?? [])];
+
+			find(`[data-bot="${i}"]`).setAttribute("class", `bot ${state}`);
+			find(`[data-desk="${i}"]`).setAttribute("class", `desk ${state}`);
+			write(find(`[data-desk="${i}"] .books`), Scene.books(bot.x, skills));
+
+			if (bot.stage === "review") {
+				find(`[data-beam="${bot.x}"]`).classList.toggle("on", state === "on");
+			}
 		});
 	}
 
-	// One or two words over each robot; the rows under the scene say the rest.
+	function isQuiet(view) {
+		const act = view.runs.at(-1)?.acts.at(-1);
+
+		return act !== undefined && ui.now - act.at > QUIET_MS;
+	}
+
+	// One or two words over each robot; the boards and the rows say the rest.
 	function speak(seats) {
-		find(".says").innerHTML = [...seats].map(([view, { x }]) => {
+		write(find(".says"), [...seats].map(([view, { x }]) => {
 			const act = view.runs.at(-1)?.acts.at(-1);
-			const idle = act ? ui.now - act.at : 0;
-			const isQuiet = idle > QUIET_MS;
-			const doing = view.state === "paused" ? "Paused" : act === undefined ? "Starting" : isQuiet ? `Silent ${span(idle)}` : act.tool.startsWith("browser_") ? "Browsing" : act.tool === "Skill" ? "Learning" : verb(act)[0];
-			const [cx, cy] = px(x + 39, 22, 58);
+			const doing = view.state === "paused" ? "Paused" : act === undefined ? "Starting" : isQuiet(view) ? `Silent ${span(ui.now - act.at)}` : act.tool.startsWith("browser_") ? "Browsing" : act.tool === "Skill" ? "Learning" : verb(act)[0];
+			const [tx, ty] = px(x + 39, 22, 54);
+			const [cx, cy] = [0, -2];
 			const half = doing.length * 2.9 + 8;
 
-			return `<g class="say ${isQuiet || view.state === "paused" ? "warn" : ""}"><path d="M${cx - half + 5} ${cy - 15}h${2 * half - 10}a5 5 0 0 1 5 5v5a5 5 0 0 1-5 5h${-(half - 8)}l-3 4-3-4h${-(half - 8)}a5 5 0 0 1-5-5v-5a5 5 0 0 1 5-5z"/><text x="${cx}" y="${cy - 3.8}" text-anchor="middle">${doing}</text></g>`;
-		}).join("");
+			return `<g transform="translate(${tx} ${ty})"><g class="say ${isQuiet(view) || view.state === "paused" ? "warn" : ""}"><path d="M${cx - half + 5} ${cy - 15}h${2 * half - 10}a5 5 0 0 1 5 5v5a5 5 0 0 1-5 5h${-(half - 8)}l-3 4-3-4h${-(half - 8)}a5 5 0 0 1-5-5v-5a5 5 0 0 1 5-5z"/><text x="${cx}" y="${cy - 3.8}" text-anchor="middle">${doing}</text></g></g>`;
+		}).join(""));
 	}
+
+	// The boards on the walls: what triage and review last said, and what is being done in implement. Read them up close.
+	function boards(views, seats) {
+		const runs = views.flatMap((view) => view.runs.map((run) => ({ ...run, issue: view.task.issue })));
+		const said = (stage) => runs.filter((run) => run.stage === stage && run.said).sort((a, b) => a.end - b.end).at(-1);
+		const acts = [...seats].filter(([, seat]) => seat.stage === "implement").flatMap(([view]) => view.runs.at(-1).acts.map((act) => ({ ...act, issue: view.task.issue }))).sort((a, b) => a.at - b.at).slice(-5);
+		const [triage, implement, review] = ROOMS;
+		const words = (run) => (run === undefined ? [] : [`#${run.issue}`, run.said]);
+
+		write(find('[data-pane="triage"]'), Scene.pane(triage.x + 71, 56.5, 3.7, 20, 7, words(said("triage"))));
+		write(find('[data-pane="implement"]'), Scene.pane(implement.x + 98, 53, 4, 28, 5, acts.map((act) => { const [doing, what] = verb(act); return `#${act.issue} ${act.tool.startsWith("browser_") ? "Browsing" : doing} ${what.replace(/\S*\/(?=\S)/g, "")}`.slice(0, 26); })));
+		write(find('[data-pane="review"]'), Scene.pane(review.x + 63, 55, 4, 22, 6, words(said("review"))));
+	}
+
+	const ZOOMS = { queue: { x: 50, y: 70, w: 230 }, you: { x: YOU.x + 60, y: 80, w: 280 }, truck: { x: TRUCK.x + 62, y: 80, w: 280 }, ...Object.fromEntries(ROOMS.map(({ stage, x, w }) => [stage, { x: x + w / 2, y: 36, w: w * 1.15 + 60 }])) };
+
+	// Each place's name is a button that brings the camera there.
+	const labels = (() => {
+		const make = (name, x, text) => {
+			// The ground's edge falls to the right, so each label ends under its place instead of starting there.
+			const [e, f] = px(x, Scene.EDGE, -26);
+			const node = document.createElementNS("http://www.w3.org/2000/svg", "g");
+
+			node.innerHTML = `<g class="sign-post"><rect x="${-text.length * 6.3 - 6}" y="-12" width="${text.length * 6.3 + 12}" height="32" rx="6"/><text>${text}</text><text class="value" y="15"></text></g>`;
+			node.setAttribute("transform", `translate(${e} ${f + 15})`);
+			node.setAttribute("text-anchor", "end");
+			node.setAttribute("tabindex", "0");
+			node.setAttribute("role", "button");
+			press(node, () => look(ui2.room === name ? null : name));
+			find(".places").append(node);
+
+			return [name, { node, text }];
+		};
+
+		return new Map([make("queue", 74, "Up next"), ...ROOMS.map(({ stage, x, w }) => make(stage, x + w / 2 + 44, NAMES[stage])), make("you", YOU.x + 112, "Waiting for you"), make("truck", TRUCK.x + 100, "Merged today")]);
+	})();
 
 	function count(views, next, { you, truck }) {
 		const costs = views.flatMap((view) => view.runs).filter((run) => run.end && sameDay(run.end, ui.now));
-		// The ground's edge falls to the right, so each label ends under its place instead of starting there.
-		const label = (x, name, value, cls = "") => { const [e, f] = px(x, DEPTH + 14, -12); return `<g class="place ${cls}" text-anchor="end" transform="translate(${e} ${f + 16})"><text>${name}</text><text class="value" y="15">${value}</text></g>`; };
+		const costAt = (stage) => costs.filter((run) => run.stage === stage).reduce((sum, run) => sum + (run.cost ?? 0), 0);
+		const values = { queue: next, you: you.length, truck: truck.length, ...Object.fromEntries(ROOMS.map(({ stage }) => [stage, usd(costAt(stage))])) };
 
-		find(".places").innerHTML = label(62, "Up next", next)
-			+ ROOMS.map(({ stage, x, w }) => label(x + w / 2 + 34, NAMES[stage], `${usd(costs.filter((run) => run.stage === stage).reduce((sum, run) => sum + (run.cost ?? 0), 0))}`)).join("")
-			+ label(YOU.x + 100, "Waiting for you", you.length, you.length ? "you" : "") + label(TRUCK.x + 90, "Merged today", truck.length);
+		for (const [name, { node, text }] of labels) {
+			node.querySelector(".value").textContent = values[name];
+			node.setAttribute("aria-label", `${text}, ${values[name]}. Look closer`);
+			node.setAttribute("class", `place ${name === "you" && you.length > 0 ? "you" : ""}`);
+		}
+
+		for (const { stage, x, w } of ROOMS) {
+			write(find(`[data-coins="${stage}"]`), Scene.coins(x + w / 2, costAt(stage)));
+		}
 	}
+
+	// --- The camera ---
+
+	const camera = { now: { ...WHOLE }, frame: 0 };
+	function look(room, isFollowing = false) {
+		ui2.room = room;
+		ui2.follow = isFollowing;
+		find(".whole").hidden = room === null;
+		find(".follow").setAttribute("aria-pressed", String(isFollowing));
+		camera.frame ||= requestAnimationFrame(glide);
+	}
+
+	function aim() {
+		if (ui2.room === null) {
+			return WHOLE;
+		}
+
+		const { x, y, w } = ZOOMS[ui2.room];
+		const { clientWidth, clientHeight } = svg;
+		const [cx, cy] = px(x, y, 34);
+		const height = w * (clientHeight / clientWidth || 0.5);
+		// Tall enough for the walls and the robots' words.
+		const scale = Math.max(1, 190 / height);
+
+		return { x: cx - (w * scale) / 2, y: cy - (height * scale) / 2, w: w * scale, h: height * scale };
+	}
+
+	function glide() {
+		const to = aim();
+		const speed = still.matches ? 1 : 0.11;
+		let isNear = true;
+
+		for (const key of ["x", "y", "w", "h"]) {
+			camera.now[key] += (to[key] - camera.now[key]) * speed;
+			isNear &&= Math.abs(to[key] - camera.now[key]) < 0.2;
+		}
+
+		const { x, y, w, h: height } = isNear ? to : camera.now;
+		svg.setAttribute("viewBox", `${x} ${y} ${w} ${height}`);
+		// Words keep about their size on screen, however close the camera or small the window.
+		const size = 0.98 / Math.min(svg.clientWidth / w, svg.clientHeight / height);
+		svg.style.setProperty("--say", Math.min(1.15, size * 1.15) || 1);
+		svg.style.setProperty("--label", Math.min(1.35, size) || 1);
+		camera.frame = isNear ? 0 : requestAnimationFrame(glide);
+	}
+
+	// Goes where something last happened, and stays there long enough to look.
+	function follow(seats) {
+		if (!ui2.follow || performance.now() - ui2.followed < 3_500) {
+			return;
+		}
+
+		const latest = [...seats].map(([view, { stage }]) => ({ stage, at: view.runs.at(-1)?.acts.at(-1)?.at ?? view.start })).sort((a, b) => b.at - a.at)[0];
+		const room = latest?.stage ?? null;
+
+		if (room !== ui2.room) {
+			ui2.followed = performance.now();
+			look(room, true);
+		}
+	}
+
+	// --- The memory: any moment of today, from the same logs ---
+
+	const range = find("input");
+	const dayStart = (real) => Math.min(...tasks.map((task) => ms(task.events[0].ts)).filter((start) => sameDay(start, real))) - 60_000;
+
+	function memory(real) {
+		const from = dayStart(real);
+		const share = (moment) => `${(((moment - from) / (real - from)) * 100).toFixed(2)}%`;
+		const lanes = [];
+		const isKnown = (task) => ms(task.events[0].ts) <= real && (ui.project === null || task.project === ui.project);
+		const bars = tasks.filter(isKnown).map((task) => {
+			const start = ms(task.events[0].ts);
+			const end = Math.min(real, ms(task.events.find((event) => event.type === "delivery.finished")?.ts ?? "") || real);
+			const free = lanes.findIndex((until) => until < start);
+			const lane = free === -1 ? lanes.length : free;
+			const merge = task.events.find((event) => event.type === "gate.decided" && ms(event.ts) <= real);
+
+			lanes[lane] = end;
+
+			return `<i class="${short(task.project)}" style="left:${share(start)};width:max(3px,calc(${share(end)} - ${share(start)}));top:${lane * 7}px"></i>${merge ? `<b style="left:${share(ms(merge.ts))}"></b>` : ""}`;
+		});
+
+		write(find(".bars"), bars.join(""));
+		Object.assign(range, { min: from, max: real });
+		range.value = ui.now;
+		range.setAttribute("aria-valuetext", time(ui.now));
+		find(".live-now").classList.toggle("on", ui2.back === null);
+		find(".live-now").setAttribute("aria-pressed", String(ui2.back === null));
+		find(".replay-day").textContent = ui2.playing ? "Pause" : ui2.back === null ? "Replay today" : "Play on";
+		el.classList.toggle("past", ui2.back !== null);
+	}
+
+	function goTo(moment) {
+		ui2.back = moment >= ui.now - 2_000 ? null : moment;
+		ui2.playing &&= ui2.back !== null;
+		update();
+	}
+
+	range.addEventListener("input", () => { ui2.playing = false; goTo(Number(range.value)); });
+	find(".live-now").addEventListener("click", () => goTo(ui.now));
+	find(".replay-day").addEventListener("click", () => {
+		ui2.playing = !ui2.playing;
+		goTo(ui2.back ?? dayStart(ui.now));
+	});
+	find(".whole").addEventListener("click", () => look(null));
+	find(".follow").addEventListener("click", () => { ui2.followed = 0; look(ui2.room, !ui2.follow); update(); });
+	// Before app.js closes a task on the same key.
+	document.addEventListener("keydown", (event) => { if (event.key === "Escape" && ui.task === null && ui2.room !== null) { look(null); } }, true);
+
+	for (const room of [...ROOMS.map(({ stage }) => stage), "you"]) {
+		find(`[data-room="${room}"]`).addEventListener("click", () => look(room));
+	}
+
+	// The whole day in about 40 seconds, without the hours when nothing ran.
+	const busyMs = tasks.reduce((sum, task) => sum + ms(task.events.findLast((event) => event.type !== "gate.decided").ts) - ms(task.events[0].ts), 0);
+	setInterval(() => {
+		if (!ui2.playing || el.parentNode === null) {
+			return;
+		}
+
+		const isIdle = !tasks.some((task) => ms(task.events[0].ts) <= ui2.back && ui2.back < ms(task.events.findLast((event) => event.type !== "gate.decided").ts));
+		const next = Math.min(...all.filter((moment) => moment > ui2.back));
+		const step = (busyMs / REPLAY_MS) * 100;
+
+		goTo(isIdle && next - ui2.back > 20_000 && next < ui.now ? next - 20_000 : ui2.back + step);
+	}, 100);
 
 	const headline = (running) => (running === 0 ? "Nothing is running" : `${running} ${running === 1 ? "task" : "tasks"} running`);
 	const today = () => `${new Date(ui.now).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}, ${time(ui.now)}`;
@@ -386,5 +482,8 @@ const World = (() => {
 			h("span", { class: "cut soft" }, `${doing} `, h("code", {}, what)), h("span", { class: "num" }, money(view))));
 	}
 
-	return { el, update };
+	look(null);
+	new ResizeObserver(() => { camera.frame ||= requestAnimationFrame(glide); }).observe(svg);
+
+	return { el, update, look, state: ui2 };
 })();

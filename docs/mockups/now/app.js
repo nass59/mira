@@ -297,7 +297,7 @@ function render() {
 			byId("main").replaceChildren(World.el);
 		}
 
-		World.update(shown, upNext());
+		World.update();
 	} else {
 		byId("main").replaceChildren(...nowScreen(shown));
 	}

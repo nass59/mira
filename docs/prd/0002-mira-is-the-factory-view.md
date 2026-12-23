@@ -60,6 +60,9 @@ Each step is one pull request and is useful alone.
 4. **A real app:** `Mira.app` in the Dock, with a notification when something needs you.
 5. **History:** tasks and cost by project, day and step.
 6. **World, later:** the factory as a tiny isometric place, where rooms are steps and crates are issues. It uses the same data as Now, so nothing before it has to change. A return belt carries what review sends back, an orange area holds what waits for you, and a truck holds what was merged today.
+   - **It remembers:** replay today, or drag back to any moment. The logs already hold every moment, so Mira still stores nothing.
+   - **Come closer:** enter a room to read what its agents do and said, or let the camera follow the work.
+   - **What you see is true:** a crate gets a piece each time its agent writes or edits a file, up to six, and shows the result of its checks once it leaves implement. Skills are books on the bench, and each coin is $0.50. The light follows the clock.
 
 ## Not included
 
