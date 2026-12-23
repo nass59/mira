@@ -2,7 +2,7 @@
 
 | Status | Date | Deciders | Design doc | Supersedes |
 | --- | --- | --- | --- | --- |
-| Accepted | 2026-12-15 | Nassim Afrete | [Mira MVP](../design/mira-mvp.md) | — |
+| Superseded by [ADR-0021](0021-mira-is-a-read-only-view-of-the-factory.md) | 2026-12-15 | Nassim Afrete | [Mira MVP](../design/mira-mvp.md) | — |
 
 ## Context
 The event log is append-only, needs crash safety, and the project feed filters by type, role and feature. The format doc puts it in the repo at `.mira/events.sqlite`, git-ignored, where a routine `git clean -xdf` would delete it.

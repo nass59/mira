@@ -2,7 +2,7 @@
 
 | Status | Author | Last updated | Issue |
 | --- | --- | --- | --- |
-| Approved | Nassim Afrete, with Claude | 2026-12-15 | [#1](https://github.com/nass59/mira/issues/1) |
+| Superseded by [PRD-0002](0002-mira-is-the-factory-view.md) | Nassim Afrete, with Claude | 2026-12-15 | [#1](https://github.com/nass59/mira/issues/1) |
 
 ## Problem Statement
 

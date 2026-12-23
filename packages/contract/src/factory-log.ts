@@ -1,0 +1,40 @@
+import { z } from "zod";
+
+// The events Mira uses from `~/.factory/deliveries/<id>/events.jsonl`, with only the fields it needs.
+// The factory writes them (nass59/factory, ADR 0011 there); any other type is skipped, see `knownTypes`.
+const ts = z.iso.datetime();
+const ref = { project: z.string().min(1), ticket: z.string().min(1), branch: z.string().min(1) };
+
+export const factoryEventSchema = z.discriminatedUnion("type", [
+	z.object({
+		ts,
+		type: z.literal("delivery.started"),
+		...ref,
+		// The factory process that runs it. Logs from before 2026-12-21 have none.
+		pid: z.number().int().positive().optional(),
+	}),
+	z.object({ ts, type: z.literal("delivery.refused"), ...ref }),
+	z.object({ ts, type: z.literal("run.started"), stage: z.string().min(1) }),
+	z.object({ ts, type: z.literal("run.activity"), tool: z.string(), summary: z.string() }),
+	z.object({
+		ts,
+		type: z.literal("run.finished"),
+		costUsd: z.number().nonnegative().nullish(),
+		next: z.string().nullish(),
+		failure: z.string().nullish(),
+	}),
+	z.object({ ts, type: z.literal("delivery.paused"), until: ts }),
+	z.object({ ts, type: z.literal("pr.opened"), number: z.number().int().nonnegative() }),
+	z.object({
+		ts,
+		type: z.literal("delivery.finished"),
+		outcome: z.enum(["done", "needs_info", "handed_back", "failed", "stopped"]),
+	}),
+	z.object({ ts, type: z.literal("gate.decided"), decision: z.enum(["approved", "abandoned"]) }),
+]);
+
+export type FactoryEvent = z.infer<typeof factoryEventSchema>;
+
+export const knownTypes: ReadonlySet<string> = new Set(
+	factoryEventSchema.options.map((option) => option.shape.type.value),
+);

@@ -1,0 +1,29 @@
+# ADR-0021: Mira is a read-only view of the factory
+
+| Status | Date | Deciders | PRD | Supersedes |
+| --- | --- | --- | --- | --- |
+| Accepted | 2026-12-23 | Nassim Afrete | [PRD-0002](../prd/0002-mira-is-the-factory-view.md) | ADR-0001, 0002, 0003, 0009, 0010, 0011, 0013, 0019, 0020 |
+
+## Context
+Mira was planned with its own agents, queue, budgets and event log. The [factory](https://github.com/nass59/factory) has since built all of these. What is missing is a place to see its work.
+
+The factory appends events to one file per task, `~/.factory/deliveries/<id>/events.jsonl`. It serves no API, and it is not always running.
+
+## Decision
+We will compute every screen from the factory's files, and later from GitHub, and never write to either. The core reads the files, `GET /tasks` returns all tasks, and `GET /events` says when to fetch them again.
+
+## Options considered
+1. **Read the files** — works while the factory is stopped, and needs no change there.
+2. **An API served by the factory** — a cleaner contract, but nothing to show while it is stopped.
+3. **Copy the events into Mira's own database** — fast queries over years of tasks, but a second copy to keep right.
+
+## Consequences
+- **Positive:** no state, no migration and no risk for the factory. A broken Mira loses nothing.
+- **Negative:** Mira depends on the factory's event format. It checks each event it uses, skips unknown types and reports lines it can't read.
+- **How changes are noticed:** the core looks at each file's size once a second while a window is open. This also catches a factory process that died, which writes no event.
+
+## Revisit when
+There are thousands of tasks, the factory runs on another machine, or two screens need data the files don't hold.
+
+## Sources
+Issue [#20](https://github.com/nass59/mira/issues/20), session with Claude Code, 2026-12-23; tested in `apps/core/src/tasks.test.ts`.

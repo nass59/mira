@@ -10,8 +10,7 @@
 	},
 	"dependencies": {
 		"@mira/contract": "workspace:*",
-		"@mira/core": "workspace:*",
-		"zod": "^4.6.7"
+		"@mira/core": "workspace:*"
 	},
 	"devDependencies": {
 		"@mira/typescript-config": "workspace:*",

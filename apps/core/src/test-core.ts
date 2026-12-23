@@ -1,24 +1,45 @@
-import { execFileSync } from "node:child_process";
-import { mkdtempSync } from "node:fs";
+import { appendFileSync, mkdirSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { DatabaseSync } from "node:sqlite";
-import type { MiraEvent } from "@mira/contract/events";
-import { openProjects } from "@mira/core/projects";
-import { createHandler, type Handler } from "./server.ts";
+import { type Snapshot, snapshotSchema } from "@mira/contract/api";
+import { openFactoryLogs } from "./factory-logs.ts";
+import { createHandler } from "./server.ts";
 
 export const PORT = 51_234;
 export const TOKEN = "a".repeat(43);
 export const ORIGIN = "tauri://localhost";
 
-// The real core over a fresh data folder, with Node's SQLite driver in place of Bun's (ADR-0010).
-export function startCore(dataDir = mkdtempSync(join(tmpdir(), "mira-data-"))) {
-	const projects = openProjects({ dataDir, openDb: (path) => new DatabaseSync(path) });
+export const PID = 4_242;
+
+// The core over a fresh factory home. `alive` holds the factory processes that run.
+export function startCore() {
+	const home = mkdtempSync(join(tmpdir(), "mira-factory-"));
+	const alive = new Set([PID]);
+	const logs = openFactoryLogs({ home, pollMs: 10, isAlive: (pid) => alive.has(pid) });
+	const handler = createHandler({ token: TOKEN, allowedOrigins: new Set([ORIGIN]), logs });
+
+	async function snapshot(): Promise<Snapshot> {
+		const response = await handler(request("/tasks"), PORT);
+
+		return snapshotSchema.parse(await response.json());
+	}
 
 	return {
-		dataDir,
-		handler: createHandler({ token: TOKEN, allowedOrigins: new Set([ORIGIN]), projects }),
+		home,
+		alive,
+		handler,
+		snapshot,
+		write: (id: string, ...lines: (object | string)[]) => writeLog(home, id, lines),
 	};
+}
+
+// Appends lines to a task's log the way the factory does.
+export function writeLog(home: string, id: string, lines: (object | string)[]): void {
+	const dir = join(home, "deliveries", id);
+	const texts = lines.map((line) => (typeof line === "string" ? line : JSON.stringify(line)));
+
+	mkdirSync(dir, { recursive: true });
+	appendFileSync(join(dir, "events.jsonl"), texts.map((text) => `${text}\n`).join(""));
 }
 
 export function request(
@@ -54,34 +75,4 @@ export async function readUntil(
 	await reader?.cancel();
 
 	return received;
-}
-
-// A JSON call through the handler, with every guard satisfied.
-export async function call(
-	handler: Handler,
-	method: string,
-	path: string,
-	body?: unknown,
-): Promise<{ status: number; body: any }> {
-	const init = body === undefined ? { method } : { method, body: JSON.stringify(body) };
-	const response = await handler(request(path, { "content-type": "application/json" }, init), PORT);
-	const text = await response.text();
-
-	return {
-		status: response.status,
-		body: text.startsWith("{") || text.startsWith("[") ? JSON.parse(text) : text,
-	};
-}
-
-export function newRepo(name = "photo-portfolio"): string {
-	const repo = join(mkdtempSync(join(tmpdir(), "mira-repo-")), name);
-
-	execFileSync("git", ["init", "--quiet", repo]);
-
-	return repo;
-}
-
-// The `data:` lines of an event stream, parsed.
-export function eventsIn(stream: string): MiraEvent[] {
-	return [...stream.matchAll(/^data: (.+)$/gm)].map(([, json]) => JSON.parse(json ?? ""));
 }

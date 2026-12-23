@@ -1,30 +1,57 @@
 import { z } from "zod";
-import { featureRequestedPayload } from "./events.ts";
 
-// Request and response bodies of the core's HTTP API (design doc, APIs and contracts).
-export const addProjectRequest = z.object({ repoPath: z.string().min(1) });
+// What the core tells the UI: facts from the logs. Ages, totals and "today" depend on the clock, so the UI adds them.
+const at = z.iso.datetime();
 
-export const requestFeatureRequest = featureRequestedPayload;
-
-export const projectSchema = z.object({
-	id: z.string(),
-	name: z.string(),
-	repoPath: z.string(),
+export const stepSchema = z.object({
+	stage: z.string(),
+	startedAt: at,
+	endedAt: at.nullable(),
+	// Null while the step runs, and for a step stopped before it ended.
+	costUsd: z.number().nullable(),
+	// The stage it led to, or "end". Null when it did not pass.
+	next: z.string().nullable(),
+	lastAction: z.object({ at, tool: z.string(), summary: z.string() }).nullable(),
+	// Only the ones the agent opened: the factory does not log the ones it starts with.
+	skills: z.array(z.string()),
 });
 
-export const featureSchema = z.object({
+export const taskStates = [
+	"working",
+	"paused",
+	// Its log has no end, and the factory process that ran it is gone.
+	"interrupted",
+	"review",
+	"done",
+	"needs_info",
+	"handed_back",
+	"failed",
+	"stopped",
+	"merged",
+	"closed",
+] as const;
+
+// One Delivery of the factory: one try at one issue.
+export const taskSchema = z.object({
 	id: z.string(),
-	title: z.string(),
-	description: z.string(),
-	state: z.literal("requested"),
-	requestedAt: z.string(),
+	project: z.string(),
+	issue: z.string(),
+	state: z.enum(taskStates),
+	startedAt: at,
+	endedAt: at.nullable(),
+	pausedUntil: at.nullable(),
+	pullRequest: z.number().nullable(),
+	steps: z.array(stepSchema),
 });
 
-export const projectListSchema = z.array(projectSchema);
+export const snapshotSchema = z.object({
+	// Oldest first.
+	tasks: z.array(taskSchema),
+	// Logs Mira could not read in full, in words for the user.
+	problems: z.array(z.string()),
+});
 
-export const featureListSchema = z.array(featureSchema);
-
-export type AddProjectRequest = z.infer<typeof addProjectRequest>;
-export type RequestFeatureRequest = z.infer<typeof requestFeatureRequest>;
-export type Project = z.infer<typeof projectSchema>;
-export type Feature = z.infer<typeof featureSchema>;
+export type Step = z.infer<typeof stepSchema>;
+export type Task = z.infer<typeof taskSchema>;
+export type TaskState = Task["state"];
+export type Snapshot = z.infer<typeof snapshotSchema>;

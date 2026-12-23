@@ -1,35 +1,28 @@
-import type { Handshake } from "@mira/contract/handshake";
-import { useEffect, useMemo, useState } from "react";
-import { coreApi } from "./core-api.ts";
+import type { Snapshot } from "@mira/contract/api";
+import { useEffect, useState } from "react";
 import type { CoreStatus } from "./core-connection.ts";
+import { Now } from "./now.tsx";
 import { runCore } from "./run-core.ts";
-import { Workspace } from "./workspace.tsx";
-
-const LABELS: Record<CoreStatus, string> = {
-	connecting: "Starting the core…",
-	connected: "Core connected",
-	disconnected: "Core disconnected",
-};
 
 export function App() {
 	const [status, setStatus] = useState<CoreStatus>("connecting");
-	const [handshake, setHandshake] = useState<Handshake>();
-	const api = useMemo(
-		() => (handshake === undefined ? undefined : coreApi(handshake)),
-		[handshake],
-	);
+	const [snapshot, setSnapshot] = useState<Snapshot>();
+	const now = useNow();
 
-	useEffect(() => runCore(setStatus, setHandshake), []);
+	useEffect(() => runCore(setStatus, setSnapshot), []);
 
-	return (
-		<main className="app">
-			<header className="app-header">
-				<h1>Mira</h1>
-				<p className="core-status" role="status" data-status={status}>
-					{LABELS[status]}
-				</p>
-			</header>
-			{api === undefined || status !== "connected" ? null : <Workspace api={api} />}
-		</main>
-	);
+	return <Now status={status} snapshot={snapshot} now={now} />;
+}
+
+// Ages and "today" move even when the logs don't.
+function useNow(): number {
+	const [now, setNow] = useState(Date.now);
+
+	useEffect(() => {
+		const timer = setInterval(() => setNow(Date.now()), 1_000);
+
+		return () => clearInterval(timer);
+	}, []);
+
+	return now;
 }

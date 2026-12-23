@@ -2,7 +2,7 @@
 
 | Status | Author | Reviewers | Last updated | Parent |
 | --- | --- | --- | --- | --- |
-| Approved | Nassim Afrete, with Claude | Nassim Afrete, Security | 2026-12-15 | [PRD-0001](../prd/0001-mira-mvp.md) |
+| Superseded by [PRD-0002](../prd/0002-mira-is-the-factory-view.md) | Nassim Afrete, with Claude | Nassim Afrete, Security | 2026-12-15 | [PRD-0001](../prd/0001-mira-mvp.md) |
 
 ## TL;DR
 

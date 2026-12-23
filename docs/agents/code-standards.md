@@ -25,9 +25,9 @@ Every new workspace package gets a `turbo.json` with its tag (`app` or `package`
 Adapted from NASA/JPL's "Power of 10" for TypeScript.
 
 - **Simple control flow.** Return early. Keep nesting to two levels or fewer. No clever one-liners.
-- **Bounded loops.** Every loop and recursion has an obvious end. No `while (true)` without a cap. Agent loops stop on the budgets of the PRD.
+- **Bounded loops.** Every loop and recursion has an obvious end. No `while (true)` without a cap.
 - **Short functions.** About one screen (~60 lines). A component that is only markup may be longer.
-- **Check at trust boundaries, trust the types inside.** HTTP requests, SSE payloads, stdout of a child process, agent output, `.mira/` config and stored events are parsed with a Zod schema from `packages/contract` that fails loudly ([ADR-0015](../adr/0015-zod-for-schemas.md)). Code behind that parser does not re-check.
+- **Check at trust boundaries, trust the types inside.** HTTP requests, SSE payloads, stdout of a child process and the factory's logs are parsed with a Zod schema from `packages/contract` that fails loudly, or for a log says which one ([ADR-0015](../adr/0015-zod-for-schemas.md)). Code behind that parser does not re-check.
 - **Smallest scope.** `const` by default. No module-level mutable state. Export only what another file imports.
 - **Handle every result.** No floating promises (`void` marks a deliberate fire-and-forget), no empty `catch`. Handle the failure or let it throw.
 - **Few escape hatches.** Each `any`, `as` or `!` has a comment saying why it is safe.
@@ -43,15 +43,14 @@ Adapted from NASA/JPL's "Power of 10" for TypeScript.
 
 Vitest through `vp test`, at the seams the PRD names:
 
-1. **The core API, headless:** call the HTTP handler and read the SSE stream, with a fake agent runtime and a real git repo in a temp folder.
-2. **The `.mira/` config loader.**
-3. **The agent runtime adapter contract.**
-4. **One UI smoke test** in the packaged app.
+1. **The core API, headless:** call the HTTP handler and read the SSE stream, over factory logs written in a temp folder.
+2. **What the screens compute from tasks**, as pure functions, and each screen rendered to HTML.
+3. **One UI smoke test** in the packaged app.
 
 - **New logic ships with tests**, written against its public functions, not its internals.
 - **Every bug fix starts with a failing test** that reproduces the bug.
-- **Test behaviour, not implementation.** No snapshots. Fake only what crosses the process boundary (the agent runtime, the clock, `EventSource`), never our own modules. A refactor that keeps behaviour breaks no test.
-- **Tests run under Node**, so code under test takes its Bun-only parts as parameters (the SQLite driver of [ADR-0010](../adr/0010-sqlite-event-log-in-application-support.md), the server as a plain fetch handler).
+- **Test behaviour, not implementation.** No snapshots. Fake only what crosses the process boundary (whether a factory process lives, the clock, `EventSource`), never our own modules. A refactor that keeps behaviour breaks no test.
+- **Tests run under Node**, so code under test takes its Bun-only parts as parameters (the server as a plain fetch handler).
 - **Test names read like specs:** `it("refuses a request from another Origin, even with the token")`.
 - **No coverage gate.** The rules above, checked in review, protect better than a percentage.
 
@@ -71,7 +70,7 @@ Vitest through `vp test`, at the seams the PRD names:
 
 - **Dependencies point one way:** `apps/*` → `packages/*`. A package never imports an app ([ADR-0014](../adr/0014-two-apps-two-packages.md)).
 - **Modules are folders with one public entry** in `packages/core`. Import a module only through that entry.
-- **Events are the source of truth.** State changes are appended as events; projections update in the same transaction ([ADR-0011](../adr/0011-versioned-event-envelope-with-upcasters.md)). Nothing writes a projection directly.
+- **The factory's logs are the source of truth.** Every screen is computed from them, and Mira never writes them ([ADR-0021](../adr/0021-mira-is-a-read-only-view-of-the-factory.md)).
 - **Pure core, I/O at the edges.** Logic is pure functions that are easy to test. File system, git, network, child processes and clock stay in thin outer layers in `apps/core`.
 - **No custom Rust.** The Tauri shell stays generated, plus official plugins and config ([ADR-0007](../adr/0007-tauri-shell-no-custom-rust.md)).
 - **Deep modules.** A small interface with real behaviour behind it. I/O behind a parameter so tests can swap it. No interface with a single implementation, no factory "for later".

@@ -2,7 +2,7 @@
 
 | Status | Author | Last updated | Replaces |
 | --- | --- | --- | --- |
-| Draft | Nassim Afrete, with Claude | 2026-12-23 | [PRD-0001](0001-mira-mvp.md), once approved |
+| Approved | Nassim Afrete, with Claude | 2026-12-23 | [PRD-0001](0001-mira-mvp.md) |
 
 ## TL;DR
 
@@ -90,6 +90,7 @@ Logs contain commands, file paths and text from issues, so Mira shows them as te
 
 > **Open question:** is a 2D isometric World right, or real 3D? Owner: Nassim Afrete, needed before step 6.
 
-## Once approved
+## Links
 
-An ADR records the decision and supersedes ADRs 0001, 0002, 0003, 0009, 0010, 0011, 0013, 0019 and 0020. The rest still hold.
+- [ADR-0021](../adr/0021-mira-is-a-read-only-view-of-the-factory.md) records the decision and lists the ADRs it supersedes. The rest still hold.
+- [Issue #19](https://github.com/nass59/mira/issues/19) and its steps, #20 to #24.

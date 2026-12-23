@@ -1,10 +1,12 @@
-import { type ChildProcess, execFileSync, spawn } from "node:child_process";
+import { type ChildProcess, spawn } from "node:child_process";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
+import { snapshotSchema } from "@mira/contract/api";
 import { type Handshake, parseHandshake } from "@mira/contract/handshake";
 import { afterEach, describe, expect, it } from "vite-plus/test";
+import { writeLog } from "./test-core.ts";
 
 const running: ChildProcess[] = [];
 
@@ -14,67 +16,46 @@ afterEach(() => {
 	}
 });
 
-// The real core under Bun, with `bun:sqlite`: the other tests run Node's driver (ADR-0010).
-async function launch(dataDir: string) {
+async function launch(home: string): Promise<Handshake> {
 	const child = spawn("bun", ["run", join(import.meta.dirname, "main.ts")], {
-		env: { ...process.env, MIRA_DATA_DIR: dataDir },
+		env: { ...process.env, FACTORY_HOME: home },
 		stdio: ["ignore", "pipe", "inherit"],
 	});
 
 	running.push(child);
 
-	let handshake: Handshake | undefined;
-
 	for await (const line of createInterface({ input: child.stdout })) {
-		handshake = parseHandshake(line);
+		const handshake = parseHandshake(line);
 
 		if (handshake !== undefined) {
-			break;
+			return handshake;
 		}
 	}
 
-	if (handshake === undefined) {
-		throw new Error("The core exited without a handshake");
-	}
-
-	const { port, token } = handshake;
-
-	return async (method: string, path: string, body?: unknown) => {
-		const response = await fetch(`http://127.0.0.1:${port}${path}`, {
-			method,
-			headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-			body: body === undefined ? undefined : JSON.stringify(body),
-		});
-
-		return { status: response.status, body: await response.json() };
-	};
+	throw new Error("The core exited without a handshake");
 }
 
+// The other tests run under Node, with a fake for whether a process lives.
 describe("core under Bun", () => {
-	it("adds a project, records a feature and shows both after a restart", async () => {
-		const dataDir = mkdtempSync(join(tmpdir(), "mira-data-"));
-		const repo = join(mkdtempSync(join(tmpdir(), "mira-repo-")), "demo-site");
+	it("serves the tasks of FACTORY_HOME, and knows which factory process still runs", async () => {
+		const home = mkdtempSync(join(tmpdir(), "mira-factory-"));
+		const started = {
+			ts: "2026-01-15T10:00:00.000Z",
+			type: "delivery.started",
+			project: "acme/shop",
+			ticket: "7",
+		};
 
-		execFileSync("git", ["init", "--quiet", repo]);
+		writeLog(home, "task-a", [{ ...started, branch: "factory/7-a", pid: process.pid }]);
+		writeLog(home, "task-b", [{ ...started, branch: "factory/7-b", pid: 2 ** 30 }]);
+		writeLog(home, "task-c", [{ ...started, branch: "factory/7-c" }]);
 
-		const first = await launch(dataDir);
-		const added = await first("POST", "/projects", { repoPath: repo });
-		const feature = { title: "Contact form", description: "Send a message" };
-
-		expect(added).toMatchObject({ status: 201, body: { id: "demo-site" } });
-		expect(await first("POST", "/projects", { repoPath: repo })).toEqual(added);
-		expect(await first("POST", "/projects/demo-site/features", feature)).toMatchObject({
-			status: 201,
-			body: { seq: 2, type: "feature.requested" },
+		const { port, token } = await launch(home);
+		const response = await fetch(`http://127.0.0.1:${port}/tasks`, {
+			headers: { authorization: `Bearer ${token}` },
 		});
+		const { tasks } = snapshotSchema.parse(await response.json());
 
-		for (const child of running.splice(0)) {
-			child.kill();
-		}
-
-		const second = await launch(dataDir);
-
-		expect((await second("GET", "/projects")).body).toEqual([added.body]);
-		expect((await second("GET", "/projects/demo-site/features")).body).toMatchObject([feature]);
+		expect(tasks.map((task) => task.state)).toEqual(["working", "interrupted", "interrupted"]);
 	}, 15_000);
 });

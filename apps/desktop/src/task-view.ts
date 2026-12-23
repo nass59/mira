@@ -1,0 +1,187 @@
+import type { Step, Task, TaskState } from "@mira/contract/api";
+import { clock, duration, isSameDay, usd } from "./format.ts";
+
+const STAGE_NAMES: Record<string, string> = {
+	triage: "Triage",
+	implement: "Implement",
+	review: "Review",
+	pr: "Pull request",
+};
+
+export const stageName = (stage: string) => STAGE_NAMES[stage] ?? stage;
+
+// How long an agent may stay silent before the screen says so (PRD-0002).
+const QUIET_MS = 5 * 60_000;
+
+export const isRunning = ({ state }: Task) => state === "working" || state === "paused";
+
+const sum = (steps: Step[]) => steps.reduce((total, step) => total + (step.costUsd ?? 0), 0);
+
+export function costText(task: Task): string {
+	const total = sum(task.steps);
+	const known = usd(total);
+	const pending = task.steps.some((step) => step.costUsd === null);
+
+	if (!pending) {
+		return known;
+	}
+
+	if (isRunning(task)) {
+		return `${known} + this step`;
+	}
+
+	return total === 0 ? "cost unknown" : `${known} + unknown`;
+}
+
+export function costOn(tasks: Task[], day: number): number {
+	const steps = tasks.flatMap((task) => task.steps);
+
+	return sum(steps.filter((step) => step.endedAt !== null && isSameDay(step.endedAt, day)));
+}
+
+export type StationState = "todo" | "current" | "done" | "again" | "skipped" | "broken";
+
+export type Station = { stage: string; name: string; state: StationState; note: string };
+
+// The factory's usual line, then any other stage a project's Blueprint has.
+export function stationsOf(task: Task, now: number): Station[] {
+	const used = task.steps.map((step) => step.stage);
+	const usual = used.some((stage) => stage in STAGE_NAMES) ? Object.keys(STAGE_NAMES) : [];
+	const stages = [...new Set([...usual, ...used])];
+	const at = stages.indexOf(used.at(-1) ?? "");
+	const end = Date.parse(task.endedAt ?? "") || now;
+
+	return stages.map((stage, index) => {
+		const steps = task.steps.filter((step) => step.stage === stage);
+		const state = stationState(task, steps, Math.sign(index - at));
+
+		return { stage, name: stageName(stage), state, note: stationNote(state, steps, end) };
+	});
+}
+
+// `side` places the station before (-1), at (0) or after (1) the task's latest step.
+function stationState(task: Task, steps: Step[], side: number): StationState {
+	if (steps.length === 0) {
+		return side < 0 ? "skipped" : "todo";
+	}
+
+	if (side > 0) {
+		return "again";
+	}
+
+	if (side < 0) {
+		return "done";
+	}
+
+	if (task.state === "working" && steps.at(-1)?.endedAt === null) {
+		return "current";
+	}
+
+	const broken: TaskState[] = ["failed", "handed_back", "stopped", "interrupted"];
+
+	return broken.includes(task.state) ? "broken" : "done";
+}
+
+function stationNote(state: StationState, steps: Step[], end: number): string {
+	const fixed: Partial<Record<StationState, string>> = {
+		todo: "not started",
+		skipped: "not needed",
+		again: "runs again",
+	};
+	const note = fixed[state];
+
+	if (note !== undefined) {
+		return note;
+	}
+
+	const spent = steps.reduce(
+		(total, step) => total + (Date.parse(step.endedAt ?? "") || end) - Date.parse(step.startedAt),
+		0,
+	);
+	const cost = sum(steps);
+
+	return cost === 0 ? duration(spent) : `${duration(spent)} · ${usd(cost)}`;
+}
+
+export const timesSentBack = (task: Task) =>
+	task.steps.filter((step) => step.stage === "review" && step.next === "implement").length;
+
+export type Live = { tone: "work" | "warn"; label: string; detail: string; age: string };
+
+const VERBS: Record<string, string> = {
+	Bash: "Running",
+	Write: "Writing",
+	Edit: "Editing",
+	Read: "Reading",
+	Skill: "Opening skill",
+	ToolSearch: "Looking for a tool",
+};
+
+export function liveOf(task: Task, now: number): Live {
+	if (task.state === "paused") {
+		const detail = `starts again at ${clock(task.pausedUntil ?? now)}`;
+
+		return { tone: "warn", label: "Paused by the usage limit", detail, age: "" };
+	}
+
+	if (task.state === "interrupted") {
+		const detail = "The factory stopped while this ran";
+
+		return { tone: "warn", label: "Interrupted", detail, age: "" };
+	}
+
+	const step = task.steps.at(-1);
+
+	if (step === undefined || step.endedAt !== null) {
+		const label = step === undefined ? "Starting" : "Moving to the next step";
+
+		return quietly({ label, detail: "", at: step?.endedAt ?? task.startedAt, now });
+	}
+
+	if (step.lastAction === null) {
+		return quietly({ label: "Starting", detail: "", at: step.startedAt, now });
+	}
+
+	const { at, tool, summary } = step.lastAction;
+
+	if (tool.startsWith("browser_")) {
+		const detail = `${tool.slice("browser_".length).replaceAll("_", " ")} ${summary}`.trim();
+
+		return quietly({ label: "In the browser", detail, at, now });
+	}
+
+	return quietly({ label: VERBS[tool] ?? tool, detail: summary, at, now });
+}
+
+function quietly({
+	label,
+	detail,
+	at,
+	now,
+}: {
+	label: string;
+	detail: string;
+	at: string;
+	now: number;
+}): Live {
+	const idle = now - Date.parse(at);
+	const age = `${duration(idle)} ago`;
+
+	return idle < QUIET_MS
+		? { tone: "work", label, detail, age }
+		: { tone: "warn", label: `Silent for ${duration(idle)}, last:`, detail: detail || label, age };
+}
+
+export const RESULTS: Record<TaskState, { label: string; tone: "work" | "you" | "ok" | "bad" }> = {
+	working: { label: "Working", tone: "work" },
+	paused: { label: "Paused", tone: "you" },
+	interrupted: { label: "Interrupted", tone: "bad" },
+	review: { label: "PR to review", tone: "you" },
+	done: { label: "Done", tone: "ok" },
+	needs_info: { label: "Needs an answer", tone: "you" },
+	handed_back: { label: "Handed back", tone: "you" },
+	failed: { label: "Failed", tone: "bad" },
+	stopped: { label: "Stopped", tone: "bad" },
+	merged: { label: "Merged", tone: "ok" },
+	closed: { label: "Closed", tone: "bad" },
+};
