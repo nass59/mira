@@ -17,21 +17,53 @@ export const isRunning = ({ state }: Task) => state === "working" || state === "
 
 const sum = (steps: Step[]) => steps.reduce((total, step) => total + (step.costUsd ?? 0), 0);
 
-export function costText(task: Task): string {
-	const total = sum(task.steps);
-	const known = usd(total);
-	const pending = task.steps.some((step) => step.costUsd === null);
+// `unknown` counts the steps whose cost was never logged. A step still running is not one of them.
+export type Cost = { usd: number; unknown: number };
 
-	if (!pending) {
-		return known;
+// O(n) in steps over all tasks, on every tick of the clock while History is open.
+export function costBy(
+	tasks: Task[],
+	keyOf: (step: Step, task: Task) => string,
+): (Cost & { key: string })[] {
+	const costs = new Map<string, Cost>();
+
+	for (const task of tasks) {
+		for (const step of task.steps) {
+			const key = keyOf(step, task);
+			const cost = costs.get(key) ?? { usd: 0, unknown: 0 };
+			const isUnknown = step.costUsd === null && !isAtWork(task, step);
+
+			costs.set(key, {
+				usd: cost.usd + (step.costUsd ?? 0),
+				unknown: cost.unknown + Number(isUnknown),
+			});
+		}
 	}
 
-	if (isRunning(task)) {
-		return `${known} + this step`;
-	}
-
-	return total === 0 ? "cost unknown" : `${known} + unknown`;
+	return [...costs].map(([key, cost]) => ({ key, ...cost }));
 }
+
+export const totalCost = (tasks: Task[]): Cost =>
+	costBy(tasks, () => "all")[0] ?? { usd: 0, unknown: 0 };
+
+export function amountText({ usd: known, unknown }: Cost): string {
+	if (unknown === 0) {
+		return usd(known);
+	}
+
+	return known === 0 ? "cost unknown" : `${usd(known)} + unknown`;
+}
+
+export function costText(task: Task): string {
+	const total = totalCost([task]);
+	const last = task.steps.at(-1);
+
+	return last?.costUsd === null && isAtWork(task, last)
+		? `${usd(total.usd)} + this step`
+		: amountText(total);
+}
+
+const isAtWork = (task: Task, step: Step) => isRunning(task) && step === task.steps.at(-1);
 
 export function costOn(tasks: Task[], day: number): number {
 	const steps = tasks.flatMap((task) => task.steps);
@@ -202,15 +234,6 @@ export function outcomeOf(
 	}
 
 	return { text: `Passed to ${stageName(step.next).toLowerCase()}`, tone: "ok" };
-}
-
-export function costPerStage(task: Task): { name: string; usd: number }[] {
-	const stages = [...new Set(task.steps.map((step) => step.stage))];
-
-	return stages.map((stage) => ({
-		name: stageName(stage),
-		usd: sum(task.steps.filter((step) => step.stage === stage)),
-	}));
 }
 
 function quietly({

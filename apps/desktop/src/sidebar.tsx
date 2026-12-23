@@ -3,7 +3,11 @@ import { Listbox, ListboxItem } from "@ui-sdk/react/listbox";
 import { projectName, usd } from "./format.ts";
 import { costOn, dailyLimits, isRunning, startedOn } from "./task-view.ts";
 
+export type Screen = "now" | "history";
+
 type Props = {
+	screen: Screen;
+	onScreen: (screen: Screen) => void;
 	tasks: Task[];
 	project: string | null;
 	onProject: (project: string | null) => void;
@@ -13,13 +17,27 @@ type Props = {
 // Not a project's name: those are `owner/repo`.
 const ALL = "all";
 
-export function Sidebar({ tasks, project, onProject, now }: Props) {
+const SCREENS: Record<Screen, string> = { now: "Now", history: "History" };
+
+export function Sidebar({ screen, onScreen, tasks, project, onProject, now }: Props) {
 	const projects = [...new Set(tasks.map((task) => task.project))].sort();
 	const running = tasks.filter(isRunning);
 
 	return (
 		<aside className="sidebar">
 			<p className="brand">Mira</p>
+			<nav aria-label="Screens">
+				{(["now", "history"] as const).map((name) => (
+					<button
+						key={name}
+						type="button"
+						aria-current={name === screen ? "page" : undefined}
+						onClick={() => onScreen(name)}
+					>
+						{SCREENS[name]}
+					</button>
+				))}
+			</nav>
 			<section>
 				<h2 id="projects">Projects</h2>
 				<Listbox
@@ -45,7 +63,7 @@ export function Sidebar({ tasks, project, onProject, now }: Props) {
 	);
 }
 
-function Today({ tasks, project, now }: Omit<Props, "onProject">) {
+function Today({ tasks, project, now }: Pick<Props, "tasks" | "project" | "now">) {
 	const spent = costOn(tasks, now);
 	const limits = dailyLimits(tasks, project);
 

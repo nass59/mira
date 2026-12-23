@@ -3,12 +3,12 @@ import type { Snapshot, Task } from "@mira/contract/api";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 import type { CoreStatus } from "./core-connection.ts";
-import { Now } from "./now.tsx";
+import { Screens } from "./screens.tsx";
 import { at, passed, step, task } from "./test-tasks.ts";
 
 function screen(tasks: Task[], more: Partial<Snapshot> = {}, status: CoreStatus = "connected") {
 	const html = renderToStaticMarkup(
-		<Now
+		<Screens
 			status={status}
 			snapshot={{ tasks, queue: [], unread: [], problems: [], ...more }}
 			now={Date.parse(at(30))}

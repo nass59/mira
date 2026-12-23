@@ -97,6 +97,8 @@ function apply(task: Task, event: FactoryEvent): void {
 			break;
 		case "gate.decided":
 			task.state = event.decision === "approved" ? "merged" : "closed";
+			// An interrupted Delivery may have opened it without logging so.
+			task.pullRequest ??= event.pullRequest?.number ?? null;
 			break;
 		case "run.activity":
 		case "run.finished":

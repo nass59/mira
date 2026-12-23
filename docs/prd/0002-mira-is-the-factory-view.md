@@ -22,7 +22,7 @@ The factory turns GitHub issues into pull requests, but its work is hard to see.
 | Which step is it at, and was it sent back? | The line on each card: triage, implement, review, pull request |
 | What is the agent doing right now, and is it stuck? | The live row: last action and its age, highlighted after 5 minutes of silence |
 | Which model and skills are used? | Under the live row |
-| What does it cost? | On each card, per step in the task detail, and per day in the sidebar |
+| What does it cost? | On each card, per step in the task detail, and per day in the sidebar. History adds it up by project, step and day |
 | What waits for me? | Waiting for you: pull requests, questions and tasks handed back, each with its GitHub link |
 | What comes next? | Up next: labelled issues that have not started |
 
