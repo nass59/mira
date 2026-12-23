@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import type { Snapshot, Task } from "@mira/contract/api";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
@@ -18,6 +19,15 @@ function screen(tasks: Task[], more: Partial<Snapshot> = {}, status: CoreStatus 
 }
 
 describe("Now", () => {
+	// A target on a link hands its click to the shell plugin, which may not open it: nothing would happen.
+	it("leaves opening its links to the page's <base>", () => {
+		const { html } = screen([task({ pullRequest: 8 })]);
+
+		expect(html).toContain("<a ");
+		expect(html).not.toContain("target=");
+		expect(readFileSync("index.html", "utf8")).toContain('<base target="_blank" />');
+	});
+
 	it("shows running tasks, and links to GitHub", () => {
 		const { html, text } = screen([task({ steps: [step("triage", 29)] })]);
 
