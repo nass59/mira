@@ -529,3 +529,205 @@ section > h2 {
 .result[data-tone="work"] {
 	color: var(--work);
 }
+
+/* A task's title, which opens its story */
+
+.open-task {
+	display: block;
+	max-inline-size: 100%;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	letter-spacing: inherit;
+	text-align: start;
+	cursor: pointer;
+}
+
+.open-task:hover {
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+
+.rows .open-task {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* The story of one task: it covers Now, next to the sidebar */
+
+.story[data-slot="dialog-content"] {
+	position: fixed;
+	inset: 0 0 0 212px;
+	inline-size: auto;
+	max-inline-size: none;
+	block-size: auto;
+	max-block-size: none;
+	margin: 0;
+	padding: 20px 28px 32px;
+	overflow-y: auto;
+	transform: none;
+	translate: none;
+	border: 0;
+	border-radius: 0;
+	background: var(--canvas);
+	box-shadow: none;
+	color: var(--ui-foreground);
+}
+
+.story::backdrop {
+	background: none;
+}
+
+.story > .columns {
+	max-inline-size: 1180px;
+}
+
+.story .back {
+	inline-size: max-content;
+	margin-block-end: 12px;
+	padding: 4px 0;
+	border: 0;
+	background: none;
+	color: var(--work);
+	font: inherit;
+	cursor: pointer;
+}
+
+@media (max-width: 1080px) {
+	.facts {
+		order: 1;
+	}
+}
+
+.steps > li + li {
+	border-block-start: 1px solid var(--ui-border);
+}
+
+.steps > li > details > summary {
+	display: grid;
+	grid-template-columns: 8px 44px 100px minmax(0, 1fr) max-content 52px;
+	gap: 12px;
+	align-items: baseline;
+	padding: 10px 16px;
+	cursor: pointer;
+}
+
+/* A grid has no marker of its own. */
+.steps > li > details > summary::before {
+	content: "›";
+	color: var(--ui-muted-foreground);
+}
+
+.steps > li > details[open] > summary::before {
+	rotate: 90deg;
+}
+
+.steps > li > details > summary > :last-child {
+	text-align: end;
+}
+
+.steps > li > details > :not(summary) {
+	margin: 0 16px 12px 36px;
+}
+
+.steps summary {
+	cursor: pointer;
+}
+
+.actions {
+	max-block-size: 320px;
+	margin-block-start: 8px;
+	overflow-y: auto;
+}
+
+.actions li {
+	display: grid;
+	grid-template-columns: 44px 120px minmax(0, 1fr);
+	gap: 12px;
+	padding-block: 3px;
+	font-size: 13px;
+}
+
+code {
+	font: 12.5px/1.45 var(--ui-font-mono);
+	overflow-wrap: anywhere;
+}
+
+.result[data-tone="warn"] {
+	color: var(--warn);
+}
+
+.facts li {
+	display: grid;
+	grid-template-columns: 1fr max-content;
+	gap: 4px 12px;
+	padding-block: 5px;
+}
+
+.actions code {
+	justify-self: start;
+}
+
+.bar {
+	grid-column: 1 / -1;
+	block-size: 4px;
+	border-radius: 2px;
+	background: var(--work);
+}
+
+/* An agent's report */
+
+.markdown {
+	max-inline-size: 76ch;
+	overflow-wrap: anywhere;
+}
+
+.markdown > * + * {
+	margin-block-start: 10px;
+}
+
+.markdown :is(h1, h2, h3, h4) {
+	font-size: 14px;
+	font-weight: 650;
+	letter-spacing: 0;
+}
+
+.markdown > :is(h1, h2, h3, h4):not(:first-child) {
+	margin-block-start: 18px;
+}
+
+.markdown :is(ul, ol) {
+	padding-inline-start: 20px;
+	list-style: disc;
+}
+
+.markdown ol {
+	list-style: decimal;
+}
+
+.markdown pre {
+	padding: 10px 12px;
+	overflow-x: auto;
+	border-radius: 8px;
+	background: var(--ui-muted);
+}
+
+.markdown pre code {
+	overflow-wrap: normal;
+}
+
+.markdown table {
+	display: block;
+	overflow-x: auto;
+	border-collapse: collapse;
+}
+
+.markdown :is(th, td) {
+	padding: 5px 10px;
+	border: 1px solid var(--ui-border);
+	text-align: start;
+	vertical-align: top;
+}

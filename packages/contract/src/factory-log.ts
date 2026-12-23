@@ -13,7 +13,7 @@ export const factoryEventSchema = z.discriminatedUnion("type", [
 		// The factory process that runs it. Logs from before 2026-12-21 have none.
 		pid: z.number().int().positive().optional(),
 	}),
-	z.object({ ts, type: z.literal("delivery.refused"), ...ref }),
+	z.object({ ts, type: z.literal("delivery.refused"), ...ref, why: z.string().nullish() }),
 	z.object({ ts, type: z.literal("run.started"), stage: z.string().min(1) }),
 	z.object({ ts, type: z.literal("run.activity"), tool: z.string(), summary: z.string() }),
 	z.object({
@@ -22,6 +22,13 @@ export const factoryEventSchema = z.discriminatedUnion("type", [
 		costUsd: z.number().nonnegative().nullish(),
 		next: z.string().nullish(),
 		failure: z.string().nullish(),
+		// The agent's report, in Markdown.
+		summary: z.string().nullish(),
+	}),
+	z.object({
+		ts,
+		type: z.literal("checks.finished"),
+		checks: z.array(z.object({ check: z.string(), ok: z.boolean() })),
 	}),
 	z.object({ ts, type: z.literal("delivery.paused"), until: ts }),
 	z.object({ ts, type: z.literal("pr.opened"), number: z.number().int().nonnegative() }),
@@ -29,6 +36,7 @@ export const factoryEventSchema = z.discriminatedUnion("type", [
 		ts,
 		type: z.literal("delivery.finished"),
 		outcome: z.enum(["done", "needs_info", "handed_back", "failed", "stopped"]),
+		error: z.string().nullish(),
 	}),
 	z.object({ ts, type: z.literal("gate.decided"), decision: z.enum(["approved", "abandoned"]) }),
 ]);

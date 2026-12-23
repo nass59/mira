@@ -1,19 +1,31 @@
 import type { Snapshot, Task } from "@mira/contract/api";
+import type { Handshake } from "@mira/contract/handshake";
 import { useState } from "react";
 import type { CoreStatus } from "./core-connection.ts";
 import { clock, duration, isSameDay, projectName } from "./format.ts";
 import { IssueLink, PullRequestLink } from "./github-links.tsx";
 import { UpNext, WaitingForYou } from "./needs-you.tsx";
 import { Sidebar } from "./sidebar.tsx";
+import { TaskButton } from "./task-button.tsx";
 import { TaskCard } from "./task-card.tsx";
+import { TaskStory } from "./task-story.tsx";
 import { costText, isRunning, RESULTS } from "./task-view.ts";
 
-type Props = { status: CoreStatus; snapshot: Snapshot | undefined; now: number };
+type Props = {
+	// Undefined until the core runs.
+	core?: Handshake | undefined;
+	status: CoreStatus;
+	snapshot: Snapshot | undefined;
+	now: number;
+};
+
+type ListProps = { tasks: Task[]; now: number; onOpen: (id: string) => void };
 
 const EMPTY: Snapshot = { tasks: [], queue: [], unread: [], problems: [] };
 
-export function Now({ status, snapshot, now }: Props) {
+export function Now({ core, status, snapshot, now }: Props) {
 	const [project, setProject] = useState<string | null>(null);
+	const [opened, setOpened] = useState<string | null>(null);
 	const { tasks, queue, unread, problems } = snapshot ?? EMPTY;
 	const isShown = (name: string) => project === null || name === project;
 	const shown = tasks.filter((task) => isShown(task.project));
@@ -39,9 +51,9 @@ export function Now({ status, snapshot, now }: Props) {
 				))}
 				{snapshot === undefined ? null : (
 					<div className="columns">
-						<Open tasks={shown} now={now} />
+						<Open tasks={shown} now={now} onOpen={setOpened} />
 						<div className="needs">
-							<WaitingForYou tasks={shown} now={now} />
+							<WaitingForYou tasks={shown} now={now} onOpen={setOpened} />
 							<UpNext
 								queue={queue.filter((item) => isShown(item.project))}
 								unread={shownUnread}
@@ -51,10 +63,16 @@ export function Now({ status, snapshot, now }: Props) {
 								}
 							/>
 						</div>
-						<Finished tasks={shown} now={now} />
+						<Finished tasks={shown} now={now} onOpen={setOpened} />
 					</div>
 				)}
 			</main>
+			<TaskStory
+				core={core}
+				task={tasks.find((task) => task.id === opened)}
+				now={now}
+				onClose={() => setOpened(null)}
+			/>
 		</div>
 	);
 }
@@ -79,7 +97,7 @@ function today(now: number): string {
 	return `${day}, ${clock(now)}`;
 }
 
-function Open({ tasks, now }: { tasks: Task[]; now: number }) {
+function Open({ tasks, now, onOpen }: ListProps) {
 	const open = tasks.filter((task) => isRunning(task) || task.state === "interrupted");
 
 	return (
@@ -87,13 +105,24 @@ function Open({ tasks, now }: { tasks: Task[]; now: number }) {
 			{open.length === 0 ? (
 				<p className="panel empty">Label an issue on GitHub to start a task.</p>
 			) : (
-				open.map((task) => <TaskCard key={task.id} task={task} now={now} />)
+				open.map((task) => (
+					<TaskCard
+						key={task.id}
+						task={task}
+						now={now}
+						heading={
+							<h2>
+								<TaskButton task={task} onOpen={onOpen} />
+							</h2>
+						}
+					/>
+				))
 			)}
 		</div>
 	);
 }
 
-function Finished({ tasks, now }: { tasks: Task[]; now: number }) {
+function Finished({ tasks, now, onOpen }: ListProps) {
 	const finished = tasks.flatMap((task) =>
 		task.endedAt !== null && isSameDay(task.endedAt, now)
 			? [{ ...task, endedAt: task.endedAt }]
@@ -105,14 +134,16 @@ function Finished({ tasks, now }: { tasks: Task[]; now: number }) {
 			<h2 id="finished">Finished today</h2>
 			<ul className="panel rows">
 				{finished.reverse().map((task) => (
-					<FinishedRow key={task.id} task={task} />
+					<FinishedRow key={task.id} task={task} onOpen={onOpen} />
 				))}
 			</ul>
 		</section>
 	);
 }
 
-function FinishedRow({ task }: { task: Task & { endedAt: string } }) {
+type RowProps = { task: Task & { endedAt: string }; onOpen: (id: string) => void };
+
+function FinishedRow({ task, onOpen }: RowProps) {
 	const { label, tone } = RESULTS[task.state];
 
 	return (
@@ -121,11 +152,7 @@ function FinishedRow({ task }: { task: Task & { endedAt: string } }) {
 				{label}
 			</span>
 			<div className="what">
-				{task.title === null ? null : (
-					<p className="cut" title={task.title}>
-						{task.title}
-					</p>
-				)}
+				<TaskButton task={task} onOpen={onOpen} />
 				<p className="row-links">
 					<span className="muted cut">{projectName(task.project)}</span>
 					<IssueLink task={task} />

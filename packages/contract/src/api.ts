@@ -3,6 +3,8 @@ import { z } from "zod";
 // What the core tells the UI: facts from the logs. Ages, totals and "today" depend on the clock, so the UI adds them.
 const at = z.iso.datetime();
 
+const actionSchema = z.object({ at, tool: z.string(), summary: z.string() });
+
 export const stepSchema = z.object({
 	stage: z.string(),
 	startedAt: at,
@@ -11,7 +13,7 @@ export const stepSchema = z.object({
 	costUsd: z.number().nullable(),
 	// The stage it led to, or "end". Null when it did not pass.
 	next: z.string().nullable(),
-	lastAction: z.object({ at, tool: z.string(), summary: z.string() }).nullable(),
+	lastAction: actionSchema.nullable(),
 	// Only the ones the agent opened: the factory does not log the ones it starts with.
 	skills: z.array(z.string()),
 });
@@ -65,6 +67,26 @@ export const snapshotSchema = z.object({
 	problems: z.array(z.string()),
 });
 
+// The long parts of one task, fetched only for the one on screen.
+export const taskDetailSchema = z.object({
+	// Why it was refused or broke off. Null when the steps tell it all.
+	reason: z.string().nullable(),
+	// One per step of the task, in the same order.
+	steps: z.array(
+		z.object({
+			failure: z.string().nullable(),
+			// What the agent wrote at the end, in Markdown.
+			report: z.string().nullable(),
+			// The project's own checks, run by the factory after the step.
+			checks: z.array(z.object({ name: z.string(), ok: z.boolean() })),
+			actions: z.array(actionSchema),
+		}),
+	),
+});
+
+export type Action = z.infer<typeof actionSchema>;
+export type TaskDetail = z.infer<typeof taskDetailSchema>;
+export type StepDetail = TaskDetail["steps"][number];
 export type Step = z.infer<typeof stepSchema>;
 export type Task = z.infer<typeof taskSchema>;
 export type QueuedIssue = z.infer<typeof queuedIssueSchema>;

@@ -3,6 +3,17 @@ export const usd = (amount: number) => `$${amount.toFixed(2)}`;
 export const clock = (at: string | number) =>
 	new Date(at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 
+// 16:41 today, 21 December at 16:41 before.
+export function moment(at: string, now: number): string {
+	if (isSameDay(at, now)) {
+		return clock(at);
+	}
+
+	const day = new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
+
+	return `${day} at ${clock(at)}`;
+}
+
 export const isSameDay = (a: string | number, b: string | number) =>
 	new Date(a).toDateString() === new Date(b).toDateString();
 

@@ -10,7 +10,7 @@ Mira was planned with its own agents, queue, budgets and event log. The [factory
 The factory appends events to one file per task, `~/.factory/deliveries/<id>/events.jsonl`. It serves no API, and it is not always running.
 
 ## Decision
-We will compute every screen from the factory's files, and later from GitHub, and never write to either. The core reads the files, `GET /tasks` returns all tasks, and `GET /events` says when to fetch them again.
+We will compute every screen from the factory's files, and later from GitHub, and never write to either. The core reads the files, `GET /tasks` returns all tasks, `GET /tasks/<id>` the reports and actions of one, and `GET /events` says when to fetch them again.
 
 ## Options considered
 1. **Read the files** — works while the factory is stopped, and needs no change there.

@@ -65,8 +65,8 @@ describe("Now", () => {
 	it("names a task by its issue's title, and by its number while the title is unknown", () => {
 		const { html } = screen([task({ id: "a", title: "Remember the currency" }), task({ id: "b" })]);
 
-		expect(html).toContain("<h2>Remember the currency</h2>");
-		expect(html).toContain("<h2>Issue #7</h2>");
+		expect(html).toMatch(/<h2><button[^>]*>Remember the currency<\/button><\/h2>/);
+		expect(html).toMatch(/<h2><button[^>]*>Issue #7<\/button><\/h2>/);
 	});
 
 	it("says what each task waits for, the longest wait first", () => {

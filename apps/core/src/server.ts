@@ -62,11 +62,19 @@ export function createHandler({
 	};
 }
 
+const TASK = "/tasks/";
+
 function route(request: Request, logs: FactoryLogs, heartbeatMs: number): Response {
 	const { pathname } = new URL(request.url);
 
 	if (request.method !== "GET") {
 		return notFound();
+	}
+
+	if (pathname.startsWith(TASK)) {
+		const detail = logs.detail(pathname.slice(TASK.length));
+
+		return detail === undefined ? notFound() : Response.json(detail);
 	}
 
 	switch (pathname) {

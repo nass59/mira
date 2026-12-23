@@ -1,13 +1,16 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import type { Snapshot } from "@mira/contract/api";
+import type { Snapshot, TaskDetail } from "@mira/contract/api";
 import { type FactoryEvent, factoryEventSchema, knownTypes } from "@mira/contract/factory-log";
+import { detailFrom } from "@mira/core/detail";
 import { withGitHub } from "@mira/core/queue";
 import { tasksFrom } from "@mira/core/tasks";
 import type { GitHub } from "./github.ts";
 
 export type FactoryLogs = {
 	snapshot(): Snapshot;
+	// Undefined for a task that has no log.
+	detail(id: string): TaskDetail | undefined;
 	// Calls `listener` after the snapshot changes, until the returned function is called.
 	watch(listener: () => void): () => void;
 };
@@ -78,6 +81,11 @@ export function openFactoryLogs({
 		};
 	}
 
+	function detail(id: string): TaskDetail | undefined {
+		// The id comes from a URL, so only a listed one becomes a path.
+		return listLogs(dir).ids.includes(id) ? detailFrom(read(id).events) : undefined;
+	}
+
 	// Compares the result, not the files: a factory process that dies, or an answer from GitHub, touches no log.
 	// O(n) in logs for one stat each, and only the log being written is read again.
 	function poll(): void {
@@ -112,7 +120,7 @@ export function openFactoryLogs({
 		};
 	}
 
-	return { snapshot, watch };
+	return { snapshot, detail, watch };
 }
 
 // Task ids are UUIDv7s, so sorting them by name sorts them by time.
