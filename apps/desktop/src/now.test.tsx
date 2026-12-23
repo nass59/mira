@@ -35,6 +35,43 @@ describe("Now", () => {
 		expect(html).toContain('href="https://github.com/acme/shop/issues/7"');
 	});
 
+	it("shows the model and the skills of a running task", () => {
+		const steps = [step("implement", 29, { model: "claude-opus-5-5", skills: ["tdd"] })];
+
+		expect(screen([task({ steps })]).text).toMatch(/Model claude-opus-5-5 .*Skills opened tdd/);
+	});
+
+	it("measures the day against the latest limits, without the tasks the factory refused", () => {
+		const { text } = screen([
+			task({ id: "old", dailyLimits: { usd: 20, tasks: 5 } }),
+			task({
+				id: "new",
+				dailyLimits: { usd: 30, tasks: 10 },
+				steps: [passed("implement", 0, 9, 4.5, "review")],
+			}),
+			task({ id: "refused", state: "handed_back", endedAt: at(0) }),
+		]);
+
+		expect(text).toMatch(/Spent today \$4\.50 of \$30 /);
+		expect(text).toMatch(/Tasks today 2 of 10/);
+	});
+
+	it.each([
+		{ why: "no limit is known", tasks: [task()] },
+		{
+			why: "projects have different limits",
+			tasks: [
+				task({ dailyLimits: { usd: 30, tasks: 10 } }),
+				task({ project: "acme/notes", dailyLimits: { usd: 5, tasks: 10 } }),
+			],
+		},
+	])("shows only what was spent while $why", ({ tasks }) => {
+		const { text } = screen(tasks);
+
+		expect(text).toContain("Spent today $0.00");
+		expect(text).not.toContain("Tasks today");
+	});
+
 	it("lists the tasks finished today, newest first, and not older ones", () => {
 		const done = (issue: string, end: number) =>
 			task({

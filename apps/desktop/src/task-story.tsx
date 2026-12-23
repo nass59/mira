@@ -1,4 +1,4 @@
-import type { Action, StepDetail, Task, TaskDetail } from "@mira/contract/api";
+import type { Action, Step, StepDetail, Task, TaskDetail } from "@mira/contract/api";
 import type { Handshake } from "@mira/contract/handshake";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "@ui-sdk/react/dialog";
 import { useEffect, useState } from "react";
@@ -155,6 +155,7 @@ function StepRow({ task, index, detail, now }: StepRowProps) {
 					<span className="muted">{duration(end - Date.parse(step.startedAt))}</span>
 					<span>{step.costUsd === null ? "–" : usd(step.costUsd)}</span>
 				</summary>
+				<StepSetup step={step} />
 				{more === undefined ? (
 					<p className="muted">Reading the log…</p>
 				) : (
@@ -162,6 +163,18 @@ function StepRow({ task, index, detail, now }: StepRowProps) {
 				)}
 			</details>
 		</li>
+	);
+}
+
+// Nothing for a log from before the factory wrote it.
+function StepSetup({ step: { model, givenSkills } }: { step: Step }) {
+	const skills = givenSkills.length === 0 ? "" : `, starting with ${givenSkills.join(", ")}`;
+
+	return model === null ? null : (
+		<p className="muted">
+			Ran on {model}
+			{skills}
+		</p>
 	);
 }
 

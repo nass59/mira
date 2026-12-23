@@ -12,9 +12,17 @@ export const factoryEventSchema = z.discriminatedUnion("type", [
 		...ref,
 		// The factory process that runs it. Logs from before 2026-12-21 have none.
 		pid: z.number().int().positive().optional(),
+		// Logs from before 2026-12-24 have no caps, and no model or skills below (factory#106).
+		caps: z.object({ dayUsd: z.number(), deliveriesPerDay: z.number() }).optional(),
 	}),
 	z.object({ ts, type: z.literal("delivery.refused"), ...ref, why: z.string().nullish() }),
-	z.object({ ts, type: z.literal("run.started"), stage: z.string().min(1) }),
+	z.object({
+		ts,
+		type: z.literal("run.started"),
+		stage: z.string().min(1),
+		model: z.string().optional(),
+		skills: z.array(z.string()).optional(),
+	}),
 	z.object({ ts, type: z.literal("run.activity"), tool: z.string(), summary: z.string() }),
 	z.object({
 		ts,

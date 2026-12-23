@@ -9,13 +9,17 @@ export const stepSchema = z.object({
 	stage: z.string(),
 	startedAt: at,
 	endedAt: at.nullable(),
-	// Null while the step runs, and for a step stopped before it ended.
+	// Null when the log does not say.
+	model: z.string().nullable(),
+	// Null while the step runs, and for a step whose cost was never logged.
 	costUsd: z.number().nullable(),
 	// The stage it led to, or "end". Null when it did not pass.
 	next: z.string().nullable(),
 	lastAction: actionSchema.nullable(),
-	// Only the ones the agent opened: the factory does not log the ones it starts with.
+	// The ones the agent opened.
 	skills: z.array(z.string()),
+	// The ones the factory gave it at the start, opened or not.
+	givenSkills: z.array(z.string()),
 });
 
 export const taskStates = [
@@ -47,6 +51,8 @@ export const taskSchema = z.object({
 	pullRequest: z.number().nullable(),
 	// It ended, and waits for something only you can do on GitHub.
 	needsYou: z.boolean(),
+	// What its project allowed in a day when it started. Null when the log does not say.
+	dailyLimits: z.object({ usd: z.number(), tasks: z.number() }).nullable(),
 	steps: z.array(stepSchema),
 });
 

@@ -1,7 +1,7 @@
 import type { Task } from "@mira/contract/api";
 import { Listbox, ListboxItem } from "@ui-sdk/react/listbox";
 import { projectName, usd } from "./format.ts";
-import { costOn, isRunning } from "./task-view.ts";
+import { costOn, dailyLimits, isRunning, startedOn } from "./task-view.ts";
 
 type Props = {
 	tasks: Task[];
@@ -40,10 +40,68 @@ export function Sidebar({ tasks, project, onProject, now }: Props) {
 					))}
 				</Listbox>
 			</section>
-			<p className="spent">
-				<span>Spent today</span> <strong>{usd(costOn(tasks, now))}</strong>
-			</p>
+			<Today tasks={tasks} project={project} now={now} />
 		</aside>
+	);
+}
+
+function Today({ tasks, project, now }: Omit<Props, "onProject">) {
+	const spent = costOn(tasks, now);
+	const limits = dailyLimits(tasks, project);
+
+	if (limits === undefined) {
+		return (
+			<div className="today">
+				<p>
+					<span>Spent today</span> <strong>{usd(spent)}</strong>
+				</p>
+			</div>
+		);
+	}
+
+	const started = startedOn(tasks, now);
+
+	return (
+		<div className="today">
+			<Gauge
+				label="Spent today"
+				value={spent}
+				max={limits.usd}
+				text={usd(spent)}
+				of={`$${limits.usd}`}
+			/>
+			<Gauge
+				label="Tasks today"
+				value={started}
+				max={limits.tasks}
+				text={`${started}`}
+				of={`${limits.tasks}`}
+			/>
+		</div>
+	);
+}
+
+type GaugeProps = { label: string; value: number; max: number; text: string; of: string };
+
+function Gauge({ label, value, max, text, of }: GaugeProps) {
+	return (
+		<div>
+			<p>
+				<span>{label}</span>
+				<span>
+					<strong>{text}</strong> <span className="muted">of {of}</span>
+				</span>
+			</p>
+			{/* The last fifth is close to the limit. */}
+			<meter
+				aria-label={label}
+				value={value}
+				max={max}
+				high={max * 0.8}
+				optimum={0}
+				aria-valuetext={`${text} of ${of}`}
+			/>
+		</div>
 	);
 }
 

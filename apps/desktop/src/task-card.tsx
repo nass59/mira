@@ -15,7 +15,7 @@ import {
 type Props = { task: Task; now: number; heading: ReactNode };
 
 export function TaskCard({ task, now, heading }: Props) {
-	const skills = task.steps.at(-1)?.skills ?? [];
+	const { model = null, skills = [] } = task.steps.at(-1) ?? {};
 	const open = task.endedAt === null;
 
 	return (
@@ -37,9 +37,18 @@ export function TaskCard({ task, now, heading }: Props) {
 			</header>
 			<StepLine task={task} now={now} />
 			{open ? <LiveRow task={task} now={now} /> : null}
-			{open && skills.length > 0 ? (
-				<p className="muted skills">
-					Skills opened <strong>{skills.join(", ")}</strong>
+			{open && (model !== null || skills.length > 0) ? (
+				<p className="muted uses">
+					{model === null ? null : (
+						<span>
+							Model <strong>{model}</strong>
+						</span>
+					)}
+					{skills.length === 0 ? null : (
+						<span>
+							Skills opened <strong>{skills.join(", ")}</strong>
+						</span>
+					)}
 				</p>
 			) : null}
 		</article>

@@ -42,14 +42,13 @@ Note that every arrow from Mira is a read or a link. The factory works the same 
 
 > **Risk:** the factory changes its log format and a screen breaks. Likelihood: medium; impact: low, since only the view is affected. Mitigation: Mira checks each event it uses, skips the ones it does not know, and says when a log can't be read.
 
-## Missing from the factory's log
+## Added to the factory's log
 
-One small change in the factory fills these gaps. Until then, Mira shows them as unknown.
+The factory logs these since 24 December 2026 (nass59/factory#106). For older tasks, Mira shows them as unknown or leaves them out.
 
-- The model of each step.
-- The skills a step starts with. Only those an agent opens by itself are logged.
+- The model of each step, and the skills it starts with.
 - The cost of a step stopped halfway.
-- The daily limits, for the two gauges in the sidebar.
+- The daily limits, for the two gauges in the sidebar. The factory counts the day over all projects, and checks it against each project's own limits.
 
 ## Steps
 

@@ -153,11 +153,25 @@ a {
 	text-align: center;
 }
 
-.spent {
-	display: flex;
-	justify-content: space-between;
+.today {
+	display: grid;
+	gap: 12px;
 	margin-block-start: auto;
 	padding-inline: 10px;
+	font-size: 13px;
+}
+
+.today p {
+	display: flex;
+	justify-content: space-between;
+	white-space: nowrap;
+}
+
+meter {
+	display: block;
+	inline-size: 100%;
+	block-size: 8px;
+	margin-block-start: 4px;
 }
 
 main {
@@ -420,12 +434,15 @@ small {
 	font-size: 12.5px;
 }
 
-.skills {
+.uses {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 2px 18px;
 	padding: 10px 20px 12px;
 	font-size: 13px;
 }
 
-.skills strong {
+.uses strong {
 	color: var(--ui-foreground);
 	font-weight: 550;
 }

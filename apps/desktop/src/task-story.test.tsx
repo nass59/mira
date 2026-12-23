@@ -31,7 +31,13 @@ describe("the story of a task", () => {
 				steps: [
 					passed("implement", 0, 8, 2, "review"),
 					passed("review", 8, 9, 0.5, "implement"),
-					step("implement", 9, { endedAt: at(12), costUsd: 1, skills: ["tdd"] }),
+					step("implement", 9, {
+						endedAt: at(12),
+						costUsd: 1,
+						skills: ["tdd"],
+						model: "claude-opus-5-5",
+						givenSkills: ["tdd", "ui-sdk"],
+					}),
 				],
 			}),
 			{
@@ -56,6 +62,7 @@ describe("the story of a task", () => {
 		expect(text).toMatch(/1 action .*Writing src\/filters\.ts/);
 		expect(text).toMatch(/Review Sent back to implement 1m \$0\.50/);
 		expect(text).toMatch(/Implement Failed: no commit 3m \$1\.00/);
+		expect(text).toContain("Ran on claude-opus-5-5, starting with tdd, ui-sdk");
 		expect(text).toMatch(/Cost \$3\.50 .*Implement \$3\.00 .*Review \$0\.50/);
 		expect(text).toMatch(/Skills the agent opened tdd/);
 	});

@@ -5,6 +5,7 @@ export type Log = { id: string; events: FactoryEvent[] };
 
 type Opened = Extract<FactoryEvent, { type: "delivery.started" | "delivery.refused" }>;
 type Finished = Extract<FactoryEvent, { type: "delivery.finished" }>;
+type Started = Extract<FactoryEvent, { type: "run.started" }>;
 type StepEvent = Extract<FactoryEvent, { type: "run.activity" | "run.finished" }>;
 
 const opens = (event: FactoryEvent): event is Opened =>
@@ -62,6 +63,7 @@ function taskFrom(
 		pausedUntil: null,
 		pullRequest: null,
 		needsYou: false,
+		dailyLimits: opened.type === "delivery.started" ? dailyLimitsOf(opened.caps) : null,
 		steps: [],
 	};
 
@@ -79,7 +81,7 @@ function apply(task: Task, event: FactoryEvent): void {
 		case "run.started":
 			task.state = "working";
 			task.pausedUntil = null;
-			task.steps.push(newStep(event.stage, event.ts));
+			task.steps.push(newStep(event));
 			break;
 		case "delivery.paused":
 			task.state = "paused";
@@ -111,15 +113,21 @@ function endState(outcome: Finished["outcome"], pullRequest: number | null): Tas
 	return outcome === "done" && pullRequest !== null ? "review" : outcome;
 }
 
-function newStep(stage: string, startedAt: string): Step {
+function dailyLimitsOf(caps: { dayUsd: number; deliveriesPerDay: number } | undefined) {
+	return caps === undefined ? null : { usd: caps.dayUsd, tasks: caps.deliveriesPerDay };
+}
+
+function newStep({ stage, ts, model, skills }: Started): Step {
 	return {
 		stage,
-		startedAt,
+		startedAt: ts,
+		model: model ?? null,
 		endedAt: null,
 		costUsd: null,
 		next: null,
 		lastAction: null,
 		skills: [],
+		givenSkills: skills ?? [],
 	};
 }
 
