@@ -1,0 +1,18 @@
+{
+	"$schema": "../gen/schemas/desktop-schema.json",
+	"identifier": "app",
+	"description": "In Mira.app, the UI may start the core it carries.",
+	"windows": ["main"],
+	"permissions": [
+		{
+			"identifier": "shell:allow-spawn",
+			"allow": [
+				{
+					"name": "binaries/mira-core",
+					"sidecar": true,
+					"args": ["--exit-with-stdin"]
+				}
+			]
+		}
+	]
+}

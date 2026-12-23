@@ -7,6 +7,8 @@
 		"dev": "tauri dev",
 		"dev:web": "vp dev",
 		"build:web": "vp build",
+		"build:core": "bun build --compile ../core/src/main.ts --outfile src-tauri/binaries/mira-core-$(rustc --print host-tuple)",
+		"build:app": "bun run build:core && tauri build --config src-tauri/tauri.app.json",
 		"tauri": "tauri",
 		"test": "vp test",
 		"typecheck": "tsc --noEmit"
@@ -14,6 +16,7 @@
 	"dependencies": {
 		"@mira/contract": "workspace:*",
 		"@tauri-apps/api": "^2.13.0",
+		"@tauri-apps/plugin-notification": "^2.8.1",
 		"@tauri-apps/plugin-shell": "^2.6.0",
 		"@ui-sdk/core": "0.1.0-beta.25",
 		"@ui-sdk/react": "0.1.0-beta.25",

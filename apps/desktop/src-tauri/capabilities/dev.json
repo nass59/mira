@@ -1,0 +1,24 @@
+{
+	"$schema": "../gen/schemas/desktop-schema.json",
+	"identifier": "dev",
+	"description": "In `tauri dev`, the UI may start the core's source with Bun.",
+	"windows": ["main"],
+	"permissions": [
+		{
+			"identifier": "shell:allow-spawn",
+			"allow": [
+				{
+					"name": "core-dev",
+					"cmd": "bun",
+					"args": [
+						"run",
+						{
+							"validator": "^/.+/apps/core/src/main\\.ts$"
+						},
+						"--exit-with-stdin"
+					]
+				}
+			]
+		}
+	]
+}

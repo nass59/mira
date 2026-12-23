@@ -245,3 +245,10 @@ export const RESULTS: Record<TaskState, { label: string; tone: "work" | "you" | 
 	merged: { label: "Merged", tone: "ok" },
 	closed: { label: "Closed", tone: "bad" },
 };
+
+export const ASKS: Partial<Record<TaskState, string>> = {
+	review: "Review the pull request",
+	needs_info: "Answer the question on the issue",
+	handed_back: "Take over: the factory handed it back",
+	failed: "Look at the failure",
+};

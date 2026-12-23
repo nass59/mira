@@ -23,3 +23,5 @@ How code is written here: `docs/agents/code-standards.md`. Build UI with the `ui
 ### Commands
 
 Before a pull request, run `bun run lint`, `bun run typecheck`, `bun run test`, `bun run boundaries` and `bun run check-dependencies`: CI runs the same ones. Format with `bun run format`.
+
+`bun run dev` opens Mira from source. `bun run build:app` makes `apps/desktop/src-tauri/target/release/bundle/macos/Mira.app`, which carries its own core; CI does not build it, so do it before a pull request that touches `src-tauri` or how the core starts.
