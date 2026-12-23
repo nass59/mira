@@ -1,5 +1,6 @@
 import type { QueuedIssue, Task, TaskState } from "@mira/contract/api";
 import { duration, projectName } from "./format.ts";
+import { TaskButton } from "./task-button.tsx";
 import { IssueLink, PullRequestLink } from "./github-links.tsx";
 
 const ASKS: Partial<Record<TaskState, string>> = {
@@ -9,8 +10,10 @@ const ASKS: Partial<Record<TaskState, string>> = {
 	failed: "Look at the failure",
 };
 
+type WaitingProps = { tasks: Task[]; now: number; onOpen: (id: string) => void };
+
 // The one that waited longest comes first.
-export function WaitingForYou({ tasks, now }: { tasks: Task[]; now: number }) {
+export function WaitingForYou({ tasks, now, onOpen }: WaitingProps) {
 	const waiting = tasks.filter((task) => task.needsYou).sort((a, b) => endOf(a) - endOf(b));
 
 	return (
@@ -25,7 +28,7 @@ export function WaitingForYou({ tasks, now }: { tasks: Task[]; now: number }) {
 					{waiting.map((task) => (
 						<li key={task.id} data-tone="you">
 							<strong>{ASKS[task.state]}</strong>
-							<p>{task.title ?? `Issue #${task.issue}`}</p>
+							<TaskButton task={task} onOpen={onOpen} />
 							<p className="muted">
 								{projectName(task.project)}, for {duration(now - endOf(task))}
 							</p>

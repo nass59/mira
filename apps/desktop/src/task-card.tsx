@@ -1,4 +1,5 @@
 import type { Task } from "@mira/contract/api";
+import type { ReactNode } from "react";
 import { duration, projectName } from "./format.ts";
 import { IssueLink, PullRequestLink } from "./github-links.tsx";
 import {
@@ -11,8 +12,11 @@ import {
 	timesSentBack,
 } from "./task-view.ts";
 
-export function TaskCard({ task, now }: { task: Task; now: number }) {
+type Props = { task: Task; now: number; heading: ReactNode };
+
+export function TaskCard({ task, now, heading }: Props) {
 	const skills = task.steps.at(-1)?.skills ?? [];
+	const open = task.endedAt === null;
 
 	return (
 		<article
@@ -29,15 +33,15 @@ export function TaskCard({ task, now }: { task: Task; now: number }) {
 						{costText(task)}
 					</span>
 				</p>
-				<h2>{task.title ?? `Issue #${task.issue}`}</h2>
+				{heading}
 			</header>
 			<StepLine task={task} now={now} />
-			<LiveRow task={task} now={now} />
-			{skills.length === 0 ? null : (
+			{open ? <LiveRow task={task} now={now} /> : null}
+			{open && skills.length > 0 ? (
 				<p className="muted skills">
 					Skills opened <strong>{skills.join(", ")}</strong>
 				</p>
-			)}
+			) : null}
 		</article>
 	);
 }

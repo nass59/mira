@@ -102,6 +102,7 @@ function apply(task: Task, event: FactoryEvent): void {
 			break;
 		case "delivery.started":
 		case "delivery.refused":
+		case "checks.finished":
 			break;
 	}
 }

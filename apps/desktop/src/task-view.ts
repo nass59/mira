@@ -1,4 +1,4 @@
-import type { Step, Task, TaskState } from "@mira/contract/api";
+import type { Action, Step, Task, TaskState } from "@mira/contract/api";
 import { clock, duration, isSameDay, usd } from "./format.ts";
 
 const STAGE_NAMES: Record<string, string> = {
@@ -142,15 +142,54 @@ export function liveOf(task: Task, now: number): Live {
 		return quietly({ label: "Starting", detail: "", at: step.startedAt, now });
 	}
 
-	const { at, tool, summary } = step.lastAction;
+	return quietly({ ...describe(step.lastAction), at: step.lastAction.at, now });
+}
 
+export function describe({ tool, summary }: Action): { label: string; detail: string } {
 	if (tool.startsWith("browser_")) {
 		const detail = `${tool.slice("browser_".length).replaceAll("_", " ")} ${summary}`.trim();
 
-		return quietly({ label: "In the browser", detail, at, now });
+		return { label: "In the browser", detail };
 	}
 
-	return quietly({ label: VERBS[tool] ?? tool, detail: summary, at, now });
+	return { label: VERBS[tool] ?? tool, detail: summary };
+}
+
+// Where a step led, in words.
+export function outcomeOf(
+	step: Step,
+	task: Task,
+): { text: string; tone: "work" | "warn" | "bad" | "ok" } {
+	if (step.endedAt === null) {
+		return isRunning(task) && step === task.steps.at(-1)
+			? { text: "Working now", tone: "work" }
+			: { text: "Stopped before it ended", tone: "bad" };
+	}
+
+	if (step.next === null) {
+		return { text: "Failed", tone: "bad" };
+	}
+
+	if (step.stage === "review" && step.next === "implement") {
+		return { text: "Sent back to implement", tone: "warn" };
+	}
+
+	if (step.next === "end") {
+		return step.stage === "triage"
+			? { text: "Needs an answer from you", tone: "warn" }
+			: { text: "Finished", tone: "ok" };
+	}
+
+	return { text: `Passed to ${stageName(step.next).toLowerCase()}`, tone: "ok" };
+}
+
+export function costPerStage(task: Task): { name: string; usd: number }[] {
+	const stages = [...new Set(task.steps.map((step) => step.stage))];
+
+	return stages.map((stage) => ({
+		name: stageName(stage),
+		usd: sum(task.steps.filter((step) => step.stage === stage)),
+	}));
 }
 
 function quietly({

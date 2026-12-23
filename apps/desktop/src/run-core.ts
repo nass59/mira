@@ -4,9 +4,10 @@ import type { Snapshot } from "@mira/contract/api";
 import { fetchSnapshot } from "./core-api.ts";
 import { type CoreStatus, watchCore } from "./core-connection.ts";
 
-// Starts the core with Bun (ADR-0008), reports its status and hands over each new snapshot.
+// Starts the core with Bun (ADR-0008), says how to reach it, reports its status and hands over each new snapshot.
 // Returns a function that stops it.
 export function runCore(
+	onStart: (core: Handshake) => void,
 	onStatus: (status: CoreStatus) => void,
 	onSnapshot: (snapshot: Snapshot) => void,
 ): () => void {
@@ -42,6 +43,7 @@ export function runCore(
 		const handshake = parseHandshake(line.trim());
 
 		if (handshake !== undefined && !stopped) {
+			onStart(handshake);
 			stopWatching = watchCore(handshake, { onStatus, onChange: () => refetch(handshake) });
 		}
 	});
