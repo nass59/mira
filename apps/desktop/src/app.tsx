@@ -1,6 +1,7 @@
 import type { Snapshot } from "@mira/contract/api";
 import type { Handshake } from "@mira/contract/handshake";
 import { useEffect, useState } from "react";
+import { createAlerts } from "./alerts.ts";
 import type { CoreStatus } from "./core-connection.ts";
 import { Now } from "./now.tsx";
 import { runCore } from "./run-core.ts";
@@ -9,9 +10,16 @@ export function App() {
 	const [status, setStatus] = useState<CoreStatus>("connecting");
 	const [snapshot, setSnapshot] = useState<Snapshot>();
 	const [core, setCore] = useState<Handshake>();
+	const [alert] = useState(() => createAlerts());
 	const now = useNow();
 
 	useEffect(() => runCore(setCore, setStatus, setSnapshot), []);
+
+	useEffect(() => {
+		if (snapshot !== undefined) {
+			alert(snapshot.tasks);
+		}
+	}, [alert, snapshot]);
 
 	return <Now core={core} status={status} snapshot={snapshot} now={now} />;
 }

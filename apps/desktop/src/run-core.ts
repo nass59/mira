@@ -1,18 +1,23 @@
 import { type Handshake, parseHandshake } from "@mira/contract/handshake";
-import { Command, type Child } from "@tauri-apps/plugin-shell";
 import type { Snapshot } from "@mira/contract/api";
 import { fetchSnapshot } from "./core-api.ts";
 import { type CoreStatus, watchCore } from "./core-connection.ts";
+import { type Launch, launchCore } from "./launch-core.ts";
 
-// Starts the core with Bun (ADR-0008), says how to reach it, reports its status and hands over each new snapshot.
+// ponytail: per opening of Mira, however far apart. Count per hour if a core that ran for days uses them up.
+const MAX_RESTARTS = 3;
+
+// Starts the core, and again when it stops, says how to reach it, reports its status and hands over each new snapshot.
 // Returns a function that stops it.
 export function runCore(
 	onStart: (core: Handshake) => void,
 	onStatus: (status: CoreStatus) => void,
 	onSnapshot: (snapshot: Snapshot) => void,
+	launch: Launch = launchCore,
 ): () => void {
 	let stopped = false;
-	let child: Child | undefined;
+	let restarts = 0;
+	let core: Awaited<ReturnType<Launch>> | undefined;
 	let stopWatching = () => {};
 
 	let latest = 0;
@@ -37,37 +42,48 @@ export function runCore(
 		);
 	}
 
-	const command = Command.create("core-dev", ["run", __CORE_ENTRY__, "--exit-with-stdin"]);
-
-	command.stdout.on("data", (line) => {
-		const handshake = parseHandshake(line.trim());
+	function readLine(line: string) {
+		const handshake = parseHandshake(line);
 
 		if (handshake !== undefined && !stopped) {
 			onStart(handshake);
 			stopWatching = watchCore(handshake, { onStatus, onChange: () => refetch(handshake) });
 		}
-	});
-	command.on("close", () => {
+	}
+
+	function restart() {
 		stopWatching();
 
-		if (!stopped) {
-			onStatus("disconnected");
+		if (stopped) {
+			return;
 		}
-	});
-	command.spawn().then(
-		(spawned) => {
-			child = spawned;
+
+		if (restarts === MAX_RESTARTS) {
+			onStatus("stopped");
+
+			return;
+		}
+
+		restarts += 1;
+		onStatus("disconnected");
+		start();
+	}
+
+	function start() {
+		launch(readLine, restart).then((launched) => {
+			core = launched;
 
 			if (stopped) {
-				void spawned.kill();
+				void launched.kill();
 			}
-		},
-		() => onStatus("disconnected"),
-	);
+		}, restart);
+	}
+
+	start();
 
 	return () => {
 		stopped = true;
 		stopWatching();
-		void child?.kill();
+		void core?.kill();
 	};
 }

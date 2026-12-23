@@ -1,6 +1,7 @@
 import type { Handshake } from "@mira/contract/handshake";
 
-export type CoreStatus = "connecting" | "connected" | "disconnected";
+// "stopped" is for good: starting the core again did not help.
+export type CoreStatus = "connecting" | "connected" | "disconnected" | "stopped";
 
 type Watcher = {
 	onStatus: (status: CoreStatus) => void;

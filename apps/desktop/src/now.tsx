@@ -44,6 +44,11 @@ export function Now({ core, status, snapshot, now }: Props) {
 						Mira's core is not answering. This screen may be out of date.
 					</p>
 				) : null}
+				{status === "stopped" ? (
+					<p className="notice" role="alert">
+						Mira's core keeps stopping, so this screen is out of date. Quit Mira and open it again.
+					</p>
+				) : null}
 				{problems.map((problem) => (
 					<p key={problem} className="notice">
 						{problem}

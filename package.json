@@ -8,6 +8,7 @@
 	"scripts": {
 		"dev": "turbo run dev --filter=@mira/desktop",
 		"build": "turbo run build",
+		"build:app": "bun run --filter @mira/desktop build:app",
 		"lint": "vp check",
 		"format": "vp check --fix",
 		"typecheck": "turbo run typecheck",

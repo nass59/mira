@@ -10,6 +10,7 @@ dist
 coverage
 apps/desktop/src-tauri/target
 apps/desktop/src-tauri/gen
+apps/desktop/src-tauri/binaries
 
 # Misc
 .DS_Store

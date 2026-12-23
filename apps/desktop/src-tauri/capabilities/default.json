@@ -1,30 +1,21 @@
 {
 	"$schema": "../gen/schemas/desktop-schema.json",
 	"identifier": "default",
-	"description": "The UI may start the core (dev: Bun on the core source), stop it, and open GitHub pages in the browser.",
+	"description": "The UI may stop the core, open GitHub pages in the browser, notify and set the Dock badge.",
 	"windows": ["main"],
 	"permissions": [
 		"core:default",
-		{
-			"identifier": "shell:allow-spawn",
-			"allow": [
-				{
-					"name": "core-dev",
-					"cmd": "bun",
-					"args": [
-						"run",
-						{
-							"validator": "^/.+/apps/core/src/main\\.ts$"
-						},
-						"--exit-with-stdin"
-					]
-				}
-			]
-		},
+		"core:window:allow-set-badge-count",
+		"notification:allow-is-permission-granted",
+		"notification:allow-notify",
 		"shell:allow-kill",
 		{
 			"identifier": "opener:allow-open-url",
-			"allow": [{ "url": "https://github.com/*" }]
+			"allow": [
+				{
+					"url": "https://github.com/*"
+				}
+			]
 		}
 	]
 }

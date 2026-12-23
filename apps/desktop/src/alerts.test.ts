@@ -1,0 +1,51 @@
+import type { Task } from "@mira/contract/api";
+import { describe, expect, it } from "vite-plus/test";
+import { createAlerts } from "./alerts.ts";
+import { at, task } from "./test-tasks.ts";
+
+const waiting = (id: string, endedAt: string, more: Partial<Task> = {}) =>
+	task({ id, state: "review", endedAt, needsYou: true, title: `Task ${id}`, ...more });
+
+function open(minute: number) {
+	const badges: number[] = [];
+	const notes: string[] = [];
+	const desktop = {
+		setBadge: (count: number) => badges.push(count),
+		notify: ({ title, body }: { title: string; body: string }) => notes.push(`${title}: ${body}`),
+	};
+
+	return { alert: createAlerts(desktop, Date.parse(at(minute))), badges, notes };
+}
+
+describe("alerts", () => {
+	it("announces a task once when it starts to wait, whatever changes after", () => {
+		const { alert, notes } = open(0);
+
+		alert([task({ id: "a" })]);
+		alert([waiting("a", at(5))]);
+		alert([waiting("a", at(5)), waiting("b", at(6), { state: "needs_info" })]);
+
+		expect(notes).toEqual([
+			"Review the pull request: Task a, in shop",
+			"Answer the question on the issue: Task b, in shop",
+		]);
+	});
+
+	it("stays quiet after a restart about what already waited, and still counts it", () => {
+		const { alert, badges, notes } = open(10);
+
+		alert([waiting("a", at(5)), waiting("b", at(6))]);
+
+		expect(notes).toEqual([]);
+		expect(badges).toEqual([2]);
+	});
+
+	it("takes the count down once you have acted", () => {
+		const { alert, badges } = open(0);
+
+		alert([waiting("a", at(5))]);
+		alert([waiting("a", at(5), { needsYou: false, state: "merged" })]);
+
+		expect(badges).toEqual([1, 0]);
+	});
+});

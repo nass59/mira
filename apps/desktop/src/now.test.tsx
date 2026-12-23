@@ -72,6 +72,10 @@ describe("Now", () => {
 		expect(text).toContain("1 task running");
 	});
 
+	it("says what to do when the core stopped for good", () => {
+		expect(screen([task()], {}, "stopped").text).toContain("Quit Mira and open it again");
+	});
+
 	it("names a task by its issue's title, and by its number while the title is unknown", () => {
 		const { html } = screen([task({ id: "a", title: "Remember the currency" }), task({ id: "b" })]);
 

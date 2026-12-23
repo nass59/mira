@@ -1,14 +1,8 @@
-import type { QueuedIssue, Task, TaskState } from "@mira/contract/api";
+import type { QueuedIssue, Task } from "@mira/contract/api";
 import { duration, projectName } from "./format.ts";
 import { TaskButton } from "./task-button.tsx";
 import { IssueLink, PullRequestLink } from "./github-links.tsx";
-
-const ASKS: Partial<Record<TaskState, string>> = {
-	review: "Review the pull request",
-	needs_info: "Answer the question on the issue",
-	handed_back: "Take over: the factory handed it back",
-	failed: "Look at the failure",
-};
+import { ASKS } from "./task-view.ts";
 
 type WaitingProps = { tasks: Task[]; now: number; onOpen: (id: string) => void };
 

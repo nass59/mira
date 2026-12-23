@@ -8,7 +8,7 @@ export default defineConfig({
 	server: { port: 1420, strictPort: true },
 	clearScreen: false,
 	define: {
-		// ponytail: dev only. The packaged app starts the compiled sidecar instead (#15).
+		// For `tauri dev` only: Mira.app starts the core it carries (launch-core.ts).
 		__CORE_ENTRY__: JSON.stringify(resolve(import.meta.dirname, "../core/src/main.ts")),
 	},
 });

@@ -91,6 +91,9 @@ const GH_SIGNED_OUT = 4;
 
 const run = promisify(execFile);
 
+// An app opened from the Dock gets the system's folders only, not the ones Homebrew installs gh in.
+const PATH = [process.env["PATH"], "/opt/homebrew/bin", "/usr/local/bin"].filter(Boolean).join(":");
+
 // `gh` is already signed in on this Mac, so Mira holds no token (PRD-0002).
 async function askWithGh(project: string): Promise<string> {
 	const [owner = "", name = ""] = project.split("/");
@@ -98,7 +101,7 @@ async function askWithGh(project: string): Promise<string> {
 	const args = ["api", "graphql", ...fields.flatMap((field) => ["--raw-field", field])];
 	const { stdout } = await run("gh", args, {
 		timeout: 15_000,
-		env: { ...process.env, GH_PROMPT_DISABLED: "1" },
+		env: { ...process.env, GH_PROMPT_DISABLED: "1", PATH },
 	});
 
 	return stdout;
