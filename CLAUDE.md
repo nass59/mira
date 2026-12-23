@@ -19,3 +19,7 @@ Single-context: one `CONTEXT.md` and `docs/adr/` at the repo root. See `docs/age
 ### Code standards
 
 How code is written here: `docs/agents/code-standards.md`. Build UI with the `ui-sdk` skill in `.claude/skills/ui-sdk`.
+
+### Commands
+
+Before a pull request, run `bun run lint`, `bun run typecheck`, `bun run test`, `bun run boundaries` and `bun run check-dependencies`: CI runs the same ones. Format with `bun run format`.
