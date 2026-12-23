@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type Snapshot, snapshotSchema } from "@mira/contract/api";
 import { openFactoryLogs } from "./factory-logs.ts";
+import { openGitHub } from "./github.ts";
 import { createHandler } from "./server.ts";
 
 export const PORT = 51_234;
@@ -11,11 +12,21 @@ export const ORIGIN = "tauri://localhost";
 
 export const PID = 4_242;
 
-// The core over a fresh factory home. `alive` holds the factory processes that run.
-export function startCore() {
+// GitHub's answer for a project without issues or pull requests.
+const nothing = async () => {
+	const none = { nodes: [] };
+
+	return JSON.stringify({
+		data: { repository: { open: none, closed: none, pullRequests: none } },
+	});
+};
+
+// The core over a fresh factory home. `alive` holds the factory processes that run, and `ask` answers as GitHub.
+export function startCore(ask: (project: string) => Promise<string> = nothing) {
 	const home = mkdtempSync(join(tmpdir(), "mira-factory-"));
 	const alive = new Set([PID]);
-	const logs = openFactoryLogs({ home, pollMs: 10, isAlive: (pid) => alive.has(pid) });
+	const github = openGitHub({ ask, maxAgeMs: 10 });
+	const logs = openFactoryLogs({ home, github, pollMs: 10, isAlive: (pid) => alive.has(pid) });
 	const handler = createHandler({ token: TOKEN, allowedOrigins: new Set([ORIGIN]), logs });
 
 	async function snapshot(): Promise<Snapshot> {

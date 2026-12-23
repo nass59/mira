@@ -36,22 +36,37 @@ export const taskSchema = z.object({
 	id: z.string(),
 	project: z.string(),
 	issue: z.string(),
+	// Null until GitHub gave it.
+	title: z.string().nullable(),
 	state: z.enum(taskStates),
 	startedAt: at,
 	endedAt: at.nullable(),
 	pausedUntil: at.nullable(),
 	pullRequest: z.number().nullable(),
+	// It ended, and waits for something only you can do on GitHub.
+	needsYou: z.boolean(),
 	steps: z.array(stepSchema),
+});
+
+// A labelled issue the factory has not started.
+export const queuedIssueSchema = z.object({
+	project: z.string(),
+	issue: z.string(),
+	title: z.string(),
 });
 
 export const snapshotSchema = z.object({
 	// Oldest first.
 	tasks: z.array(taskSchema),
-	// Logs Mira could not read in full, in words for the user.
+	queue: z.array(queuedIssueSchema),
+	// Projects without an answer from GitHub: not asked yet, unreachable, or unknown there.
+	unread: z.array(z.string()),
+	// What Mira could not read, in words for the user.
 	problems: z.array(z.string()),
 });
 
 export type Step = z.infer<typeof stepSchema>;
 export type Task = z.infer<typeof taskSchema>;
+export type QueuedIssue = z.infer<typeof queuedIssueSchema>;
 export type TaskState = Task["state"];
 export type Snapshot = z.infer<typeof snapshotSchema>;

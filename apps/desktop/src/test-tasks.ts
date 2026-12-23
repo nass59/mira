@@ -21,11 +21,13 @@ export const task = (more: Partial<Task> = {}): Task => ({
 	id: "task-a",
 	project: "acme/shop",
 	issue: "7",
+	title: null,
 	state: "working",
 	startedAt: at(0),
 	endedAt: null,
 	pausedUntil: null,
 	pullRequest: null,
+	needsYou: false,
 	steps: [],
 	...more,
 });

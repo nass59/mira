@@ -1,13 +1,17 @@
-import type { Task } from "@mira/contract/api";
+import type { Snapshot, Task } from "@mira/contract/api";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 import type { CoreStatus } from "./core-connection.ts";
 import { Now } from "./now.tsx";
 import { at, passed, step, task } from "./test-tasks.ts";
 
-function screen(tasks: Task[], problems: string[] = [], status: CoreStatus = "connected") {
+function screen(tasks: Task[], more: Partial<Snapshot> = {}, status: CoreStatus = "connected") {
 	const html = renderToStaticMarkup(
-		<Now status={status} snapshot={{ tasks, problems }} now={Date.parse(at(30))} />,
+		<Now
+			status={status}
+			snapshot={{ tasks, queue: [], unread: [], problems: [], ...more }}
+			now={Date.parse(at(30))}
+		/>,
 	);
 
 	return { html, text: html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ") };
@@ -47,11 +51,51 @@ describe("Now", () => {
 	});
 
 	it("says when a log can't be read, and when the core is gone, without hiding the tasks", () => {
-		const { text } = screen([task()], ["The log of task b can't be opened"], "disconnected");
+		const { text } = screen(
+			[task()],
+			{ problems: ["The log of task b can't be opened"] },
+			"disconnected",
+		);
 
 		expect(text).toContain("The log of task b can&#x27;t be opened");
 		expect(text).toContain("This screen may be out of date");
 		expect(text).toContain("1 task running");
+	});
+
+	it("names a task by its issue's title, and by its number while the title is unknown", () => {
+		const { html } = screen([task({ id: "a", title: "Remember the currency" }), task({ id: "b" })]);
+
+		expect(html).toContain("<h2>Remember the currency</h2>");
+		expect(html).toContain("<h2>Issue #7</h2>");
+	});
+
+	it("says what each task waits for, the longest wait first", () => {
+		const waiting = { needsYou: true, startedAt: at(0) };
+		const { html, text } = screen([
+			task({ ...waiting, id: "a", state: "review", pullRequest: 8, endedAt: at(20) }),
+			task({ ...waiting, id: "b", state: "needs_info", title: "Sync notes", endedAt: at(5) }),
+		]);
+
+		expect(text).toMatch(
+			/Waiting for you 2 .*Answer the question on the issue Sync notes shop, for 25m/,
+		);
+		expect(text).toMatch(/for 25m.*Review the pull request.*for 10m/);
+		expect(html).toContain('href="https://github.com/acme/shop/pull/8"');
+	});
+
+	it("lists the issues that start next", () => {
+		const queue = [{ project: "acme/notes", issue: "38", title: "Sort notes by last edit" }];
+		const { html, text } = screen([task()], { queue });
+
+		expect(text).toMatch(/Up next 1 .*Sort notes by last edit/);
+		expect(html).toContain('href="https://github.com/acme/notes/issues/38"');
+	});
+
+	it("does not call the queue empty when GitHub gave nothing", () => {
+		const { text } = screen([task()], { unread: ["acme/shop"] });
+
+		expect(text).not.toContain("No labelled issue is waiting");
+		expect(text).toContain("Nothing from GitHub for acme/shop");
 	});
 
 	it("shows words from a log as text, never as markup", () => {

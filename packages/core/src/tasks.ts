@@ -55,11 +55,13 @@ function taskFrom(
 		id,
 		project: opened.project,
 		issue: opened.ticket,
+		title: null,
 		state: refused ? "handed_back" : "working",
 		startedAt: opened.ts,
 		endedAt: refused ? opened.ts : null,
 		pausedUntil: null,
 		pullRequest: null,
+		needsYou: false,
 		steps: [],
 	};
 

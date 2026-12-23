@@ -82,6 +82,8 @@ describe("tasks", () => {
 				startedAt: at(0),
 				endedAt: null,
 				pausedUntil: null,
+				title: null,
+				needsYou: false,
 				pullRequest: null,
 				steps: [
 					{
@@ -227,7 +229,12 @@ describe("logs Mira can't fully read", () => {
 	});
 
 	it("shows nothing before the factory's first task", async () => {
-		expect(await startCore().snapshot()).toEqual({ tasks: [], problems: [] });
+		expect(await startCore().snapshot()).toEqual({
+			tasks: [],
+			queue: [],
+			unread: [],
+			problems: [],
+		});
 	});
 });
 

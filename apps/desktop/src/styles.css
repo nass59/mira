@@ -172,7 +172,47 @@ main {
 
 main > * {
 	inline-size: 100%;
-	max-inline-size: 860px;
+	max-inline-size: 1180px;
+}
+
+/* Tasks and what finished on the left, what needs you beside both. In a narrow window it comes between them. */
+.columns {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 288px;
+	/* The first row keeps to its cards, however long the right column is. */
+	grid-template-rows: max-content 1fr;
+	gap: 0 28px;
+}
+
+.open {
+	display: grid;
+	align-content: start;
+	gap: 14px;
+}
+
+.needs {
+	grid-column: 2;
+	grid-row: 1 / span 2;
+}
+
+.needs > :first-child > h2 {
+	margin-block-start: 0;
+}
+
+@media (max-width: 1080px) {
+	.columns {
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: none;
+	}
+
+	.needs {
+		grid-column: 1;
+		grid-row: auto;
+	}
+
+	.needs > :first-child > h2 {
+		margin-block-start: 14px;
+	}
 }
 
 .screen-header {
@@ -205,9 +245,6 @@ main > * {
 }
 
 .task > header {
-	display: flex;
-	align-items: baseline;
-	gap: 12px;
 	padding: 16px 20px 0;
 }
 
@@ -218,6 +255,11 @@ main > * {
 .task > header p {
 	display: flex;
 	gap: 12px;
+	margin-block-end: 2px;
+	font-size: 13px;
+}
+
+.so-far {
 	margin-inline-start: auto;
 }
 
@@ -388,6 +430,36 @@ small {
 	font-weight: 550;
 }
 
+/* Waiting for you, Up next */
+
+.asks {
+	overflow: hidden;
+}
+
+.asks li {
+	padding: 12px 14px;
+	overflow-wrap: anywhere;
+}
+
+.asks li[data-tone="you"] {
+	box-shadow: inset 3px 0 var(--warn);
+}
+
+.asks strong {
+	color: var(--warn);
+	font-size: 13px;
+}
+
+.asks .row-links {
+	margin-block-start: 4px;
+}
+
+.unread {
+	margin-block-start: 8px;
+	font-size: 12.5px;
+	overflow-wrap: anywhere;
+}
+
 /* Finished today */
 
 section > h2 {
@@ -400,25 +472,37 @@ section > h2 {
 
 .rows li {
 	display: grid;
-	grid-template-columns: 116px minmax(0, 1fr) 44px 52px 124px;
+	grid-template-columns: 108px minmax(0, 1fr) max-content;
 	gap: 12px;
 	align-items: baseline;
 	padding: 10px 16px;
 }
 
-.rows li + li {
+.rows li + li,
+.asks li + li {
 	border-block-start: 1px solid var(--ui-border);
 }
 
-.rows li > :nth-child(n + 3) {
+.spent-on {
 	text-align: end;
-	white-space: nowrap;
+}
+
+.spent-on .muted {
+	font-size: 13px;
 }
 
 .row-links {
 	display: flex;
 	gap: 12px;
 	min-inline-size: 0;
+}
+
+.what {
+	min-inline-size: 0;
+}
+
+.what .row-links {
+	font-size: 13px;
 }
 
 .row-links a {

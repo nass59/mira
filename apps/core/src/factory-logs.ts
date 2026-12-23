@@ -2,17 +2,20 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import type { Snapshot } from "@mira/contract/api";
 import { type FactoryEvent, factoryEventSchema, knownTypes } from "@mira/contract/factory-log";
+import { withGitHub } from "@mira/core/queue";
 import { tasksFrom } from "@mira/core/tasks";
+import type { GitHub } from "./github.ts";
 
 export type FactoryLogs = {
 	snapshot(): Snapshot;
-	// Calls `listener` after the logs change, until the returned function is called.
+	// Calls `listener` after the snapshot changes, until the returned function is called.
 	watch(listener: () => void): () => void;
 };
 
 type Options = {
 	// `~/.factory` in the app. Mira only ever reads it.
 	home: string;
+	github: GitHub;
 	pollMs?: number;
 	isAlive?: (pid: number) => boolean;
 };
@@ -21,6 +24,7 @@ type Parsed = { events: FactoryEvent[]; problem?: string };
 
 export function openFactoryLogs({
 	home,
+	github,
 	pollMs = 1_000,
 	isAlive = processIsAlive,
 }: Options): FactoryLogs {
@@ -61,15 +65,20 @@ export function openFactoryLogs({
 	function snapshot(): Snapshot {
 		const { ids, problem } = listLogs(dir);
 		const logs = ids.map((id) => ({ id, ...read(id) }));
-		const problems = [problem, ...logs.map((log) => log.problem)];
+		const tasks = tasksFrom(logs, isAlive);
+		const projects = [...new Set(tasks.map((task) => task.project))];
+		const { repositories, problems } = github.read(projects);
 
 		return {
-			tasks: tasksFrom(logs, isAlive),
-			problems: problems.filter((text) => text !== undefined),
+			...withGitHub(tasks, repositories),
+			unread: projects.filter((project) => !repositories.has(project)),
+			problems: [problem, ...logs.map((log) => log.problem), ...problems].filter(
+				(text) => text !== undefined,
+			),
 		};
 	}
 
-	// Compares the result, not the files: a factory process that dies changes a task without touching its log.
+	// Compares the result, not the files: a factory process that dies, or an answer from GitHub, touches no log.
 	// O(n) in logs for one stat each, and only the log being written is read again.
 	function poll(): void {
 		const now = JSON.stringify(snapshot());
