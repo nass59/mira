@@ -8,7 +8,7 @@ const ms = (ts) => Date.parse(ts);
 const all = tasks.flatMap((task) => task.events.map((event) => ms(event.ts)));
 const first = Math.min(...all) - 60_000;
 const last = Math.max(...all) + 5 * 60_000;
-const ui = { now: ms(window.MOCK.startAt), project: null, task: null, playing: false, open: new Set() };
+const ui = { now: ms(window.MOCK.startAt), project: null, task: null, playing: false, open: new Set(), screen: location.hash === "#world" ? "world" : "now" };
 
 const byId = (id) => document.getElementById(id);
 const time = (at) => new Date(at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
@@ -196,13 +196,15 @@ function needs(view) {
 	return h("li", {}, h("strong", {}, what), h("p", {}, task.title), h("p", { class: "soft" }, `${short(task.project)} · waiting ${span(ui.now - view.end)}`), link(href, label));
 }
 
+const upNext = () => queue.filter((item) => ms(item.from) <= ui.now && ui.now < ms(item.to) && (ui.project === null || item.project === ui.project));
+
 function nowScreen(views) {
 	const working = views.filter(active);
 	// A new try of the same issue replaces what the last one was waiting for.
 	const latest = (view) => !views.some((other) => other !== view && other.task.project === view.task.project && other.task.issue === view.task.issue && other.start > view.start);
 	const waiting = views.filter((view) => ["review", "needs_info", "handed_back", "failed"].includes(view.state) && latest(view));
 	const finished = views.filter((view) => !active(view) && sameDay(view.end, ui.now)).toSorted((a, b) => b.end - a.end);
-	const next = queue.filter((item) => ms(item.from) <= ui.now && ui.now < ms(item.to) && (ui.project === null || item.project === ui.project));
+	const next = upNext();
 
 	return [
 		h("header", { class: "head" }, h("h1", {}, working.length === 0 ? "Nothing is running" : `${working.length} ${working.length === 1 ? "task" : "tasks"} running`),
@@ -242,7 +244,7 @@ function detail(view) {
 	const skills = [...new Set(view.runs.flatMap((run) => [...run.skills]))];
 
 	return [
-		h("button", { class: "backlink", type: "button", "data-key": "back", onclick: () => go(null) }, "← Now"),
+		h("button", { class: "backlink", type: "button", "data-key": "back", onclick: () => go(null) }, "← Back"),
 		h("div", { class: "detail" },
 			h("div", {}, card(view, false), h("section", {}, h("h2", {}, "What happened"), h("ol", { class: "panel" }, view.runs.map((run, index) => step(view, run, index))))),
 			h("div", { class: "facts" },
@@ -264,14 +266,14 @@ function side(views) {
 	const today = views.flatMap((view) => view.runs).filter((run) => run.end && sameDay(run.end, ui.now));
 	const spent = today.reduce((sum, run) => sum + (run.cost ?? 0), 0);
 	const started = views.filter((view) => sameDay(view.start, ui.now)).length;
-	const project = (name, label) => h("li", {}, h("button", { type: "button", "aria-pressed": String(ui.project === name), "data-key": `project-${name}`, onclick: () => { ui.project = name; go(null); } }, label, running(name) > 0 && h("span", { class: "end count", "aria-label": `${running(name)} running` }, String(running(name)))));
+	const project = (name, label) => h("li", {}, h("button", { type: "button", "aria-pressed": String(ui.project === name), "data-key": `project-${name}`, onclick: () => { ui.project = name; go(null); } }, name && h("span", { class: `swatch ${short(name)}`, "aria-hidden": "true" }), label, running(name) > 0 && h("span", { class: "end count", "aria-label": `${running(name)} running` }, String(running(name)))));
 
 	return [
 		h("p", { class: "brand" }, "Mira"),
 		h("nav", { "aria-label": "Screens" }, h("ul", {},
-			h("li", {}, h("button", { type: "button", "aria-current": "page", "data-key": "nav-now", onclick: () => go(null) }, "Now")),
-			h("li", {}, h("button", { type: "button", disabled: true }, "History", h("span", { class: "end" }, "later"))),
-			h("li", {}, h("button", { type: "button", disabled: true }, "World", h("span", { class: "end" }, "later"))))),
+			h("li", {}, h("button", { type: "button", "aria-current": ui.screen === "now" && "page", "data-key": "nav-now", onclick: () => show("now") }, "Now")),
+			h("li", {}, h("button", { type: "button", disabled: true }, "History", h("span", { class: "end" }, "in the app"))),
+			h("li", {}, h("button", { type: "button", "aria-current": ui.screen === "world" && "page", "data-key": "nav-world", onclick: () => show("world") }, "World")))),
 		h("section", {}, h("h2", {}, "Projects"), h("ul", {}, project(null, "All projects"), projects.map((name) => project(name, short(name))))),
 		h("div", { class: "limits" },
 			h("div", {}, h("span", {}, h("span", {}, "Spent today"), h("span", {}, `${usd(spent)} of $${caps.dayUsd}`)), h("meter", { "aria-label": "Spent today", max: caps.dayUsd, high: caps.dayUsd * 0.8, value: spent })),
@@ -286,7 +288,20 @@ function render() {
 	const picked = every.find((view) => view.task.id === ui.task);
 
 	byId("side").replaceChildren(...side(every));
-	byId("main").replaceChildren(...(picked ? detail(picked) : nowScreen(shown)));
+
+	if (picked) {
+		byId("main").replaceChildren(...detail(picked));
+	} else if (ui.screen === "world") {
+		// The scene stays in the page, so its crates and robots keep moving.
+		if (World.el.parentNode !== byId("main")) {
+			byId("main").replaceChildren(World.el);
+		}
+
+		World.update(shown, upNext());
+	} else {
+		byId("main").replaceChildren(...nowScreen(shown));
+	}
+
 	byId("scrub").value = ui.now;
 	byId("clock").textContent = new Date(ui.now).toLocaleTimeString("en-GB");
 	byId("play").textContent = ui.playing ? "Pause" : "Play";
@@ -294,6 +309,11 @@ function render() {
 	if (key) {
 		document.querySelector(`[data-key="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
 	}
+}
+
+function show(screen) {
+	ui.screen = screen;
+	go(null);
 }
 
 function go(id) {
@@ -316,8 +336,9 @@ setInterval(() => {
 	// Nothing runs: jump to just before the next event instead of watching an empty line.
 	const next = Math.min(...all.filter((at) => at > ui.now));
 
-	ui.now = idle && next !== Infinity ? Math.max(ui.now + 1, next - 5_000) : Math.min(last, ui.now + 250 * Number(byId("speed").value));
+	const isFar = idle && next !== Infinity && next - ui.now > 5_000;
+
+	ui.now = isFar ? next - 5_000 : Math.min(last, ui.now + 250 * Number(byId("speed").value));
 	ui.playing = ui.now < last;
 	render();
 }, 250);
-render();

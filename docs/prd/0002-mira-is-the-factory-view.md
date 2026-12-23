@@ -26,7 +26,7 @@ The factory turns GitHub issues into pull requests, but its work is hard to see.
 | What waits for me? | Waiting for you: pull requests, questions and tasks handed back, each with its GitHub link |
 | What comes next? | Up next: labelled issues that have not started |
 
-The [mock-up](../mockups/now/index.html) shows Now and the task detail with made-up data. Open it with `open docs/mockups/now/index.html`, press Play, or drag the slider to any time of the day.
+The [mock-up](../mockups/now/index.html) shows Now, the World and the task detail with made-up data. Open it with `open docs/mockups/now/index.html`, press Play, or drag the slider to any time of the day.
 
 ## How it works
 
@@ -59,7 +59,7 @@ Each step is one pull request and is useful alone.
 3. **Task detail:** every step with its result, checks, actions and cost, in rendered Markdown.
 4. **A real app:** `Mira.app` in the Dock, with a notification when something needs you.
 5. **History:** tasks and cost by project, day and step.
-6. **World, later:** the factory as a tiny isometric place, where rooms are steps and crates are issues. It uses the same data as Now, so nothing before it has to change.
+6. **World, later:** the factory as a tiny isometric place, where rooms are steps and crates are issues. It uses the same data as Now, so nothing before it has to change. A return belt carries what review sends back, an orange area holds what waits for you, and a truck holds what was merged today.
 
 ## Not included
 
@@ -87,7 +87,7 @@ Logs contain commands, file paths and text from issues, so Mira shows them as te
 
 ## Open questions
 
-> **Open question:** is a 2D isometric World right, or real 3D? Owner: Nassim Afrete, needed before step 6.
+> **Proposed:** the World is a 2D isometric drawing, as in the mock-up, not real 3D. It needs no new library, its text stays sharp and its crates can be reached with the keyboard. 3D adds a camera to turn, which answers none of the questions above. Owner: Nassim Afrete, decided when the mock-up is approved.
 
 ## Links
 

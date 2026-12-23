@@ -1,0 +1,87 @@
+:root {
+	--shop: light-dark(#159c92, #22a99e);
+	--notes: light-dark(#8d6fd1, #9a7fe0);
+	--ground: light-dark(#d5dde3, #161d23);
+	--floor: light-dark(#eceff2, #232d36);
+	--wall: light-dark(#f8fafb, #2c3844);
+	--sign: light-dark(#33424f, #0f161c);
+	--metal: light-dark(#aebac4, #55646f);
+	--wood: light-dark(#dcc6a6, #7c6950);
+	--paper: light-dark(#ffffff, #cfd8df);
+	--board: light-dark(#e3d3ba, #57493a);
+	--belt: light-dark(#5a6874, #3a4752);
+	--bot: light-dark(#ffffff, #dbe4ea);
+	--shadow: light-dark(#c3cdd4, #10161b);
+}
+
+.swatch { inline-size: 9px; block-size: 9px; border-radius: 3px; }
+.swatch.atlas-shop { background: var(--shop); }
+.swatch.field-notes { background: var(--notes); }
+
+.world { display: grid; gap: 14px; max-inline-size: 1240px; }
+.world .head { margin-block-end: 0; }
+.scene { overflow-x: auto; }
+.scene svg { display: block; inline-size: 100%; min-inline-size: 720px; block-size: auto; }
+.doing button { grid-template-columns: 90px minmax(0, 1.2fr) minmax(0, 1fr) max-content; }
+
+.scene path, .scene ellipse, .scene circle { stroke-linejoin: round; stroke-linecap: round; }
+.t { fill: color-mix(in oklab, var(--c), white 22%); }
+.f { fill: var(--c); }
+.r { fill: color-mix(in oklab, var(--c), black 14%); }
+.t, .f, .r { stroke: color-mix(in oklab, var(--c), black 26%); stroke-width: 0.6; }
+.shade { fill: #000; opacity: 0.1; }
+
+.inlay { fill: transparent; transition: fill 0.5s; }
+.lit.on .inlay { fill: var(--work-wash); }
+.lit.you.on .inlay { fill: var(--you-wash); }
+.kerb { fill: none; stroke: var(--you); stroke-width: 1.4; stroke-dasharray: 5 4; }
+.seam, .trim, .rule { fill: none; stroke: #000; stroke-width: 0.6; opacity: 0.12; }
+.rule { opacity: 0.3; stroke-width: 1; }
+.peg { fill: #000; opacity: 0.25; }
+.tick { fill: none; stroke: var(--ok); stroke-width: 1.3; }
+.glass { fill: light-dark(#cfe3f2, #35506a); stroke: none; }
+.code { fill: none; stroke: light-dark(#5b7f9c, #9fc0dc); stroke-width: 1.6; }
+.code.add { stroke: var(--ok); }
+.code.cut-out { stroke: var(--bad); }
+.screen { fill: light-dark(#8fb4ef, #4f7fc4); }
+.arm, .pole { fill: none; stroke: color-mix(in oklab, var(--metal), black 25%); stroke-width: 1.4; }
+.roller { fill: none; stroke: #fff; stroke-width: 0.8; opacity: 0.16; }
+.chevron { fill: none; stroke: #fff; stroke-width: 1.6; opacity: 0.75; }
+.chevron.back-mark { stroke: #ffb066; opacity: 1; }
+.tyre { fill: #26313a; }
+.hub { fill: #aebac4; }
+.light { fill: #ffe9a8; }
+.sign-name { fill: #fff; font: 600 11px system-ui, sans-serif; }
+.bulb { fill: #6b7a86; stroke: none; }
+.lamp.on .bulb { fill: #7db0ff; }
+.lamp.paused .bulb { fill: #ffb066; }
+
+.arches, .says { pointer-events: none; }
+.crate { cursor: pointer; outline: none; }
+.crate:hover .f, .crate:focus-visible .f { stroke: var(--ink); stroke-width: 1.8; }
+.crate:hover .t, .crate:hover .r, .crate:focus-visible .t, .crate:focus-visible .r { stroke: var(--ink); stroke-width: 1.8; }
+.tape { fill: #fff; opacity: 0.4; }
+.number { fill: #fff; font: 700 8.5px system-ui, sans-serif; }
+.flag { visibility: hidden; }
+.waits .flag { visibility: visible; }
+.cloth { fill: var(--you); }
+
+.face { fill: #1a242c; }
+.eye { fill: #4c5b67; }
+.tip { fill: #8c9aa5; }
+.bot { --bot: light-dark(#c9d3da, #74828d); }
+.bot.on, .bot.paused { --bot: light-dark(#ffffff, #dbe4ea); }
+.bot.on .eye, .bot.on .tip { fill: #7db0ff; }
+.bot.paused .eye, .bot.paused .tip { fill: #ffb066; }
+.bot.on .head { animation: nod 1.1s ease-in-out infinite alternate; }
+@keyframes nod { from { transform: translateY(0); } to { transform: translateY(1.8px); } }
+
+.say path { fill: var(--work); }
+.say text { fill: light-dark(#fff, #0f1418); font: 600 10px system-ui, sans-serif; }
+.say.warn path { fill: var(--you); }
+.place text { fill: var(--soft); font: 500 11.5px system-ui, sans-serif; }
+.place .value { fill: var(--ink); font-weight: 650; font-size: 13px; }
+.place.you text { fill: var(--you); font-weight: 650; }
+
+@media (prefers-reduced-motion: reduce) { .bot.on .head { animation: none; } }
+.scene [style*="shadow"] path { stroke: none; }
