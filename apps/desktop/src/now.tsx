@@ -3,16 +3,21 @@ import { useState } from "react";
 import type { CoreStatus } from "./core-connection.ts";
 import { clock, duration, isSameDay, projectName } from "./format.ts";
 import { IssueLink, PullRequestLink } from "./github-links.tsx";
+import { UpNext, WaitingForYou } from "./needs-you.tsx";
 import { Sidebar } from "./sidebar.tsx";
 import { TaskCard } from "./task-card.tsx";
 import { costText, isRunning, RESULTS } from "./task-view.ts";
 
 type Props = { status: CoreStatus; snapshot: Snapshot | undefined; now: number };
 
+const EMPTY: Snapshot = { tasks: [], queue: [], unread: [], problems: [] };
+
 export function Now({ status, snapshot, now }: Props) {
 	const [project, setProject] = useState<string | null>(null);
-	const { tasks, problems } = snapshot ?? { tasks: [], problems: [] };
-	const shown = tasks.filter((task) => project === null || task.project === project);
+	const { tasks, queue, unread, problems } = snapshot ?? EMPTY;
+	const isShown = (name: string) => project === null || name === project;
+	const shown = tasks.filter((task) => isShown(task.project));
+	const shownUnread = unread.filter(isShown);
 
 	return (
 		<div className="app">
@@ -32,7 +37,23 @@ export function Now({ status, snapshot, now }: Props) {
 						{problem}
 					</p>
 				))}
-				{snapshot === undefined ? null : <Tasks tasks={shown} now={now} />}
+				{snapshot === undefined ? null : (
+					<div className="columns">
+						<Open tasks={shown} now={now} />
+						<div className="needs">
+							<WaitingForYou tasks={shown} now={now} />
+							<UpNext
+								queue={queue.filter((item) => isShown(item.project))}
+								unread={shownUnread}
+								allUnread={
+									shownUnread.length > 0 &&
+									shown.every((task) => shownUnread.includes(task.project))
+								}
+							/>
+						</div>
+						<Finished tasks={shown} now={now} />
+					</div>
+				)}
 			</main>
 		</div>
 	);
@@ -58,32 +79,36 @@ function today(now: number): string {
 	return `${day}, ${clock(now)}`;
 }
 
-function Tasks({ tasks, now }: { tasks: Task[]; now: number }) {
+function Open({ tasks, now }: { tasks: Task[]; now: number }) {
 	const open = tasks.filter((task) => isRunning(task) || task.state === "interrupted");
+
+	return (
+		<div className="open">
+			{open.length === 0 ? (
+				<p className="panel empty">Label an issue on GitHub to start a task.</p>
+			) : (
+				open.map((task) => <TaskCard key={task.id} task={task} now={now} />)
+			)}
+		</div>
+	);
+}
+
+function Finished({ tasks, now }: { tasks: Task[]; now: number }) {
 	const finished = tasks.flatMap((task) =>
 		task.endedAt !== null && isSameDay(task.endedAt, now)
 			? [{ ...task, endedAt: task.endedAt }]
 			: [],
 	);
 
-	return (
-		<>
-			{open.length === 0 ? (
-				<p className="panel empty">Label an issue on GitHub to start a task.</p>
-			) : (
-				open.map((task) => <TaskCard key={task.id} task={task} now={now} />)
-			)}
-			{finished.length === 0 ? null : (
-				<section aria-labelledby="finished">
-					<h2 id="finished">Finished today</h2>
-					<ul className="panel rows">
-						{finished.reverse().map((task) => (
-							<FinishedRow key={task.id} task={task} />
-						))}
-					</ul>
-				</section>
-			)}
-		</>
+	return finished.length === 0 ? null : (
+		<section aria-labelledby="finished">
+			<h2 id="finished">Finished today</h2>
+			<ul className="panel rows">
+				{finished.reverse().map((task) => (
+					<FinishedRow key={task.id} task={task} />
+				))}
+			</ul>
+		</section>
 	);
 }
 
@@ -95,16 +120,25 @@ function FinishedRow({ task }: { task: Task & { endedAt: string } }) {
 			<span className="result" data-tone={tone}>
 				{label}
 			</span>
-			<span className="row-links">
-				<span className="cut">{projectName(task.project)}</span>
-				<IssueLink task={task} />
-				<PullRequestLink task={task} />
-			</span>
-			<span className="muted">{clock(task.endedAt)}</span>
-			<span className="muted">
-				{duration(Date.parse(task.endedAt) - Date.parse(task.startedAt))}
-			</span>
-			<span>{costText(task)}</span>
+			<div className="what">
+				{task.title === null ? null : (
+					<p className="cut" title={task.title}>
+						{task.title}
+					</p>
+				)}
+				<p className="row-links">
+					<span className="muted cut">{projectName(task.project)}</span>
+					<IssueLink task={task} />
+					<PullRequestLink task={task} />
+				</p>
+			</div>
+			<div className="spent-on">
+				<p>{costText(task)}</p>
+				<p className="muted">
+					{duration(Date.parse(task.endedAt) - Date.parse(task.startedAt))}, ended{" "}
+					{clock(task.endedAt)}
+				</p>
+			</div>
 		</li>
 	);
 }

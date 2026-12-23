@@ -15,15 +15,21 @@ export function TaskCard({ task, now }: { task: Task; now: number }) {
 	const skills = task.steps.at(-1)?.skills ?? [];
 
 	return (
-		<article className="panel task" aria-label={`${task.project} issue ${task.issue}`}>
+		<article
+			className="panel task"
+			aria-label={task.title ?? `${task.project} issue ${task.issue}`}
+		>
 			<header>
-				<h2>{projectName(task.project)}</h2>
-				<IssueLink task={task} />
-				<PullRequestLink task={task} />
 				<p className="muted">
-					{isRunning(task) ? <span>{duration(now - Date.parse(task.startedAt))}</span> : null}
-					<span>{costText(task)}</span>
+					<span>{projectName(task.project)}</span>
+					<IssueLink task={task} />
+					<PullRequestLink task={task} />
+					<span className="so-far">
+						{isRunning(task) ? `${duration(now - Date.parse(task.startedAt))}, ` : null}
+						{costText(task)}
+					</span>
 				</p>
+				<h2>{task.title ?? `Issue #${task.issue}`}</h2>
 			</header>
 			<StepLine task={task} now={now} />
 			<LiveRow task={task} now={now} />

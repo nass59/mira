@@ -18,7 +18,8 @@ afterEach(() => {
 
 async function launch(home: string): Promise<Handshake> {
 	const child = spawn("bun", ["run", join(import.meta.dirname, "main.ts")], {
-		env: { ...process.env, FACTORY_HOME: home },
+		// A name that never resolves, so gh reaches no one.
+		env: { ...process.env, FACTORY_HOME: home, GH_HOST: "github.invalid" },
 		stdio: ["ignore", "pipe", "inherit"],
 	});
 

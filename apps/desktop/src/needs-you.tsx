@@ -1,0 +1,84 @@
+import type { QueuedIssue, Task, TaskState } from "@mira/contract/api";
+import { duration, projectName } from "./format.ts";
+import { IssueLink, PullRequestLink } from "./github-links.tsx";
+
+const ASKS: Partial<Record<TaskState, string>> = {
+	review: "Review the pull request",
+	needs_info: "Answer the question on the issue",
+	handed_back: "Take over: the factory handed it back",
+	failed: "Look at the failure",
+};
+
+// The one that waited longest comes first.
+export function WaitingForYou({ tasks, now }: { tasks: Task[]; now: number }) {
+	const waiting = tasks.filter((task) => task.needsYou).sort((a, b) => endOf(a) - endOf(b));
+
+	return (
+		<section aria-labelledby="waiting">
+			<h2 id="waiting">
+				Waiting for you <Count of={waiting.length} />
+			</h2>
+			{waiting.length === 0 ? (
+				<p className="panel empty">Nothing needs you.</p>
+			) : (
+				<ul className="panel asks">
+					{waiting.map((task) => (
+						<li key={task.id} data-tone="you">
+							<strong>{ASKS[task.state]}</strong>
+							<p>{task.title ?? `Issue #${task.issue}`}</p>
+							<p className="muted">
+								{projectName(task.project)}, for {duration(now - endOf(task))}
+							</p>
+							<p className="row-links">
+								{task.state === "review" ? <PullRequestLink task={task} /> : null}
+								<IssueLink task={task} />
+							</p>
+						</li>
+					))}
+				</ul>
+			)}
+		</section>
+	);
+}
+
+const endOf = (task: Task) => Date.parse(task.endedAt ?? task.startedAt);
+
+type UpNextProps = {
+	queue: QueuedIssue[];
+	// Projects GitHub gave nothing for, and whether that is all of them.
+	unread: string[];
+	allUnread: boolean;
+};
+
+export function UpNext({ queue, unread, allUnread }: UpNextProps) {
+	return (
+		<section aria-labelledby="next">
+			<h2 id="next">
+				Up next <Count of={queue.length} />
+			</h2>
+			{queue.length === 0 && !allUnread ? (
+				<p className="panel empty">No labelled issue is waiting to start.</p>
+			) : null}
+			{queue.length === 0 ? null : (
+				<ul className="panel asks">
+					{queue.map((item) => (
+						<li key={`${item.project}#${item.issue}`}>
+							<p>{item.title}</p>
+							<p className="muted">{projectName(item.project)}</p>
+							<p className="row-links">
+								<IssueLink task={item} />
+							</p>
+						</li>
+					))}
+				</ul>
+			)}
+			{unread.length === 0 ? null : (
+				<p className="muted unread">Nothing from GitHub for {unread.join(", ")}</p>
+			)}
+		</section>
+	);
+}
+
+function Count({ of }: { of: number }) {
+	return of === 0 ? null : <span className="muted">{of}</span>;
+}

@@ -4,6 +4,7 @@
 	"private": true,
 	"type": "module",
 	"exports": {
+		"./queue": "./src/queue.ts",
 		"./tasks": "./src/tasks.ts"
 	},
 	"scripts": {

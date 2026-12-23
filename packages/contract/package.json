@@ -6,6 +6,7 @@
 	"exports": {
 		"./api": "./src/api.ts",
 		"./factory-log": "./src/factory-log.ts",
+		"./github": "./src/github.ts",
 		"./handshake": "./src/handshake.ts"
 	},
 	"scripts": {
