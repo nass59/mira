@@ -1,0 +1,95 @@
+# PRD-0002: Mira is the view of the factory
+
+| Status | Author | Last updated | Replaces |
+| --- | --- | --- | --- |
+| Draft | Nassim Afrete, with Claude | 2026-12-23 | [PRD-0001](0001-mira-mvp.md), once approved |
+
+## TL;DR
+
+Mira is one window that shows what the [factory](https://github.com/nass59/factory) is doing in every project, what it costs and what waits for you. It runs no agents and changes nothing: it reads the factory's logs and GitHub. You act on GitHub, one click away.
+
+## Problem
+
+The factory turns GitHub issues into pull requests, but its work is hard to see. Following it means reading one terminal log per task. Nothing shows all projects at once, or gathers what needs a decision.
+
+[PRD-0001](0001-mira-mvp.md) planned a Mira with its own agents, queue, budgets and event log. The factory has since built these, so building them again here would create a second factory.
+
+## What you see
+
+| Question | Where |
+| --- | --- |
+| What is running, in which project, for which issue? | Now: one card per task |
+| Which step is it at, and was it sent back? | The line on each card: triage, implement, review, pull request |
+| What is the agent doing right now, and is it stuck? | The live row: last action and its age, highlighted after 5 minutes of silence |
+| Which model and skills are used? | Under the live row |
+| What does it cost? | On each card, per step in the task detail, and per day in the sidebar |
+| What waits for me? | Waiting for you: pull requests, questions and tasks handed back, each with its GitHub link |
+| What comes next? | Up next: labelled issues that have not started |
+
+The [mock-up](../mockups/now/index.html) shows Now and the task detail with made-up data. Open it with `open docs/mockups/now/index.html`, press Play, or drag the slider to any time of the day.
+
+## How it works
+
+Note that every arrow from Mira is a read or a link. The factory works the same whether Mira is open or not.
+
+<img src="../images/mira-factory-view/data-flow.svg" alt="The factory runs the agents and appends events to one log per task in ~/.factory. The Mira core reads those events, and reads titles and the queue from GitHub. It never writes. The core sends updates to the Mira window. The window opens links to GitHub, where you act. Your labels on GitHub start tasks in the factory." width="100%">
+
+- **Kept from today's code:** the Tauri window, the Bun core, its local server with the token checks, and live updates.
+- **Removed:** the SQLite event log, the project list with its `.mira/project.yaml` files, and the feature request form. Projects come from the logs.
+- **GitHub access:** the `gh` command, already signed in on this Mac. Mira stores no token.
+
+> **Decision:** Mira reads the factory's files and computes every screen from them. It keeps no data of its own.
+
+> **Risk:** the factory changes its log format and a screen breaks. Likelihood: medium; impact: low, since only the view is affected. Mitigation: Mira checks each event it uses, skips the ones it does not know, and says when a log can't be read.
+
+## Missing from the factory's log
+
+One small change in the factory fills these gaps. Until then, Mira shows them as unknown.
+
+- The model of each step.
+- The skills a step starts with. Only those an agent opens by itself are logged.
+- The cost of a step stopped halfway.
+- The daily limits, for the two gauges in the sidebar.
+
+## Steps
+
+Each step is one pull request and is useful alone.
+
+1. **Now:** running and finished tasks, from the logs, updated live.
+2. **Waiting for you and Up next**, with titles and links from GitHub.
+3. **Task detail:** every step with its result, checks, actions and cost, in rendered Markdown.
+4. **A real app:** `Mira.app` in the Dock, with a notification when something needs you.
+5. **History:** tasks and cost by project, day and step.
+6. **World, later:** the factory as a tiny isometric place, where rooms are steps and crates are issues. It uses the same data as Now, so nothing before it has to change.
+
+## Not included
+
+- Starting, stopping or retrying a task from Mira. GitHub and the `factory` command do that.
+- Agents, chat and budgets in Mira.
+- Other people, other machines and other systems than macOS.
+
+## Alternatives considered
+
+| Option | Why rejected |
+| --- | --- |
+| Keep PRD-0001: Mira runs its own agents | A second engine to build and maintain, for work the factory already does |
+| A web page served by the factory | No Dock icon or notifications without more work, and the desktop shell already exists |
+| The factory serves an API that Mira calls | It only works while the factory runs, and reading files needs no change there. Worth revisiting if the factory moves to another machine |
+
+## Security and privacy
+
+Logs contain commands, file paths and text from issues, so Mira shows them as text and never runs them. Nothing leaves the Mac except `gh` calls to GitHub. The committed mock-up contains no real data.
+
+## Success
+
+- You can say what is running, where, at which step and at what cost within 5 seconds of looking.
+- An event appears in Mira within 2 seconds of being logged.
+- You stop needing the terminal to follow a task.
+
+## Open questions
+
+> **Open question:** is a 2D isometric World right, or real 3D? Owner: Nassim Afrete, needed before step 6.
+
+## Once approved
+
+An ADR records the decision and supersedes ADRs 0001, 0002, 0003, 0009, 0010, 0011, 0013, 0019 and 0020. The rest still hold.
