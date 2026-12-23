@@ -1,0 +1,141 @@
+import type { Step, Task, TaskState } from "@mira/contract/api";
+import type { FactoryEvent } from "@mira/contract/factory-log";
+
+export type Log = { id: string; events: FactoryEvent[] };
+
+type Opened = Extract<FactoryEvent, { type: "delivery.started" | "delivery.refused" }>;
+type Finished = Extract<FactoryEvent, { type: "delivery.finished" }>;
+type StepEvent = Extract<FactoryEvent, { type: "run.activity" | "run.finished" }>;
+
+const opens = (event: FactoryEvent): event is Opened =>
+	event.type === "delivery.started" || event.type === "delivery.refused";
+
+// O(n) in events over all logs. Logs come oldest first, so a pull request's opener is seen before its change rounds.
+export function tasksFrom(logs: Log[], isAlive: (pid: number) => boolean): Task[] {
+	const openers = new Map<string, Task>();
+
+	return logs.flatMap(({ id, events }) => {
+		const opened = events.find(opens);
+
+		// Such as a lone gate.decided, whose Delivery was logged under another home folder.
+		if (opened === undefined) {
+			return [];
+		}
+
+		const task = taskFrom(id, opened, events, isAlive);
+		const opener = openers.get(opened.branch);
+
+		if (opener === undefined) {
+			openers.set(opened.branch, task);
+
+			return [task];
+		}
+
+		return [followOpener(task, opener)];
+	});
+}
+
+// A change round works on the pull request another Delivery opened, and only that one's log says how it ended.
+function followOpener(task: Task, opener: Task): Task {
+	return {
+		...task,
+		pullRequest: opener.pullRequest,
+		state: task.state === "done" ? opener.state : task.state,
+	};
+}
+
+function taskFrom(
+	id: string,
+	opened: Opened,
+	events: FactoryEvent[],
+	isAlive: (pid: number) => boolean,
+): Task {
+	const refused = opened.type === "delivery.refused";
+	const task: Task = {
+		id,
+		project: opened.project,
+		issue: opened.ticket,
+		state: refused ? "handed_back" : "working",
+		startedAt: opened.ts,
+		endedAt: refused ? opened.ts : null,
+		pausedUntil: null,
+		pullRequest: null,
+		steps: [],
+	};
+
+	for (const event of events) {
+		apply(task, event);
+	}
+
+	const running = opened.type === "delivery.started" && isAlive(opened.pid ?? 0);
+
+	return task.endedAt === null && !running ? { ...task, state: "interrupted" } : task;
+}
+
+function apply(task: Task, event: FactoryEvent): void {
+	switch (event.type) {
+		case "run.started":
+			task.state = "working";
+			task.pausedUntil = null;
+			task.steps.push(newStep(event.stage, event.ts));
+			break;
+		case "delivery.paused":
+			task.state = "paused";
+			task.pausedUntil = event.until;
+			break;
+		case "pr.opened":
+			task.pullRequest = event.number;
+			break;
+		case "delivery.finished":
+			task.state = endState(event.outcome, task.pullRequest);
+			task.endedAt = event.ts;
+			task.pausedUntil = null;
+			break;
+		case "gate.decided":
+			task.state = event.decision === "approved" ? "merged" : "closed";
+			break;
+		case "run.activity":
+		case "run.finished":
+			applyToStep(task.steps.at(-1), event);
+			break;
+		case "delivery.started":
+		case "delivery.refused":
+			break;
+	}
+}
+
+function endState(outcome: Finished["outcome"], pullRequest: number | null): TaskState {
+	return outcome === "done" && pullRequest !== null ? "review" : outcome;
+}
+
+function newStep(stage: string, startedAt: string): Step {
+	return {
+		stage,
+		startedAt,
+		endedAt: null,
+		costUsd: null,
+		next: null,
+		lastAction: null,
+		skills: [],
+	};
+}
+
+function applyToStep(step: Step | undefined, event: StepEvent): void {
+	if (step === undefined) {
+		return;
+	}
+
+	if (event.type === "run.finished") {
+		step.endedAt = event.ts;
+		step.costUsd = event.costUsd ?? null;
+		step.next = event.failure ? null : (event.next ?? null);
+
+		return;
+	}
+
+	step.lastAction = { at: event.ts, tool: event.tool, summary: event.summary };
+
+	if (event.tool === "Skill" && !step.skills.includes(event.summary)) {
+		step.skills.push(event.summary);
+	}
+}

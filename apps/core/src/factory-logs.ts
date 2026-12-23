@@ -1,0 +1,192 @@
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+import type { Snapshot } from "@mira/contract/api";
+import { type FactoryEvent, factoryEventSchema, knownTypes } from "@mira/contract/factory-log";
+import { tasksFrom } from "@mira/core/tasks";
+
+export type FactoryLogs = {
+	snapshot(): Snapshot;
+	// Calls `listener` after the logs change, until the returned function is called.
+	watch(listener: () => void): () => void;
+};
+
+type Options = {
+	// `~/.factory` in the app. Mira only ever reads it.
+	home: string;
+	pollMs?: number;
+	isAlive?: (pid: number) => boolean;
+};
+
+type Parsed = { events: FactoryEvent[]; problem?: string };
+
+export function openFactoryLogs({
+	home,
+	pollMs = 1_000,
+	isAlive = processIsAlive,
+}: Options): FactoryLogs {
+	const dir = join(home, "deliveries");
+	const cache = new Map<string, Parsed & { size: number }>();
+	const listeners = new Set<() => void>();
+	let timer: NodeJS.Timeout | undefined;
+	let seen = "";
+
+	// Logs only grow, so an unchanged size means an unchanged log.
+	function read(id: string): Parsed {
+		const file = join(dir, id, "events.jsonl");
+
+		try {
+			const { size } = statSync(file);
+			const cached = cache.get(id);
+
+			if (cached?.size === size) {
+				return cached;
+			}
+
+			const parsed = { ...parseLog(id, readFileSync(file, "utf8")), size };
+
+			cache.set(id, parsed);
+
+			return parsed;
+		} catch (error) {
+			// The factory makes the folder just before the first event.
+			if (isMissing(error)) {
+				return { events: [] };
+			}
+
+			return { events: [], problem: `The log of task ${id} can't be opened` };
+		}
+	}
+
+	// ponytail: every task ever run, about 1 kB each. Send only recent ones once there are thousands.
+	function snapshot(): Snapshot {
+		const { ids, problem } = listLogs(dir);
+		const logs = ids.map((id) => ({ id, ...read(id) }));
+		const problems = [problem, ...logs.map((log) => log.problem)];
+
+		return {
+			tasks: tasksFrom(logs, isAlive),
+			problems: problems.filter((text) => text !== undefined),
+		};
+	}
+
+	// Compares the result, not the files: a factory process that dies changes a task without touching its log.
+	// O(n) in logs for one stat each, and only the log being written is read again.
+	function poll(): void {
+		const now = JSON.stringify(snapshot());
+
+		if (now === seen) {
+			return;
+		}
+
+		seen = now;
+
+		for (const listener of listeners) {
+			listener();
+		}
+	}
+
+	function watch(listener: () => void): () => void {
+		listeners.add(listener);
+
+		if (timer === undefined) {
+			seen = JSON.stringify(snapshot());
+			timer = setInterval(poll, pollMs);
+		}
+
+		return () => {
+			listeners.delete(listener);
+
+			if (listeners.size === 0) {
+				clearInterval(timer);
+				timer = undefined;
+			}
+		};
+	}
+
+	return { snapshot, watch };
+}
+
+// Task ids are UUIDv7s, so sorting them by name sorts them by time.
+function listLogs(dir: string): { ids: string[]; problem?: string } {
+	try {
+		const entries = readdirSync(dir, { withFileTypes: true });
+
+		return {
+			ids: entries
+				.filter((entry) => entry.isDirectory())
+				.map((entry) => entry.name)
+				.sort(),
+		};
+	} catch (error) {
+		// No Delivery has run yet.
+		return isMissing(error) ? { ids: [] } : { ids: [], problem: `${dir} can't be opened` };
+	}
+}
+
+function parseLog(id: string, text: string): Parsed {
+	// Complete lines only: the factory may be writing the last one right now.
+	const lines = text
+		.slice(0, text.lastIndexOf("\n") + 1)
+		.split("\n")
+		.filter(Boolean);
+	const events: FactoryEvent[] = [];
+	let unread = 0;
+
+	for (const line of lines) {
+		const event = parseLine(line);
+
+		if (event === "unreadable") {
+			unread += 1;
+		} else if (event !== "unknown") {
+			events.push(event);
+		}
+	}
+
+	if (unread === 0) {
+		return { events };
+	}
+
+	return {
+		events,
+		problem: `The log of task ${id} has ${unread} ${unread === 1 ? "line" : "lines"} Mira can't read`,
+	};
+}
+
+function parseLine(line: string): FactoryEvent | "unknown" | "unreadable" {
+	let json: unknown;
+
+	try {
+		json = JSON.parse(line);
+	} catch {
+		return "unreadable";
+	}
+
+	const type = typeof json === "object" && json !== null && "type" in json ? json.type : undefined;
+
+	if (typeof type === "string" && !knownTypes.has(type)) {
+		return "unknown";
+	}
+
+	const parsed = factoryEventSchema.safeParse(json);
+
+	return parsed.success ? parsed.data : "unreadable";
+}
+
+const codeOf = (error: unknown) =>
+	error instanceof Error && "code" in error ? error.code : undefined;
+
+const isMissing = (error: unknown) => codeOf(error) === "ENOENT";
+
+function processIsAlive(pid: number): boolean {
+	// 0 is no process: a log without a pid. Sent to `kill`, it would mean our own group.
+	if (pid === 0) {
+		return false;
+	}
+
+	try {
+		return process.kill(pid, 0);
+	} catch (error) {
+		// EPERM: it lives, under another user.
+		return codeOf(error) === "EPERM";
+	}
+}

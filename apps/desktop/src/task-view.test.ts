@@ -1,0 +1,100 @@
+import { describe, expect, it } from "vite-plus/test";
+import { costOn, costText, liveOf, stationsOf, timesSentBack } from "./task-view.ts";
+import { at, passed, step, task } from "./test-tasks.ts";
+
+const now = (minute: number) => Date.parse(at(minute));
+
+const sentBack = task({
+	steps: [
+		passed("triage", 0, 1, 0.25, "implement"),
+		passed("implement", 1, 11, 3, "review"),
+		passed("review", 11, 12, 1, "implement"),
+		step("implement", 12),
+	],
+});
+
+describe("the line of steps", () => {
+	it("goes back to implement after a review, and adds up the time and cost of both tries", () => {
+		const stations = stationsOf(sentBack, now(14));
+
+		expect(stations.map(({ name, state, note }) => [name, state, note])).toEqual([
+			["Triage", "done", "1m · $0.25"],
+			["Implement", "current", "12m · $3.00"],
+			["Review", "again", "runs again"],
+			["Pull request", "todo", "not started"],
+		]);
+		expect(timesSentBack(sentBack)).toBe(1);
+	});
+
+	it.each(["failed", "handed_back", "stopped", "interrupted"] as const)(
+		"marks where a task that ended as %s broke off",
+		(state) => {
+			const ended = task({ state, endedAt: at(9), steps: [step("implement", 4)] });
+
+			expect(stationsOf(ended, now(60)).map((station) => [station.state, station.note])).toEqual([
+				["skipped", "not needed"],
+				["broken", "5m"],
+				["todo", "not started"],
+				["todo", "not started"],
+			]);
+		},
+	);
+
+	it("shows only a project's own stages when it uses none of the usual ones", () => {
+		const stations = stationsOf(task({ steps: [step("ping", 0)] }), now(1));
+
+		expect(stations.map((station) => station.name)).toEqual(["ping"]);
+	});
+});
+
+describe("what the agent is doing", () => {
+	const working = (tool: string, summary: string) =>
+		task({ steps: [step("implement", 0, { lastAction: { at: at(2), tool, summary } })] });
+
+	it("says the latest action in words, with its age", () => {
+		expect(liveOf(working("Write", "src/cart.ts"), now(3))).toEqual({
+			tone: "work",
+			label: "Writing",
+			detail: "src/cart.ts",
+			age: "1m ago",
+		});
+		expect(liveOf(working("browser_take_screenshot", ""), now(3))).toMatchObject({
+			label: "In the browser",
+			detail: "take screenshot",
+		});
+	});
+
+	it("warns after 5 minutes of silence", () => {
+		expect(liveOf(working("Bash", "bun run test"), now(7))).toMatchObject({
+			tone: "warn",
+			label: "Silent for 5m, last:",
+			detail: "bun run test",
+		});
+	});
+
+	it("warns about an interrupted task whatever its age", () => {
+		const interrupted = { ...working("Bash", "ls"), state: "interrupted" as const };
+
+		expect(liveOf(interrupted, now(2))).toMatchObject({ tone: "warn", label: "Interrupted" });
+	});
+});
+
+describe("costs", () => {
+	it("says what is not known yet, and what never will be", () => {
+		expect(costText(sentBack)).toBe("$4.25 + this step");
+		expect(costText({ ...sentBack, state: "stopped" })).toBe("$4.25 + unknown");
+		expect(costText(task({ state: "stopped", steps: [step("triage", 0)] }))).toBe("cost unknown");
+	});
+
+	it("counts the steps that ended on a day, not the tasks that started on it", () => {
+		const overnight = task({
+			steps: [
+				passed("implement", 0, 5, 2, "review"),
+				passed("review", 24 * 60, 24 * 60 + 1, 1, "pr"),
+			],
+		});
+
+		expect(costOn([overnight], now(0))).toBe(2);
+		expect(costOn([overnight], now(24 * 60))).toBe(1);
+	});
+});

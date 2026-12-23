@@ -15,17 +15,18 @@ class FakeEventSource extends EventTarget {
 
 function watch() {
 	const statuses: CoreStatus[] = [];
+	let changes = 0;
 	let source = new FakeEventSource("");
 	// Only addEventListener and close are used, which the fake implements.
 	const open = (url: string) => (source = new FakeEventSource(url)) as unknown as EventSource;
 
 	const stop = watchCore(
 		{ port: 51_234, token: "t+/".repeat(15) },
-		(status) => statuses.push(status),
+		{ onStatus: (status) => statuses.push(status), onChange: () => (changes += 1) },
 		open,
 	);
 
-	return { statuses, source, stop };
+	return { statuses, source, stop, changes: () => changes };
 }
 
 describe("watchCore", () => {
@@ -45,13 +46,32 @@ describe("watchCore", () => {
 		expect(statuses).toEqual(["connected"]);
 	});
 
-	it("shows disconnected and stops retrying when the stream breaks", () => {
-		const { source, statuses } = watch();
+	it("asks for the tasks when the stream opens, and after each change", () => {
+		const { source, changes } = watch();
+
+		source.dispatchEvent(new Event("ready"));
+		source.dispatchEvent(new Event("changed"));
+
+		expect(changes()).toBe(2);
+	});
+
+	it("recovers by itself when the stream breaks and comes back", () => {
+		const { source, statuses, changes } = watch();
 
 		source.dispatchEvent(new Event("ready"));
 		source.dispatchEvent(new Event("error"));
+		source.dispatchEvent(new Event("ready"));
 
-		expect(statuses).toEqual(["connected", "disconnected"]);
+		expect(statuses).toEqual(["connected", "disconnected", "connected"]);
+		expect(changes()).toBe(2);
+		expect(source.closed).toBe(false);
+	});
+
+	it("closes the stream when it stops watching", () => {
+		const { source, stop } = watch();
+
+		stop();
+
 		expect(source.closed).toBe(true);
 	});
 });

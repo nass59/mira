@@ -1,0 +1,270 @@
+import { appendFileSync, chmodSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vite-plus/test";
+import { PID, PORT, readUntil, request, startCore } from "./test-core.ts";
+
+const at = (minute: number) => `2026-01-15T10:${String(minute).padStart(2, "0")}:00.000Z`;
+
+const BRANCH = "factory/7-task-a";
+
+// Events with every field the factory writes, not only the ones Mira reads.
+const started = {
+	ts: at(0),
+	type: "delivery.started",
+	project: "acme/shop",
+	ticket: "7",
+	blueprint: "shop",
+	branch: BRANCH,
+	pid: PID,
+};
+const runStarted = (minute: number, stage: string) => ({
+	ts: at(minute),
+	type: "run.started",
+	stage,
+	runId: `task-a-${stage}`,
+	maxBudgetUsd: 6,
+});
+const action = (minute: number, tool: string, summary: string) => ({
+	ts: at(minute),
+	type: "run.activity",
+	stage: "implement",
+	runId: "task-a-implement",
+	tool,
+	summary,
+});
+const runFinished = (minute: number, stage: string, next: string, costUsd: number) => ({
+	ts: at(minute),
+	type: "run.finished",
+	stage,
+	runId: `task-a-${stage}`,
+	outcome: "ok",
+	summary: "Done.",
+	costUsd,
+	next,
+});
+const opened = { ts: at(20), type: "pr.opened", number: 12, url: "https://example.com" };
+const finished = (minute: number, outcome: string) => ({
+	ts: at(minute),
+	type: "delivery.finished",
+	outcome,
+	stages: [],
+});
+const decided = (minute: number, decision: string) => ({
+	ts: at(minute),
+	type: "gate.decided",
+	decision,
+	pullRequest: { number: 12, branch: BRANCH },
+});
+
+describe("tasks", () => {
+	it("shows a running task with its steps, costs, skills and latest action", async () => {
+		const core = startCore();
+
+		core.write(
+			"task-a",
+			started,
+			runStarted(1, "triage"),
+			runFinished(2, "triage", "implement", 0.25),
+			runStarted(3, "implement"),
+			action(4, "Skill", "tdd"),
+			action(5, "Write", "src/cart.ts"),
+		);
+
+		const { tasks, problems } = await core.snapshot();
+
+		expect(problems).toEqual([]);
+		expect(tasks).toEqual([
+			{
+				id: "task-a",
+				project: "acme/shop",
+				issue: "7",
+				state: "working",
+				startedAt: at(0),
+				endedAt: null,
+				pausedUntil: null,
+				pullRequest: null,
+				steps: [
+					{
+						stage: "triage",
+						startedAt: at(1),
+						endedAt: at(2),
+						costUsd: 0.25,
+						next: "implement",
+						lastAction: null,
+						skills: [],
+					},
+					{
+						stage: "implement",
+						startedAt: at(3),
+						endedAt: null,
+						costUsd: null,
+						next: null,
+						lastAction: { at: at(5), tool: "Write", summary: "src/cart.ts" },
+						skills: ["tdd"],
+					},
+				],
+			},
+		]);
+	});
+
+	it.each([
+		{ events: [opened, finished(21, "done")], state: "review" },
+		{ events: [opened, finished(21, "done"), decided(30, "approved")], state: "merged" },
+		{ events: [opened, finished(21, "done"), decided(30, "abandoned")], state: "closed" },
+		{ events: [finished(21, "done")], state: "done" },
+		{ events: [finished(21, "needs_info")], state: "needs_info" },
+		{ events: [finished(21, "handed_back")], state: "handed_back" },
+		{ events: [finished(21, "failed")], state: "failed" },
+		{ events: [finished(21, "stopped")], state: "stopped" },
+	])("shows a task that ended as $state", async ({ events, state }) => {
+		const core = startCore();
+
+		core.write("task-a", started, runStarted(1, "implement"), ...events);
+
+		expect((await core.snapshot()).tasks).toMatchObject([{ state, endedAt: at(21) }]);
+	});
+
+	it("shows a pause and its end, until the next step starts", async () => {
+		const core = startCore();
+		const paused = { ts: at(5), type: "delivery.paused", stage: "review", until: at(50) };
+
+		core.write("task-a", started, runStarted(1, "review"), paused);
+
+		const whilePaused = await core.snapshot();
+
+		core.write("task-a", runStarted(50, "review"));
+
+		const after = await core.snapshot();
+
+		expect(whilePaused.tasks).toMatchObject([{ state: "paused", pausedUntil: at(50) }]);
+		expect(after.tasks).toMatchObject([{ state: "working", pausedUntil: null }]);
+	});
+
+	it("shows a task as interrupted once its factory process is gone", async () => {
+		const core = startCore();
+
+		core.write("task-a", started, runStarted(1, "implement"));
+		core.alive.clear();
+
+		expect((await core.snapshot()).tasks).toMatchObject([{ state: "interrupted" }]);
+	});
+
+	it("shows a refused task as handed back", async () => {
+		const core = startCore();
+
+		core.write("task-a", { ...started, type: "delivery.refused", why: "the daily limit" });
+
+		expect((await core.snapshot()).tasks).toMatchObject([
+			{ state: "handed_back", endedAt: at(0), steps: [] },
+		]);
+	});
+
+	it("gives a change round the pull request and decision of the task that opened it", async () => {
+		const core = startCore();
+
+		core.write("task-a", started, opened, finished(21, "done"), decided(50, "approved"));
+		core.write("task-b", { ...started, ts: at(30), round: 1 }, finished(40, "done"));
+
+		expect((await core.snapshot()).tasks).toMatchObject([
+			{ id: "task-a", state: "merged", pullRequest: 12 },
+			{ id: "task-b", state: "merged", pullRequest: 12 },
+		]);
+	});
+});
+
+describe("logs Mira can't fully read", () => {
+	it("skips an event type it does not know", async () => {
+		const core = startCore();
+
+		core.write("task-a", started, { ts: at(1), type: "coffee.brewed" });
+
+		expect(await core.snapshot()).toMatchObject({ problems: [], tasks: [{ state: "working" }] });
+	});
+
+	it("reports broken lines and still shows every task", async () => {
+		const core = startCore();
+
+		core.write("task-a", started, "{ not json", { ts: at(1), type: "run.started" });
+		core.write("task-b", { ...started, ticket: "8", branch: "factory/8-task-b" });
+
+		const { tasks, problems } = await core.snapshot();
+
+		expect(tasks.map((task) => task.issue)).toEqual(["7", "8"]);
+		expect(problems).toEqual(["The log of task task-a has 2 lines Mira can't read"]);
+	});
+
+	it("reports a log it may not open and still shows the others", async () => {
+		const core = startCore();
+
+		core.write("task-a", started);
+		core.write("task-b", { ...started, ticket: "8", branch: "factory/8-task-b" });
+		chmodSync(join(core.home, "deliveries", "task-a", "events.jsonl"), 0o000);
+
+		const { tasks, problems } = await core.snapshot();
+
+		expect(tasks.map((task) => task.issue)).toEqual(["8"]);
+		expect(problems).toEqual(["The log of task task-a can't be opened"]);
+	});
+
+	it("waits for the end of a line the factory is still writing", async () => {
+		const core = startCore();
+		const line = JSON.stringify(runStarted(1, "triage"));
+
+		core.write("task-a", started);
+
+		const file = join(core.home, "deliveries", "task-a", "events.jsonl");
+
+		appendFileSync(file, line.slice(0, 20));
+
+		const half = await core.snapshot();
+
+		appendFileSync(file, `${line.slice(20)}\n`);
+
+		const whole = await core.snapshot();
+
+		expect(half).toMatchObject({ problems: [], tasks: [{ steps: [] }] });
+		expect(whole).toMatchObject({ problems: [], tasks: [{ steps: [{ stage: "triage" }] }] });
+	});
+
+	it("shows nothing before the factory's first task", async () => {
+		expect(await startCore().snapshot()).toEqual({ tasks: [], problems: [] });
+	});
+});
+
+describe("event stream", () => {
+	it("says the logs changed after a new event, and after the factory process ends", async () => {
+		const core = startCore();
+
+		core.write("task-a", started);
+
+		const response = await core.handler(request("/events"), PORT);
+		const reader = response.body?.getReader();
+		const count = (received: string) => received.split("event: changed").length - 1;
+
+		core.write("task-a", runStarted(1, "triage"));
+
+		const received = await readUntil(reader, (text) => {
+			if (count(text) === 1) {
+				core.alive.clear();
+			}
+
+			return count(text) === 2;
+		});
+
+		expect(received).toContain("event: ready");
+		expect((await core.snapshot()).tasks).toMatchObject([{ state: "interrupted" }]);
+	});
+
+	it("writes nothing in the factory's folder", async () => {
+		const core = startCore();
+
+		core.write("task-a", started);
+		await core.snapshot();
+
+		expect(readdirSync(core.home, { recursive: true }).sort()).toEqual([
+			"deliveries",
+			"deliveries/task-a",
+			"deliveries/task-a/events.jsonl",
+		]);
+	});
+});

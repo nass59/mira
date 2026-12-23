@@ -1,0 +1,31 @@
+import type { Step, Task } from "@mira/contract/api";
+
+// Minutes after the task's start.
+export const at = (minute: number) => new Date(Date.UTC(2026, 0, 15, 10, minute)).toISOString();
+
+export const step = (stage: string, from: number, more: Partial<Step> = {}): Step => ({
+	stage,
+	startedAt: at(from),
+	endedAt: null,
+	costUsd: null,
+	next: null,
+	lastAction: null,
+	skills: [],
+	...more,
+});
+
+export const passed = (stage: string, from: number, to: number, costUsd: number, next: string) =>
+	step(stage, from, { endedAt: at(to), costUsd, next });
+
+export const task = (more: Partial<Task> = {}): Task => ({
+	id: "task-a",
+	project: "acme/shop",
+	issue: "7",
+	state: "working",
+	startedAt: at(0),
+	endedAt: null,
+	pausedUntil: null,
+	pullRequest: null,
+	steps: [],
+	...more,
+});

@@ -1,5 +1,7 @@
 # Mira: role, team and project definition format
 
+> **Not in use:** Mira runs no agents since [ADR-0021](../adr/0021-mira-is-a-read-only-view-of-the-factory.md).
+
 Dec 15, 2026 · @Nassim Afrete
 
 ## Overview
