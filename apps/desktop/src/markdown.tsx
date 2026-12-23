@@ -17,7 +17,7 @@ export function Markdown({ text }: { text: string }) {
 function Link({ href = "", children }: ComponentProps<"a">) {
 	if (href.startsWith("https://github.com/")) {
 		return (
-			<a href={href} target="_blank" rel="noreferrer">
+			<a href={href} rel="noreferrer">
 				{children}
 			</a>
 		);
