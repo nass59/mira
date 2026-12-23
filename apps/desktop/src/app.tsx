@@ -3,8 +3,8 @@ import type { Handshake } from "@mira/contract/handshake";
 import { useEffect, useState } from "react";
 import { createAlerts } from "./alerts.ts";
 import type { CoreStatus } from "./core-connection.ts";
-import { Now } from "./now.tsx";
 import { runCore } from "./run-core.ts";
+import { Screens } from "./screens.tsx";
 
 export function App() {
 	const [status, setStatus] = useState<CoreStatus>("connecting");
@@ -21,7 +21,7 @@ export function App() {
 		}
 	}, [alert, snapshot]);
 
-	return <Now core={core} status={status} snapshot={snapshot} now={now} />;
+	return <Screens core={core} status={status} snapshot={snapshot} now={now} />;
 }
 
 // Ages and "today" move even when the logs don't.

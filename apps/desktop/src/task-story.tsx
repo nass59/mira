@@ -3,11 +3,12 @@ import type { Handshake } from "@mira/contract/handshake";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "@ui-sdk/react/dialog";
 import { useEffect, useState } from "react";
 import { fetchDetail } from "./core-api.ts";
+import { CostBars } from "./cost-bars.tsx";
 import { clock, duration, moment, usd } from "./format.ts";
 import { Markdown } from "./markdown.tsx";
 import { titleOf } from "./task-button.tsx";
 import { TaskCard } from "./task-card.tsx";
-import { costPerStage, costText, describe, outcomeOf, RESULTS, stageName } from "./task-view.ts";
+import { costBy, costText, describe, outcomeOf, RESULTS, stageName } from "./task-view.ts";
 
 type Props = {
 	core: Handshake | undefined;
@@ -16,12 +17,12 @@ type Props = {
 	onClose: () => void;
 };
 
-// Covers Now rather than replacing it, so closing it leaves you at the same place.
+// Covers the screen rather than replacing it, so closing it leaves you at the same place.
 export function TaskStory({ core, task, now, onClose }: Props) {
 	return (
 		<Dialog open={task !== undefined} onOpenChange={(open) => (open ? undefined : onClose())}>
 			<DialogContent className="story" initialFocus="content">
-				<DialogClose className="back">← Now</DialogClose>
+				<DialogClose className="back">← Back</DialogClose>
 				{task === undefined ? null : (
 					<LoadedStory key={task.id} core={core} task={task} now={now} />
 				)}
@@ -230,8 +231,6 @@ function ActionRow({ action }: { action: Action }) {
 }
 
 function Facts({ task }: { task: Task }) {
-	const costs = costPerStage(task);
-	const top = Math.max(...costs.map((cost) => cost.usd), 0.01);
 	const skills = [...new Set(task.steps.flatMap((step) => step.skills))];
 
 	return (
@@ -240,16 +239,7 @@ function Facts({ task }: { task: Task }) {
 				<h2 id="cost">
 					Cost <span className="muted">{costText(task)}</span>
 				</h2>
-				<ul>
-					{costs.map((cost) => (
-						<li key={cost.name}>
-							<span>{cost.name}</span>
-							<span>{usd(cost.usd)}</span>
-							{/* The width is data, not state. */}
-							<span className="bar" style={{ inlineSize: `${(cost.usd / top) * 100}%` }} />
-						</li>
-					))}
-				</ul>
+				<CostBars costs={costBy([task], (step) => step.stage)} nameOf={stageName} />
 			</section>
 			<section aria-labelledby="skills">
 				<h2 id="skills">Skills the agent opened</h2>

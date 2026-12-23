@@ -117,6 +117,32 @@ a {
 	font-weight: 700;
 }
 
+.sidebar nav {
+	display: grid;
+	gap: 2px;
+}
+
+.sidebar nav button {
+	min-block-size: 32px;
+	padding: 4px 10px;
+	border: 0;
+	border-radius: var(--ui-radius);
+	background: none;
+	color: inherit;
+	font: inherit;
+	text-align: start;
+	cursor: pointer;
+}
+
+.sidebar nav button:hover {
+	background: var(--ui-muted);
+}
+
+.sidebar nav button[aria-current] {
+	background: var(--ui-background);
+	font-weight: 600;
+}
+
 .sidebar h2 {
 	padding: 0 10px 6px;
 	color: var(--ui-muted-foreground);
@@ -477,10 +503,17 @@ small {
 	overflow-wrap: anywhere;
 }
 
-/* Finished today */
+/* Finished today, and the days of History */
 
 section > h2 {
 	margin-block: 14px 10px;
+}
+
+/* Level with the costs beside it; in a narrow window they are above it. */
+@media (min-width: 1081px) {
+	.day:first-child > h2 {
+		margin-block-start: 0;
+	}
 }
 
 .sidebar section > h2 {
@@ -573,7 +606,7 @@ section > h2 {
 	white-space: nowrap;
 }
 
-/* The story of one task: it covers Now, next to the sidebar */
+/* The story of one task: it covers the screen, next to the sidebar */
 
 .story[data-slot="dialog-content"] {
 	position: fixed;
@@ -614,7 +647,7 @@ section > h2 {
 }
 
 @media (max-width: 1080px) {
-	.facts {
+	.story .facts {
 		order: 1;
 	}
 }

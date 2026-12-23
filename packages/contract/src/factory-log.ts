@@ -46,7 +46,12 @@ export const factoryEventSchema = z.discriminatedUnion("type", [
 		outcome: z.enum(["done", "needs_info", "handed_back", "failed", "stopped"]),
 		error: z.string().nullish(),
 	}),
-	z.object({ ts, type: z.literal("gate.decided"), decision: z.enum(["approved", "abandoned"]) }),
+	z.object({
+		ts,
+		type: z.literal("gate.decided"),
+		decision: z.enum(["approved", "abandoned"]),
+		pullRequest: z.object({ number: z.number() }).optional(),
+	}),
 ]);
 
 export type FactoryEvent = z.infer<typeof factoryEventSchema>;

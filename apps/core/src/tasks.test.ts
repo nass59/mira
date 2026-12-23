@@ -57,6 +57,16 @@ const decided = (minute: number, decision: string) => ({
 });
 
 describe("tasks", () => {
+	it("knows the pull request of a task whose log only says how it was decided", async () => {
+		const core = startCore();
+
+		core.write("task-a", started, finished(5, "handed_back"), decided(9, "approved"));
+
+		const { tasks } = await core.snapshot();
+
+		expect(tasks).toMatchObject([{ state: "merged", pullRequest: 12 }]);
+	});
+
 	it("shows a running task with its steps, costs, skills and latest action", async () => {
 		const core = startCore();
 

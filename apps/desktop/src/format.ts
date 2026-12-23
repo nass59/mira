@@ -14,6 +14,13 @@ export function moment(at: string, now: number): string {
 	return `${day} at ${clock(at)}`;
 }
 
+// Today, or Tue 22 December.
+export function dayName(at: string, now: number): string {
+	const options = { weekday: "short", day: "numeric", month: "long" } as const;
+
+	return isSameDay(at, now) ? "Today" : new Date(at).toLocaleDateString("en-GB", options);
+}
+
 export const isSameDay = (a: string | number, b: string | number) =>
 	new Date(a).toDateString() === new Date(b).toDateString();
 
