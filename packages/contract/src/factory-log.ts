@@ -56,6 +56,11 @@ export const factoryEventSchema = z.discriminatedUnion("type", [
 
 export type FactoryEvent = z.infer<typeof factoryEventSchema>;
 
+// One task's log. The core sends the recent ones as they are, so the UI can compute any moment of them.
+export const logSchema = z.object({ id: z.string(), events: z.array(factoryEventSchema) });
+
+export type Log = z.infer<typeof logSchema>;
+
 export const knownTypes: ReadonlySet<string> = new Set(
 	factoryEventSchema.options.map((option) => option.shape.type.value),
 );

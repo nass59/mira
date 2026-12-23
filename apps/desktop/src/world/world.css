@@ -1,0 +1,686 @@
+/* Told apart by everyone, colour-blind or not. A fifth project gets the grey. */
+:root {
+	--project-1: light-dark(#159c92, #22a99e);
+	--project-2: light-dark(#8d6fd1, #9a7fe0);
+	--project-3: light-dark(#8e295c, #be3764);
+	--project-4: light-dark(#aa900e, #8e8629);
+	--project-other: light-dark(#6d7b86, #83919d);
+}
+
+.scene {
+	--wall: light-dark(#f8fafb, #2c3844);
+	--floor: light-dark(#eceff2, #232d36);
+	--sign: light-dark(#33424f, #0f161c);
+	--metal: light-dark(#aebac4, #55646f);
+	--wood: light-dark(#dcc6a6, #7c6950);
+	--paper: light-dark(#ffffff, #cfd8df);
+	--board: light-dark(#e3d3ba, #57493a);
+	--belt: light-dark(#5a6874, #3a4752);
+	--grass: light-dark(#bcd7a8, #2c4035);
+	--earth: light-dark(#b59a7c, #3a3029);
+	--path: light-dark(#dfe3e4, #39434b);
+	--leaf: light-dark(#6fa873, #35584a);
+	--gold: light-dark(#edbd45, #d9a93a);
+	--piece: light-dark(#f2b8c6, #b98491);
+	--glow: light-dark(#fff3cf, #ffe2a0);
+}
+
+/* Layout: the island takes the room that is left. */
+
+main:has(> .world) {
+	display: flex;
+	flex-direction: column;
+	padding-block-end: 16px;
+}
+
+main > .world {
+	display: grid;
+	flex: 1;
+	grid-template-rows: auto minmax(340px, 1fr) auto;
+	gap: 14px;
+	max-inline-size: none;
+}
+
+.world .screen-header {
+	margin-block-end: 0;
+}
+
+.world[data-past="true"] h1 {
+	color: var(--warn);
+}
+
+.world[data-past="true"] .scene {
+	box-shadow: inset 0 0 0 2px var(--warn);
+}
+
+.world .what strong {
+	font-weight: 550;
+}
+
+/* The sky follows the clock: it is dark at night, whatever the window uses. */
+
+.scene {
+	position: relative;
+	overflow: hidden;
+	color: var(--ui-foreground);
+	background: linear-gradient(light-dark(#cfe6f6, #1b2a38), light-dark(#f6fbfe, #18212a) 75%);
+	outline: none;
+}
+
+.scene[data-sky="dawn"] {
+	background: linear-gradient(light-dark(#c9dcf0, #26304a), light-dark(#fde6d2, #3b2f36) 85%);
+}
+
+.scene[data-sky="dusk"] {
+	background: linear-gradient(light-dark(#b9b8e0, #282849), light-dark(#ffd3ae, #4a3038) 80%);
+}
+
+.scene[data-sky="night"] {
+	color-scheme: dark;
+	background:
+		radial-gradient(1.2px 1.2px at 12% 18%, #fff, transparent),
+		radial-gradient(1px 1px at 31% 9%, #dfe8ff, transparent),
+		radial-gradient(1.3px 1.3px at 58% 13%, #fff, transparent),
+		radial-gradient(1px 1px at 71% 26%, #dfe8ff, transparent),
+		radial-gradient(1.4px 1.4px at 88% 12%, #fff, transparent),
+		radial-gradient(1px 1px at 6% 62%, #dfe8ff, transparent),
+		radial-gradient(1.2px 1.2px at 22% 80%, #fff, transparent),
+		linear-gradient(#0b1230, #17213a 80%);
+}
+
+.scene > svg {
+	position: absolute;
+	inset: 0 0 46px;
+	inline-size: 100%;
+	block-size: calc(100% - 46px);
+}
+
+.orb {
+	position: absolute;
+	inline-size: 38px;
+	block-size: 38px;
+	border-radius: 50%;
+	background: #ffd766;
+	box-shadow: 0 0 40px 8px #ffd76688;
+}
+
+[data-sky="dusk"] .orb,
+[data-sky="dawn"] .orb {
+	background: #ff9d5c;
+	box-shadow: 0 0 50px 14px #ff9d5c77;
+}
+
+[data-sky="night"] .orb {
+	background: transparent;
+	box-shadow: inset -9px -4px 0 0 #e9eefc;
+}
+
+/* Camera and memory */
+
+.camera {
+	position: absolute;
+	inset-block-start: 12px;
+	inset-inline-end: 12px;
+	display: flex;
+	gap: 8px;
+}
+
+.scene button {
+	padding: 5px 12px;
+	border: 1px solid var(--ui-border);
+	border-radius: 8px;
+	background: var(--ui-background);
+	color: var(--ui-foreground);
+	font: inherit;
+	font-size: 13px;
+	font-weight: 550;
+	white-space: nowrap;
+	cursor: pointer;
+}
+
+.scene button:hover {
+	background: var(--ui-muted);
+}
+
+.scene button:disabled {
+	color: var(--ui-muted-foreground);
+	cursor: default;
+}
+
+.scene button[aria-pressed="true"] {
+	border-color: var(--work);
+	background: var(--work-wash);
+	color: var(--work);
+}
+
+.memory {
+	position: absolute;
+	inset: auto 0 0;
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	block-size: 46px;
+	padding-inline: 12px;
+	border-block-start: 1px solid var(--ui-border);
+	background: var(--ui-background);
+}
+
+/* As wide with each of its words, so the track keeps its length. */
+.memory button:first-child {
+	min-inline-size: 126px;
+}
+
+.track {
+	position: relative;
+	flex: 1;
+	block-size: 28px;
+}
+
+.track .ran {
+	position: absolute;
+	inset-block-start: calc(3px + var(--lane) * 7px);
+	inset-inline-start: var(--from);
+	inline-size: max(3px, var(--long));
+	block-size: 5px;
+	border-radius: 3px;
+	background: var(--c);
+}
+
+.track .merged {
+	position: absolute;
+	inset-block-end: 0;
+	inset-inline-start: var(--from);
+	inline-size: 6px;
+	block-size: 6px;
+	margin-inline-start: -3px;
+	border-radius: 50%;
+	background: var(--ok);
+}
+
+.track input {
+	position: absolute;
+	inset: 0;
+	inline-size: 100%;
+	block-size: 100%;
+	margin: 0;
+	appearance: none;
+	background: none;
+	cursor: ew-resize;
+}
+
+.track input::-webkit-slider-thumb {
+	appearance: none;
+	inline-size: 3px;
+	block-size: 28px;
+	border-radius: 2px;
+	background: var(--ui-foreground);
+}
+
+/* Solids: one colour, three tones */
+
+.scene :is(path, ellipse, circle) {
+	stroke-linejoin: round;
+	stroke-linecap: round;
+}
+
+.scene .top {
+	fill: color-mix(in oklab, var(--c), white 22%);
+}
+
+.scene .front {
+	fill: var(--c);
+}
+
+.scene .side {
+	fill: color-mix(in oklab, var(--c), black 14%);
+}
+
+.scene :is(.top, .front, .side) {
+	stroke: color-mix(in oklab, var(--c), black 26%);
+	stroke-width: 0.6;
+}
+
+.scene .shade {
+	fill: #000;
+	opacity: 0.1;
+}
+
+/* The building and the yard */
+
+.floor {
+	cursor: zoom-in;
+}
+
+.inlay {
+	fill: transparent;
+	transition: fill 0.5s;
+}
+
+.floor[data-lit="true"] .inlay {
+	fill: var(--work-wash);
+}
+
+.floor[data-place="you"][data-lit="true"] .inlay {
+	fill: var(--warn-wash);
+}
+
+.kerb {
+	fill: none;
+	stroke: var(--warn);
+	stroke-width: 1.4;
+	stroke-dasharray: 5 4;
+}
+
+.scene :is(.seam, .trim, .rule) {
+	fill: none;
+	stroke: #000;
+	stroke-width: 0.6;
+	opacity: 0.12;
+}
+
+.scene .rule {
+	stroke-width: 1;
+	opacity: 0.3;
+}
+
+.scene .shadow {
+	fill: light-dark(#9aa7ab, #10161b);
+}
+
+.peg {
+	fill: #000;
+	opacity: 0.25;
+}
+
+.tick {
+	fill: none;
+	stroke: var(--ok);
+	stroke-width: 1.3;
+}
+
+.glass {
+	fill: light-dark(#cfe3f2, #35506a);
+}
+
+.arm {
+	fill: none;
+	stroke: color-mix(in oklab, var(--metal), black 25%);
+	stroke-width: 1.4;
+}
+
+.tyre {
+	fill: #26313a;
+}
+
+.hub {
+	fill: #aebac4;
+}
+
+.light {
+	fill: #ffe9a8;
+}
+
+.road {
+	fill: none;
+	stroke: #fff;
+	stroke-width: 2;
+	stroke-dasharray: 12 9;
+	opacity: 0.7;
+}
+
+.scene text {
+	font-family: system-ui, sans-serif;
+}
+
+.sign-name {
+	fill: #fff;
+	font-weight: 600;
+}
+
+.words {
+	fill: light-dark(#23394c, #d3e6f7);
+}
+
+.scene .words {
+	font-family: var(--ui-font-mono), monospace;
+}
+
+.scene .board[data-room="triage"] .words {
+	fill: #2a3641;
+	font-family: system-ui, sans-serif;
+}
+
+.puff {
+	fill: light-dark(#fff, #8c9aa5);
+	opacity: 0;
+	transform-box: fill-box;
+	transform-origin: center;
+}
+
+[data-working="true"] .puff {
+	animation: rise 3.6s ease-out infinite;
+}
+
+[data-working="true"] .puff:nth-child(2) {
+	animation-delay: -1.2s;
+}
+
+[data-working="true"] .puff:nth-child(3) {
+	animation-delay: -2.4s;
+}
+
+@keyframes rise {
+	from {
+		transform: translate(0, 0) scale(0.5);
+		opacity: 0.85;
+	}
+
+	to {
+		transform: translate(26px, -44px) scale(2.3);
+		opacity: 0;
+	}
+}
+
+.roller {
+	fill: none;
+	stroke: #fff;
+	stroke-width: 0.8;
+	opacity: 0.16;
+}
+
+.arrow {
+	fill: none;
+	stroke: #fff;
+	stroke-width: 1.6;
+	opacity: 0.75;
+}
+
+.belt[data-way="back"] .arrow {
+	stroke: #ffb066;
+	opacity: 1;
+}
+
+/* Robots and their benches */
+
+.robot {
+	--bot: light-dark(#ffffff, #dbe4ea);
+	--eye: #ffb066;
+}
+
+.robot[data-mood="idle"] {
+	--bot: light-dark(#c9d3da, #74828d);
+	--eye: #4c5b67;
+}
+
+.robot[data-mood="work"] {
+	--eye: #7db0ff;
+}
+
+.face {
+	fill: #1a242c;
+}
+
+.eye {
+	fill: var(--eye);
+	transition: fill 0.4s;
+}
+
+.sash {
+	fill: none;
+	stroke: light-dark(#8b99a4, #6b7a86);
+	stroke-width: 1;
+}
+
+.robot[data-mood="work"] .head {
+	animation: nod 1.1s ease-in-out infinite alternate;
+}
+
+@keyframes nod {
+	to {
+		transform: translateY(1.8px);
+	}
+}
+
+.sleeve {
+	fill: none;
+	stroke: light-dark(#8b99a4, #aebac4);
+	stroke-width: 2.4;
+}
+
+.hand {
+	fill: light-dark(#ffffff, #dbe4ea);
+	stroke: #5b6974;
+	stroke-width: 0.6;
+}
+
+.desk[data-mood="idle"] .hands {
+	visibility: hidden;
+}
+
+.desk[data-mood="work"] .hand {
+	animation: type 0.34s ease-in-out infinite alternate;
+}
+
+.desk[data-mood="work"] .hand.left {
+	animation-delay: -0.17s;
+}
+
+@keyframes type {
+	to {
+		transform: translateY(-2.6px);
+	}
+}
+
+.screen {
+	fill: light-dark(#8fb4ef, #4f7fc4);
+}
+
+.desk[data-mood="idle"] .screen {
+	fill: light-dark(#7c8d9c, #2a3742);
+}
+
+.spine {
+	fill: #fff;
+	font-weight: 600;
+}
+
+.scanner,
+.coins,
+.say {
+	pointer-events: none;
+}
+
+.sheet {
+	fill: #6fd0ff;
+	opacity: 0.16;
+}
+
+.ray {
+	fill: none;
+	stroke: #5cc8ff;
+	stroke-width: 1.8;
+}
+
+.scanner[data-on="false"] :is(.sheet, .ray) {
+	visibility: hidden;
+}
+
+.scanner[data-on="true"] .ray {
+	animation: scan 1.7s ease-in-out infinite alternate;
+}
+
+@keyframes scan {
+	to {
+		transform: translateY(20px);
+	}
+}
+
+/* Crates */
+
+.crate {
+	cursor: pointer;
+	outline: none;
+}
+
+.crate:is(:hover, :focus-visible) :is(.top, .front, .side) {
+	stroke: var(--ui-foreground);
+	stroke-width: 1.8;
+}
+
+.tape {
+	fill: #fff;
+	opacity: 0.4;
+}
+
+.number {
+	fill: #fff;
+	font-weight: 700;
+}
+
+.cloth {
+	fill: var(--warn);
+}
+
+.inside {
+	fill: color-mix(in oklab, var(--c), black 45%);
+}
+
+.piece {
+	transition:
+		transform 0.45s cubic-bezier(0.3, 1.5, 0.5, 1),
+		opacity 0.2s;
+}
+
+.piece[data-in="false"] {
+	opacity: 0;
+	transform: translateY(-14px);
+}
+
+.seal {
+	fill: #fff;
+}
+
+.mark {
+	fill: none;
+	stroke-width: 1.5;
+}
+
+[data-seal="ok"] .mark {
+	stroke: #1b7340;
+}
+
+[data-seal="bad"] .mark {
+	stroke: #b3261e;
+}
+
+.confetti rect {
+	fill: var(--c);
+	animation: burst 1.3s ease-out forwards;
+}
+
+@keyframes burst {
+	to {
+		transform: translate(var(--tx), var(--ty)) rotate(220deg);
+		opacity: 0;
+	}
+}
+
+.coin {
+	animation: drop 0.5s cubic-bezier(0.4, 0, 0.6, 1.4);
+}
+
+@keyframes drop {
+	from {
+		transform: translateY(-34px);
+		opacity: 0;
+	}
+}
+
+/* Night */
+
+.night,
+.halo {
+	pointer-events: none;
+	opacity: 0;
+	transition: opacity 0.8s;
+}
+
+[data-sky="night"] :is(.night, .halo) {
+	opacity: 1;
+}
+
+[data-sky="dusk"] :is(.night, .halo) {
+	opacity: 0.5;
+}
+
+.dark {
+	fill: #060b18;
+	opacity: 0.52;
+}
+
+/* Words. The camera sets their size, so they stay readable near and far. */
+
+.say {
+	transform: scale(var(--say, 1));
+}
+
+.say path {
+	fill: var(--work);
+}
+
+.say:not([data-mood="work"]) path {
+	fill: var(--warn);
+}
+
+.say text {
+	fill: light-dark(#fff, #0f1418);
+	font-size: 10px;
+	font-weight: 600;
+}
+
+.place {
+	cursor: zoom-in;
+	outline: none;
+}
+
+.sign-post {
+	transform: scale(var(--label, 1));
+}
+
+.place rect {
+	fill: transparent;
+}
+
+.place:is(:hover, :focus-visible) rect {
+	fill: color-mix(in oklab, var(--ui-background), transparent 25%);
+	stroke: var(--ui-border);
+}
+
+.place:focus-visible rect {
+	stroke: var(--work);
+	stroke-width: 1.5;
+}
+
+.place text {
+	fill: var(--ui-muted-foreground);
+	font-size: 11.5px;
+	font-weight: 500;
+}
+
+.place .value {
+	fill: var(--ui-foreground);
+	font-size: 13px;
+	font-weight: 650;
+}
+
+.place[data-asks="true"] text {
+	fill: var(--warn);
+	font-weight: 650;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.world * {
+		animation: none !important;
+		transition: none !important;
+	}
+}

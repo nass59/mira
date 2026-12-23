@@ -169,6 +169,19 @@ a {
 	font-weight: 600;
 }
 
+.swatch {
+	flex: none;
+	inline-size: 9px;
+	block-size: 9px;
+	margin-inline-end: 8px;
+	border-radius: 3px;
+}
+
+/* Keeps the count at the end. */
+.swatch + .cut {
+	flex: 1;
+}
+
 .count {
 	min-inline-size: 20px;
 	border-radius: 10px;

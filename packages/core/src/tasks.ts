@@ -1,14 +1,12 @@
 import type { Step, Task, TaskState } from "@mira/contract/api";
-import type { FactoryEvent } from "@mira/contract/factory-log";
-
-export type Log = { id: string; events: FactoryEvent[] };
+import type { FactoryEvent, Log } from "@mira/contract/factory-log";
 
 type Opened = Extract<FactoryEvent, { type: "delivery.started" | "delivery.refused" }>;
 type Finished = Extract<FactoryEvent, { type: "delivery.finished" }>;
 type Started = Extract<FactoryEvent, { type: "run.started" }>;
 type StepEvent = Extract<FactoryEvent, { type: "run.activity" | "run.finished" }>;
 
-const opens = (event: FactoryEvent): event is Opened =>
+export const opens = (event: FactoryEvent): event is Opened =>
 	event.type === "delivery.started" || event.type === "delivery.refused";
 
 // O(n) in events over all logs. Logs come oldest first, so a pull request's opener is seen before its change rounds.
@@ -41,6 +39,7 @@ function followOpener(task: Task, opener: Task): Task {
 	return {
 		...task,
 		pullRequest: opener.pullRequest,
+		decidedAt: opener.decidedAt,
 		state: task.state === "done" ? opener.state : task.state,
 	};
 }
@@ -61,6 +60,7 @@ function taskFrom(
 		startedAt: opened.ts,
 		endedAt: refused ? opened.ts : null,
 		pausedUntil: null,
+		decidedAt: null,
 		pullRequest: null,
 		needsYou: false,
 		dailyLimits: opened.type === "delivery.started" ? dailyLimitsOf(opened.caps) : null,
@@ -97,6 +97,7 @@ function apply(task: Task, event: FactoryEvent): void {
 			break;
 		case "gate.decided":
 			task.state = event.decision === "approved" ? "merged" : "closed";
+			task.decidedAt = event.ts;
 			// An interrupted Delivery may have opened it without logging so.
 			task.pullRequest ??= event.pullRequest?.number ?? null;
 			break;

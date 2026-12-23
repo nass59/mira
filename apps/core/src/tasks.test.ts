@@ -92,6 +92,7 @@ describe("tasks", () => {
 				startedAt: at(0),
 				endedAt: null,
 				pausedUntil: null,
+				decidedAt: null,
 				title: null,
 				needsYou: false,
 				pullRequest: null,

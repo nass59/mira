@@ -3,7 +3,7 @@ import { Listbox, ListboxItem } from "@ui-sdk/react/listbox";
 import { projectName, usd } from "./format.ts";
 import { costOn, dailyLimits, isRunning, startedOn } from "./task-view.ts";
 
-export type Screen = "now" | "history";
+export type Screen = "now" | "world" | "history";
 
 type Props = {
 	screen: Screen;
@@ -11,15 +11,17 @@ type Props = {
 	tasks: Task[];
 	project: string | null;
 	onProject: (project: string | null) => void;
+	// The World draws each project in its colour, so its names carry them. Undefined on the other screens.
+	colours: ReadonlyMap<string, string> | undefined;
 	now: number;
 };
 
 // Not a project's name: those are `owner/repo`.
 const ALL = "all";
 
-const SCREENS: Record<Screen, string> = { now: "Now", history: "History" };
+const SCREENS: Record<Screen, string> = { now: "Now", world: "World", history: "History" };
 
-export function Sidebar({ screen, onScreen, tasks, project, onProject, now }: Props) {
+export function Sidebar({ screen, onScreen, tasks, project, onProject, colours, now }: Props) {
 	const projects = [...new Set(tasks.map((task) => task.project))].sort();
 	const running = tasks.filter(isRunning);
 
@@ -27,7 +29,7 @@ export function Sidebar({ screen, onScreen, tasks, project, onProject, now }: Pr
 		<aside className="sidebar">
 			<p className="brand">Mira</p>
 			<nav aria-label="Screens">
-				{(["now", "history"] as const).map((name) => (
+				{(["now", "world", "history"] as const).map((name) => (
 					<button
 						key={name}
 						type="button"
@@ -53,6 +55,7 @@ export function Sidebar({ screen, onScreen, tasks, project, onProject, now }: Pr
 							key={name}
 							value={name}
 							label={projectName(name)}
+							colour={colours?.get(name)}
 							running={running.filter((task) => task.project === name).length}
 						/>
 					))}
@@ -123,9 +126,19 @@ function Gauge({ label, value, max, text, of }: GaugeProps) {
 	);
 }
 
-function ProjectItem({ value, label, running }: { value: string; label: string; running: number }) {
+type ProjectItemProps = {
+	value: string;
+	label: string;
+	colour?: string | undefined;
+	running: number;
+};
+
+function ProjectItem({ value, label, colour, running }: ProjectItemProps) {
 	return (
 		<ListboxItem value={value} aria-label={running === 0 ? label : `${label}, ${running} running`}>
+			{colour === undefined ? null : (
+				<span className="swatch" style={{ background: `var(--${colour})` }} />
+			)}
 			<span className="cut">{label}</span>
 			{running === 0 ? null : <span className="count">{running}</span>}
 		</ListboxItem>
