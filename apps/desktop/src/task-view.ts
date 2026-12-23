@@ -39,6 +39,27 @@ export function costOn(tasks: Task[], day: number): number {
 	return sum(steps.filter((step) => step.endedAt !== null && isSameDay(step.endedAt, day)));
 }
 
+// The factory counts a day over all projects, and a task it refuses, which ends as it starts, does not count.
+export const startedOn = (tasks: Task[], day: number) =>
+	tasks.filter((task) => task.startedAt !== task.endedAt && isSameDay(task.startedAt, day)).length;
+
+// Each project sets its own limits, and its latest task has the current ones. Undefined when none is known, or when
+// the projects shown have different ones: the day has no single limit then.
+export function dailyLimits(tasks: Task[], project: string | null) {
+	const latest = new Map(
+		tasks
+			.filter((task) => project === null || task.project === project)
+			.flatMap(({ project: name, dailyLimits: limits }) =>
+				limits === null ? [] : [[name, limits] as const],
+			),
+	);
+	const [first, ...others] = latest.values();
+
+	return others.every((limits) => limits.usd === first?.usd && limits.tasks === first.tasks)
+		? first
+		: undefined;
+}
+
 export type StationState = "todo" | "current" | "done" | "again" | "skipped" | "broken";
 
 export type Station = { stage: string; name: string; state: StationState; note: string };

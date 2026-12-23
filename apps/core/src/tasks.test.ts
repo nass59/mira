@@ -85,6 +85,7 @@ describe("tasks", () => {
 				title: null,
 				needsYou: false,
 				pullRequest: null,
+				dailyLimits: null,
 				steps: [
 					{
 						stage: "triage",
@@ -93,7 +94,9 @@ describe("tasks", () => {
 						costUsd: 0.25,
 						next: "implement",
 						lastAction: null,
+						model: null,
 						skills: [],
+						givenSkills: [],
 					},
 					{
 						stage: "implement",
@@ -102,7 +105,9 @@ describe("tasks", () => {
 						costUsd: null,
 						next: null,
 						lastAction: { at: at(5), tool: "Write", summary: "src/cart.ts" },
+						model: null,
 						skills: ["tdd"],
+						givenSkills: [],
 					},
 				],
 			},
@@ -124,6 +129,28 @@ describe("tasks", () => {
 		core.write("task-a", started, runStarted(1, "implement"), ...events);
 
 		expect((await core.snapshot()).tasks).toMatchObject([{ state, endedAt: at(21) }]);
+	});
+
+	it("shows each step's model and given skills, and the task's daily limits", async () => {
+		const core = startCore();
+		const caps = { runUsd: 6, deliveryUsd: 15, dayUsd: 30, deliveriesPerDay: 10 };
+
+		core.write(
+			"task-a",
+			{ ...started, caps },
+			{ ...runStarted(1, "implement"), model: "claude-opus-5-5", skills: ["tdd"] },
+		);
+		core.write("task-b", { ...started, branch: "factory/8" }, runStarted(1, "implement"));
+
+		const { tasks } = await core.snapshot();
+
+		expect(tasks).toMatchObject([
+			{
+				dailyLimits: { usd: 30, tasks: 10 },
+				steps: [{ model: "claude-opus-5-5", givenSkills: ["tdd"], skills: [] }],
+			},
+			{ dailyLimits: null, steps: [{ model: null, givenSkills: [] }] },
+		]);
 	});
 
 	it("shows a pause and its end, until the next step starts", async () => {

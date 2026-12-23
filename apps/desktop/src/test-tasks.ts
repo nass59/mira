@@ -10,7 +10,9 @@ export const step = (stage: string, from: number, more: Partial<Step> = {}): Ste
 	costUsd: null,
 	next: null,
 	lastAction: null,
+	model: null,
 	skills: [],
+	givenSkills: [],
 	...more,
 });
 
@@ -28,6 +30,7 @@ export const task = (more: Partial<Task> = {}): Task => ({
 	pausedUntil: null,
 	pullRequest: null,
 	needsYou: false,
+	dailyLimits: null,
 	steps: [],
 	...more,
 });
