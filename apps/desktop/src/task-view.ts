@@ -3,6 +3,7 @@ import { clock, duration, isSameDay, usd } from "./format.ts";
 
 const STAGE_NAMES: Record<string, string> = {
 	triage: "Triage",
+	architect: "Architect",
 	implement: "Implement",
 	review: "Review",
 	pr: "Pull request",
@@ -96,11 +97,13 @@ export type StationState = "todo" | "current" | "done" | "again" | "skipped" | "
 
 export type Station = { stage: string; name: string; state: StationState; note: string };
 
-// The factory's usual line, then any other stage a project's Blueprint has.
+// The factory's usual line, with the architect only for a task that had one, then any other stage a project's
+// Blueprint has.
 export function stationsOf(task: Task, now: number): Station[] {
 	const used = task.steps.map((step) => step.stage);
 	const usual = used.some((stage) => stage in STAGE_NAMES) ? Object.keys(STAGE_NAMES) : [];
-	const stages = [...new Set([...usual, ...used])];
+	const line = usual.filter((stage) => stage !== "architect" || used.includes(stage));
+	const stages = [...new Set([...line, ...used])];
 	const at = stages.indexOf(used.at(-1) ?? "");
 	const end = Date.parse(task.endedAt ?? "") || now;
 
@@ -228,7 +231,7 @@ export function outcomeOf(
 	}
 
 	if (step.next === "end") {
-		return step.stage === "triage"
+		return ["triage", "architect"].includes(step.stage)
 			? { text: "Needs an answer from you", tone: "warn" }
 			: { text: "Finished", tone: "ok" };
 	}

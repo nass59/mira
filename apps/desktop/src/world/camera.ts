@@ -1,6 +1,6 @@
 import { type RefObject, useLayoutEffect, useRef } from "react";
 import { project } from "./iso.tsx";
-import { type PlaceName, ROOMS, TRUCK, YOU } from "./map.ts";
+import { type PlaceName, type Rooms, TRUCK, YOU } from "./map.ts";
 
 type View = { x: number; y: number; w: number; h: number };
 
@@ -12,7 +12,8 @@ const MIN_HEIGHT = 190;
 
 type Aim = { x: number; y: number; w: number };
 
-function aimAt(place: PlaceName): Aim {
+// Undefined for a room that is no longer there, such as after another project is chosen.
+function aimAt(rooms: Rooms, place: PlaceName): Aim | undefined {
 	switch (place) {
 		case "queue":
 			return { x: 50, y: 70, w: 230 };
@@ -21,19 +22,21 @@ function aimAt(place: PlaceName): Aim {
 		case "truck":
 			return { x: TRUCK.x + 62, y: 80, w: 280 };
 		default: {
-			const { x, w } = ROOMS.find((room) => room.name === place) ?? { x: 0, w: 0 };
+			const room = rooms.find(({ name }) => name === place);
 
-			return { x: x + w / 2, y: 36, w: w * 1.15 + 60 };
+			return room && { x: room.x + room.w / 2, y: 36, w: room.w * 1.15 + 60 };
 		}
 	}
 }
 
-export function viewOf(place: PlaceName | null, ratio: number): View {
-	if (place === null) {
+export function viewOf(rooms: Rooms, place: PlaceName | null, ratio: number): View {
+	const aim = place === null ? undefined : aimAt(rooms, place);
+
+	if (aim === undefined) {
 		return WHOLE;
 	}
 
-	const { x, y, w } = aimAt(place);
+	const { x, y, w } = aim;
 	const [cx, cy] = project([x, y, 34]);
 	const height = Math.max(MIN_HEIGHT, w * ratio);
 	const width = height / ratio;
@@ -42,7 +45,11 @@ export function viewOf(place: PlaceName | null, ratio: number): View {
 }
 
 // Glides to a place, or to the whole island. It writes to the SVG itself: a frame of React for each step would be slow.
-export function useCamera(ref: RefObject<SVGSVGElement | null>, place: PlaceName | null) {
+export function useCamera(
+	ref: RefObject<SVGSVGElement | null>,
+	rooms: Rooms,
+	place: PlaceName | null,
+) {
 	const view = useRef(WHOLE);
 
 	useLayoutEffect(() => {
@@ -56,7 +63,7 @@ export function useCamera(ref: RefObject<SVGSVGElement | null>, place: PlaceName
 		let frame = 0;
 
 		function glide(node: SVGSVGElement) {
-			const to = viewOf(place, node.clientHeight / node.clientWidth || 0.5);
+			const to = viewOf(rooms, place, node.clientHeight / node.clientWidth || 0.5);
 			const next = isStill ? to : stepTo(view.current, to);
 
 			view.current = next;
@@ -76,7 +83,7 @@ export function useCamera(ref: RefObject<SVGSVGElement | null>, place: PlaceName
 			resized.disconnect();
 			cancelAnimationFrame(frame);
 		};
-	}, [ref, place]);
+	}, [ref, rooms, place]);
 }
 
 function stepTo(from: View, to: View): View {

@@ -128,6 +128,17 @@ function Tools({ room, x }: { room: RoomName; x: number }) {
 					</Tint>
 				</>
 			);
+		case "architect":
+			return (
+				<>
+					<Tint of="blueprint">
+						<Box at={[x + 30, 48, z]} size={[16, 9, 0.8]} />
+					</Tint>
+					<Tint of="paper">
+						<Drum at={[x + 51, 54, z]} r={2.4} h={13} />
+					</Tint>
+				</>
+			);
 		case "implement":
 			return (
 				<>

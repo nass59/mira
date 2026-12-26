@@ -7,11 +7,10 @@ import { titleOf } from "../task-button.tsx";
 import { describe, isRunning, liveOf, RESULTS, stageName } from "../task-view.ts";
 import {
 	CRATE,
-	IMPLEMENT,
 	type PlaceName,
 	type Room,
 	type RoomName,
-	ROOMS,
+	type Rooms,
 	type Spot,
 	spotAt,
 	spotIn,
@@ -43,6 +42,7 @@ export type Worker = { room: RoomName; bench: number; mood: Mood; skills: string
 export type Boards = Record<"triage" | "implement" | "review", string[]>;
 
 export type Scene = {
+	rooms: Rooms;
 	crates: Crate[];
 	// One per bench, busy or not.
 	workers: Worker[];
@@ -62,7 +62,13 @@ export const isRecent = (at: string | null, moment: number) =>
 
 // What stands where on the island. `tasks`, `queue` and `logs` hold what was known at `moment`.
 // O(n) in events of the last day, on every tick of the clock: about 700 on a busy one.
-export function sceneAt(tasks: Task[], queue: QueuedIssue[], logs: Log[], moment: number): Scene {
+export function sceneAt(
+	rooms: Rooms,
+	tasks: Task[],
+	queue: QueuedIssue[],
+	logs: Log[],
+	moment: number,
+): Scene {
 	const details = new Map(logs.map((log) => [log.id, detailFrom(log.events)]));
 	const latest = [...new Map(tasks.map((task) => [keyOf(task), task])).values()];
 	const atWork = [
@@ -81,9 +87,9 @@ export function sceneAt(tasks: Task[], queue: QueuedIssue[], logs: Log[], moment
 		...contentOf(details.get(task.id), place),
 		isBack: place === "implement" && task.steps.at(-2)?.stage === "review",
 	});
-	const seats = ROOMS.flatMap((room) =>
+	const seats = rooms.flatMap((room) =>
 		atWork
-			.filter((task) => roomOf(task.steps.at(-1)) === room.name)
+			.filter((task) => roomOf(rooms, task.steps.at(-1)) === room.name)
 			.map((task, index) => ({
 				room,
 				bench: room.benches[index],
@@ -98,6 +104,7 @@ export function sceneAt(tasks: Task[], queue: QueuedIssue[], logs: Log[], moment
 	);
 
 	return {
+		rooms,
 		crates: [
 			...queue.map((issue, index) => waiting(issue, index)),
 			...seats.map(({ room, task, spot }) => crateOf(task, room.name, spot, stageName(room.name))),
@@ -111,24 +118,24 @@ export function sceneAt(tasks: Task[], queue: QueuedIssue[], logs: Log[], moment
 				.sort(byEnd)
 				.map((task, index) => crateOf(task, "truck", spotIn("truck", index), "Merged")),
 		].sort((a, b) => depth(a.spot) - depth(b.spot)),
-		workers: ROOMS.flatMap((room) =>
+		workers: rooms.flatMap((room) =>
 			room.benches.map((bench) =>
 				workerAt(room, bench, seats.find((seat) => seat.bench === bench)?.task, moment),
 			),
 		),
 		boards: boardsOf(tasks, details, seats),
-		costs: costsOf(tasks, moment),
+		costs: costsOf(rooms, tasks, moment),
 	};
 }
 
 // What is nearer is drawn later.
 const depth = ({ x, y, z }: Spot) => (x + CRATE / 2) * 0.47 + (y + CRATE / 2) * 0.88 + z * 0.2;
 
-// ponytail: a stage of another Blueprint works in Implement. Give it its own room once a project has one.
-function roomOf(step: Step | undefined): RoomName {
+// ponytail: any other stage of a Blueprint works in Implement. Give it its own room once a project has one.
+function roomOf(rooms: Rooms, step: Step | undefined): RoomName {
 	const stage = step === undefined ? "triage" : step.stage;
 
-	return ROOMS.find((room) => room.name === stage)?.name ?? IMPLEMENT.name;
+	return rooms.find((room) => room.name === stage)?.name ?? "implement";
 }
 
 const waiting = (issue: QueuedIssue, index: number): Crate => ({
@@ -148,7 +155,7 @@ const waiting = (issue: QueuedIssue, index: number): Crate => ({
 // A crate gets a piece for each file its agent writes or edits.
 function contentOf(detail: TaskDetail | undefined, place: PlaceName) {
 	const steps = detail?.steps ?? [];
-	const isOpen = place === "triage" || place === "implement";
+	const isOpen = ["triage", "architect", "implement"].includes(place);
 	const checks = steps.filter((step) => step.checks.length > 0).at(-1)?.checks;
 	const writes = steps.flatMap((step) => step.actions).filter(({ tool }) => WRITES.has(tool));
 	const result = checks?.every((check) => check.ok) ? ("ok" as const) : ("bad" as const);
@@ -201,12 +208,12 @@ function moodOf(task: Task, moment: number): Pick<Worker, "mood" | "says"> {
 }
 
 // Where an agent did something last. Null when nothing runs.
-export function busiestRoom(tasks: Task[]): RoomName | null {
+export function busiestRoom(rooms: Rooms, tasks: Task[]): RoomName | null {
 	const lastSign = ({ steps, startedAt }: Task) =>
 		Date.parse(steps.at(-1)?.lastAction?.at ?? steps.at(-1)?.startedAt ?? startedAt);
 	const [busiest] = tasks.filter(isRunning).sort((a, b) => lastSign(b) - lastSign(a));
 
-	return busiest === undefined ? null : roomOf(busiest.steps.at(-1));
+	return busiest === undefined ? null : roomOf(rooms, busiest.steps.at(-1));
 }
 
 type Seat = { room: Room; task: Task };
@@ -227,7 +234,7 @@ function boardsOf(tasks: Task[], details: ReadonlyMap<string, TaskDetail>, seats
 			.sort((a, b) => a.endedAt - b.endedAt)
 			.at(-1)?.text ?? "";
 	const actions = seats
-		.filter(({ room }) => room === IMPLEMENT)
+		.filter(({ room }) => room.name === "implement")
 		.flatMap(({ task }) =>
 			(details.get(task.id)?.steps.at(-1)?.actions ?? []).map((action) => ({
 				at: action.at,
@@ -271,12 +278,12 @@ export function wrap(text: string, columns: number, rows: number): string[] {
 	return lines;
 }
 
-function costsOf(tasks: Task[], moment: number): Scene["costs"] {
-	const costs = { triage: 0, implement: 0, review: 0, pr: 0 };
+function costsOf(rooms: Rooms, tasks: Task[], moment: number): Scene["costs"] {
+	const costs = { triage: 0, architect: 0, implement: 0, review: 0, pr: 0 };
 
 	for (const step of tasks.flatMap((task) => task.steps)) {
 		if (isRecent(step.endedAt, moment)) {
-			costs[roomOf(step)] += step.costUsd ?? 0;
+			costs[roomOf(rooms, step)] += step.costUsd ?? 0;
 		}
 	}
 

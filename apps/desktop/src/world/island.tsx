@@ -16,6 +16,7 @@ import {
 	vars,
 } from "./iso.tsx";
 import {
+	ARCHITECT,
 	BELT,
 	DEPTH,
 	EDGE,
@@ -23,7 +24,7 @@ import {
 	IMPLEMENT,
 	RETURN,
 	REVIEW,
-	ROOMS,
+	type Rooms,
 	SHIP,
 	START,
 	TRIAGE,
@@ -89,7 +90,7 @@ export const Ground = memo(function Ground() {
 	);
 });
 
-export const Walls = memo(function Walls() {
+export const Walls = memo(function Walls({ rooms }: { rooms: Rooms }) {
 	return (
 		<>
 			{steps(START + 21, END, 21).map((x) => (
@@ -129,21 +130,22 @@ export const Walls = memo(function Walls() {
 					[END, 0, WALL - 5],
 				]}
 			/>
-			{ROOMS.map(({ name, x, w }) => (
+			{rooms.map(({ name, x, w }) => (
 				<g key={name}>
 					<Tint of="sign">
 						<Pane kind="front" at={[x + 8, 0, 68]} w={w - 16} h={18} />
 					</Tint>
-					<Paint kind="sign-name" at={[x + 14, 0, 73.5]} size={11}>
+					<Paint kind="sign-name" at={[x + 14, 0, 73.5]} size={w < 100 ? 8 : 11}>
 						{stageName(name)}
 					</Paint>
 				</g>
 			))}
 			<TriageWall />
-			<ImplementWall />
+			{rooms.some(({ name }) => name === "architect") ? <ArchitectWall /> : <ToolWall />}
+			<ScreenWall />
 			<ReviewWall />
 			<ShipWall />
-			{ROOMS.slice(1).map(({ name, x }) => (
+			{rooms.slice(1).map(({ name, x }) => (
 				<g key={name}>
 					<Tint of="wall">
 						<Box at={[x - 2, 0, 0]} size={[4, 34, 62]} />
@@ -161,7 +163,7 @@ export const Walls = memo(function Walls() {
 	);
 });
 
-// What hangs on each wall says what the room is for: files, tools, a checklist, parcels.
+// What hangs on each wall says what the room is for: files, a plan, tools, a checklist, parcels.
 function TriageWall() {
 	const { x } = TRIAGE;
 
@@ -191,7 +193,48 @@ const TOOLS = [
 	[50, 40, 4, 16],
 ] as const;
 
-function ImplementWall() {
+// The plan of a small house, with its measure along the bottom.
+const PLAN: readonly (readonly [x: number, z: number])[][] = [
+	[
+		[8, 36],
+		[8, 50],
+		[20, 58],
+		[32, 50],
+		[32, 36],
+		[8, 36],
+	],
+	[
+		[17, 36],
+		[17, 44],
+		[23, 44],
+		[23, 36],
+	],
+	[
+		[8, 32],
+		[32, 32],
+	],
+];
+
+function ArchitectWall() {
+	const x = ARCHITECT.x + 13;
+
+	return (
+		<>
+			<Tint of="blueprint">
+				<Pane kind="front" at={[x, 0, 28]} w={40} h={34} />
+			</Tint>
+			{PLAN.map((points, index) => (
+				<Line
+					key={index}
+					kind="plan"
+					points={points.map(([left, z]) => [x + left, 0, z] as const)}
+				/>
+			))}
+		</>
+	);
+}
+
+function ToolWall() {
 	const { x } = IMPLEMENT;
 
 	return (
@@ -212,6 +255,16 @@ function ImplementWall() {
 					<Pane key={left} kind="front" at={[x + left, 0, z]} w={w} h={h} />
 				))}
 			</Tint>
+		</>
+	);
+}
+
+// Where it hangs, Implement has a wall with and without an architect next door.
+function ScreenWall() {
+	const { x } = IMPLEMENT;
+
+	return (
+		<>
 			<Tint of="sign">
 				<Pane kind="front" at={[x + 92, 0, 26]} w={76} h={36} />
 			</Tint>

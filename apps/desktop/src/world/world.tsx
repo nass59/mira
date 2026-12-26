@@ -13,7 +13,7 @@ import { useCamera, WHOLE_VIEW_BOX } from "./camera.ts";
 import { Crate } from "./crate.tsx";
 import { BackGarden, Belts, Cab, FrontGarden, Ground, Walls, Yard } from "./island.tsx";
 import { Dot, Face, Line, type Point } from "./iso.tsx";
-import { type PlaceName, ROOMS, YARD, YOU } from "./map.ts";
+import { type PlaceName, type Rooms, roomsFor, YARD, YOU } from "./map.ts";
 import { Memory } from "./memory.tsx";
 import { type Replay, spansOf, useReplay } from "./replay.ts";
 import { busiestRoom, type Scene, sceneAt } from "./scene.ts";
@@ -93,7 +93,9 @@ export function Island({ snapshot, logs, colours, now, onOpen }: IslandProps) {
 	const tasks = isPast ? tasksAt(logs, snapshot.tasks, moment) : snapshot.tasks;
 	// GitHub only says what is labelled now.
 	const queue = isPast ? [] : snapshot.queue;
-	const scene = sceneAt(tasks, queue, isPast ? logsAt(logs, moment) : logs, moment);
+	// Of every task shown, so the walls stay where they are during a replay.
+	const rooms = roomsFor(snapshot.tasks);
+	const scene = sceneAt(rooms, tasks, queue, isPast ? logsAt(logs, moment) : logs, moment);
 
 	return (
 		<div className="world" data-past={isPast}>
@@ -108,7 +110,7 @@ export function Island({ snapshot, logs, colours, now, onOpen }: IslandProps) {
 				moment={moment}
 				replay={replay}
 				colours={colours}
-				busiest={busiestRoom(tasks)}
+				busiest={busiestRoom(rooms, tasks)}
 				onOpen={onOpen}
 			>
 				<Memory replay={replay} spans={spans} colours={colours} now={now} />
@@ -140,7 +142,7 @@ function Stage({ scene, moment, replay, colours, busiest, onOpen, children }: St
 	const sky = skyAt(moment);
 	const isWorking = scene.workers.some((worker) => worker.mood === "work");
 
-	useCamera(svg, place);
+	useCamera(svg, scene.rooms, place);
 
 	return (
 		// It takes the focus of a click anywhere on it, so Escape works after one.
@@ -230,7 +232,7 @@ type DrawingProps = {
 
 // Back to front.
 function Drawing({ scene, colours, isPast, isHurried, onLook, onOpen }: DrawingProps) {
-	const { crates, workers, boards, costs } = scene;
+	const { rooms, crates, workers, boards, costs } = scene;
 	const lit = new Set<PlaceName>(
 		workers.filter(({ mood }) => mood !== "idle").map((worker) => worker.room),
 	);
@@ -239,8 +241,8 @@ function Drawing({ scene, colours, isPast, isHurried, onLook, onOpen }: DrawingP
 		<>
 			<Lights />
 			<Ground />
-			<Floors lit={lit} onLook={onLook} />
-			<Walls />
+			<Floors rooms={rooms} lit={lit} onLook={onLook} />
+			<Walls rooms={rooms} />
 			<WallBoards boards={boards} />
 			<Yard />
 			<YourPlace isLit={crates.some((crate) => crate.place === "you")} onLook={onLook} />
@@ -251,7 +253,7 @@ function Drawing({ scene, colours, isPast, isHurried, onLook, onOpen }: DrawingP
 			{workers.map(({ room, bench, mood, skills }) => (
 				<Desk key={bench} room={room} bench={bench} mood={mood} skills={skills.join(" ")} />
 			))}
-			<Night lit={lit} />
+			<Night rooms={rooms} lit={lit} />
 			<Belts />
 			{crates.map((crate) => (
 				<Crate
@@ -268,7 +270,7 @@ function Drawing({ scene, colours, isPast, isHurried, onLook, onOpen }: DrawingP
 				.map(({ bench, mood }) => (
 					<Scanner key={bench} bench={bench} isOn={mood === "work"} />
 				))}
-			{ROOMS.map(({ name, x, w }) => (
+			{rooms.map(({ name, x, w }) => (
 				<Coins key={name} x={x + w / 2} amount={costs[name]} />
 			))}
 			<FrontGarden />
@@ -306,11 +308,15 @@ function Lights() {
 	);
 }
 
-type FloorsProps = { lit: ReadonlySet<PlaceName>; onLook: (place: PlaceName) => void };
+type FloorsProps = {
+	rooms: Rooms;
+	lit: ReadonlySet<PlaceName>;
+	onLook: (place: PlaceName) => void;
+};
 
 // Clicking a floor looks closer, as its sign does. The sign is the one for the keyboard.
-function Floors({ lit, onLook }: FloorsProps) {
-	return ROOMS.map(({ name, x, w }) => (
+function Floors({ rooms, lit, onLook }: FloorsProps) {
+	return rooms.map(({ name, x, w }) => (
 		<g key={name} className="floor" data-lit={lit.has(name)} onClick={() => onLook(name)}>
 			<Face
 				kind="inlay"

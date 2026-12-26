@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { costOn, costText, liveOf, stationsOf, timesSentBack } from "./task-view.ts";
+import { costOn, costText, liveOf, outcomeOf, stationsOf, timesSentBack } from "./task-view.ts";
 import { at, passed, step, task } from "./test-tasks.ts";
 
 const now = (minute: number) => Date.parse(at(minute));
@@ -25,6 +25,29 @@ describe("the line of steps", () => {
 		]);
 		expect(timesSentBack(sentBack)).toBe(1);
 	});
+
+	it("puts the architect between triage and implement, only for a task that had one", () => {
+		const steps = [passed("triage", 0, 1, 0.25, "architect"), step("architect", 1)];
+
+		expect(stationsOf(task({ steps }), now(3)).map(({ name, state }) => [name, state])).toEqual([
+			["Triage", "done"],
+			["Architect", "current"],
+			["Implement", "todo"],
+			["Review", "todo"],
+			["Pull request", "todo"],
+		]);
+		expect(stationsOf(sentBack, now(14)).map(({ name }) => name)).not.toContain("Architect");
+	});
+
+	it.each(["triage", "architect"])(
+		"says that %s needs an answer when it ends the task",
+		(stage) => {
+			const asks = passed(stage, 0, 1, 0.25, "end");
+			const ended = task({ state: "needs_info", steps: [asks] });
+
+			expect(outcomeOf(asks, ended).text).toBe("Needs an answer from you");
+		},
+	);
 
 	it.each(["failed", "handed_back", "stopped", "interrupted"] as const)(
 		"marks where a task that ended as %s broke off",
