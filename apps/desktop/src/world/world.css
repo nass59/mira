@@ -15,6 +15,7 @@
 	--wood: light-dark(#dcc6a6, #7c6950);
 	--paper: light-dark(#ffffff, #cfd8df);
 	--board: light-dark(#e3d3ba, #57493a);
+	--blueprint: light-dark(#3f5f7d, #35506a);
 	--belt: light-dark(#5a6874, #3a4752);
 	--grass: light-dark(#bcd7a8, #2c4035);
 	--earth: light-dark(#b59a7c, #3a3029);
@@ -290,6 +291,12 @@ main > .world {
 .peg {
 	fill: #000;
 	opacity: 0.25;
+}
+
+.plan {
+	fill: none;
+	stroke: var(--paper);
+	stroke-width: 1;
 }
 
 .tick {

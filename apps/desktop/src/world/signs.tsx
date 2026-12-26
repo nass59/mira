@@ -2,7 +2,7 @@ import { memo } from "react";
 import { usd } from "../format.ts";
 import { stageName } from "../task-view.ts";
 import { Drum, placeAt, project, Tint } from "./iso.tsx";
-import { DEPTH, EDGE, type PlaceName, ROBOT, ROOMS, TRUCK, WALL, YARD, YOU } from "./map.ts";
+import { DEPTH, EDGE, type PlaceName, ROBOT, type Rooms, TRUCK, WALL, YARD, YOU } from "./map.ts";
 import { press } from "./press.ts";
 import type { Scene, Worker } from "./scene.ts";
 
@@ -54,9 +54,9 @@ export const Coins = memo(function Coins({ x, amount }: CoinsProps) {
 });
 
 // The ground's edge falls to the right, so each name ends under its place instead of starting there.
-const NAMES: readonly { place: PlaceName; x: number; text: string }[] = [
+const namesOf = (rooms: Rooms): { place: PlaceName; x: number; text: string }[] => [
 	{ place: "queue", x: 74, text: "Up next" },
-	...ROOMS.map(({ name, x, w }) => ({ place: name, x: x + w / 2 + 44, text: stageName(name) })),
+	...rooms.map(({ name, x, w }) => ({ place: name, x: x + w / 2 + 44, text: stageName(name) })),
 	{ place: "you", x: YOU.x + 112, text: "Waiting for you" },
 	{ place: "truck", x: TRUCK.x + 100, text: "Merged" },
 ];
@@ -68,7 +68,7 @@ type SignsProps = {
 };
 
 // Each place's name brings the camera there.
-export function Signs({ scene: { crates, costs }, isPast, onLook }: SignsProps) {
+export function Signs({ scene: { rooms, crates, costs }, isPast, onLook }: SignsProps) {
 	const countIn = (place: PlaceName) => crates.filter((crate) => crate.place === place).length;
 
 	function valueOf(place: PlaceName): string {
@@ -84,7 +84,7 @@ export function Signs({ scene: { crates, costs }, isPast, onLook }: SignsProps) 
 		}
 	}
 
-	return NAMES.map(({ place, x, text }) => {
+	return namesOf(rooms).map(({ place, x, text }) => {
 		const [left, top] = project([x, EDGE, -26]);
 		const width = text.length * 6.3 + 12;
 
@@ -110,10 +110,10 @@ export function Signs({ scene: { crates, costs }, isPast, onLook }: SignsProps) 
 }
 
 // After dark, rooms without work go dark and the others keep a warm light.
-export function Night({ lit }: { lit: ReadonlySet<PlaceName> }) {
+export function Night({ rooms, lit }: { rooms: Rooms; lit: ReadonlySet<PlaceName> }) {
 	return (
 		<g className="night">
-			{ROOMS.map(({ name, x, w }) => {
+			{rooms.map(({ name, x, w }) => {
 				const [cx, cy] = project([x + w / 2, 40, 20]);
 				const corners = [
 					[x, 0, WALL],

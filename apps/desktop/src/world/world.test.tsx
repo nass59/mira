@@ -5,7 +5,8 @@ import { describe, expect, it } from "vite-plus/test";
 import { at, passed, step, task } from "../test-tasks.ts";
 import { projectColours } from "./colours.ts";
 import { rideOf } from "./crate.tsx";
-import { spotIn } from "./map.ts";
+import { viewOf } from "./camera.ts";
+import { roomsFor, spotIn } from "./map.ts";
 import { lanesOf } from "./memory.tsx";
 import { nextMoment, type Span, spansOf } from "./replay.ts";
 import { busiestRoom, sceneAt, wrap } from "./scene.ts";
@@ -19,7 +20,7 @@ const DAY = 24 * 60;
 const scene = (
 	tasks: Task[],
 	{ queue = [], logs = [] }: { queue?: QueuedIssue[]; logs?: Log[] } = {},
-) => sceneAt(tasks, queue, logs, NOW);
+) => sceneAt(roomsFor(tasks), tasks, queue, logs, NOW);
 
 const write = (minute: number, tool = "Write"): FactoryEvent => ({
 	ts: at(minute),
@@ -41,6 +42,7 @@ const started = (minute: number, stage: string): FactoryEvent => ({
 describe("where the crates stand", () => {
 	it.each([
 		{ place: "triage", more: {} },
+		{ place: "architect", more: { steps: [step("architect", 1)] } },
 		{ place: "implement", more: { steps: [step("implement", 1)] } },
 		// A stage of another Blueprint has no room of its own.
 		{ place: "implement", more: { steps: [step("translate", 1)] } },
@@ -83,6 +85,69 @@ describe("where the crates stand", () => {
 
 	it("stacks the crates that no longer fit beside each other", () => {
 		expect(spotIn("truck", 3)).toEqual({ ...spotIn("truck", 0), z: spotIn("truck", 0).z + 18 });
+	});
+});
+
+describe("the architect's room", () => {
+	const planned = [
+		passed("triage", 0, 1, 0.2, "architect"),
+		passed("architect", 1, 5, 1.5, "implement"),
+	];
+	const names = (tasks: Task[]) => roomsFor(tasks).map(({ name }) => name);
+	const ends = (tasks: Task[]) => {
+		const rooms = roomsFor(tasks);
+
+		return rooms.map(({ x, w }, index) => [x + w, rooms[index + 1]?.x ?? x + w]);
+	};
+
+	it("is there only when a task shown went through it", () => {
+		expect(names([task({ steps: [step("implement", 1)] })])).toEqual([
+			"triage",
+			"implement",
+			"review",
+			"pr",
+		]);
+		expect(names([task(), task({ id: "planned", state: "merged", steps: planned })])).toEqual([
+			"triage",
+			"architect",
+			"implement",
+			"review",
+			"pr",
+		]);
+	});
+
+	it("takes its place from Implement: the rooms still touch, and every bench is where it was", () => {
+		const withArchitect = [task({ steps: planned })];
+		const benches = (tasks: Task[]) => roomsFor(tasks).flatMap((room) => room.benches);
+
+		expect(ends(withArchitect).every(([end, next]) => end === next)).toBe(true);
+		expect(benches(withArchitect)).toEqual(benches([]));
+	});
+
+	it("has its own robot, crate and costs, and leaves Implement's alone", () => {
+		const tasks = [
+			task({ steps: [...planned.slice(0, 1), step("architect", 29)] }),
+			task({ id: "b", issue: "8", steps: [...planned, step("implement", 29)] }),
+		];
+		const { crates, workers, costs } = scene(tasks);
+
+		expect(crates.map(({ place, isOpen }) => [place, isOpen])).toEqual([
+			["architect", true],
+			["implement", true],
+		]);
+		expect(workers.filter(({ mood }) => mood === "work").map(({ room }) => room)).toEqual([
+			"architect",
+			"implement",
+		]);
+		expect(costs).toMatchObject({ triage: 0.4, architect: 1.5, implement: 0 });
+		expect(busiestRoom(roomsFor(tasks), tasks.slice(0, 1))).toBe("architect");
+	});
+
+	it("gives the camera the whole island back once the room is gone", () => {
+		const whole = viewOf(roomsFor([]), null, 0.5);
+
+		expect(viewOf(roomsFor([]), "architect", 0.5)).toEqual(whole);
+		expect(viewOf(roomsFor([task({ steps: planned })]), "architect", 0.5)).not.toEqual(whole);
 	});
 });
 
@@ -145,8 +210,8 @@ describe("what the robots do", () => {
 			task({ id: "b", issue: "8", steps: [step("implement", 1, { lastAction: lastAction(25) })] }),
 		];
 
-		expect(busiestRoom(tasks)).toBe("implement");
-		expect(busiestRoom([task({ state: "done" })])).toBeNull();
+		expect(busiestRoom(roomsFor(tasks), tasks)).toBe("implement");
+		expect(busiestRoom(roomsFor([]), [task({ state: "done" })])).toBeNull();
 	});
 });
 
@@ -193,7 +258,13 @@ describe("the boards and the coins", () => {
 			passed("review", 9, 12, 0.5, "implement"),
 		];
 
-		expect(scene([task({ steps })]).costs).toEqual({ triage: 0, implement: 2, review: 0.5, pr: 0 });
+		expect(scene([task({ steps })]).costs).toEqual({
+			triage: 0,
+			architect: 0,
+			implement: 2,
+			review: 0.5,
+			pr: 0,
+		});
 	});
 });
 
@@ -328,5 +399,14 @@ describe("the World", () => {
 
 	it("can't replay a day without tasks", () => {
 		expect(island({})).toMatch(/<button type="button" disabled="">Replay 24 hours/);
+	});
+
+	it("has a sign for the architect only when a task went through it", () => {
+		const steps = [step("architect", 1)];
+
+		expect(island({ tasks: [task({ steps })] })).toContain(
+			'aria-label="Architect, $0.00. Look closer"',
+		);
+		expect(island({ tasks: [task()] })).not.toContain("Architect");
 	});
 });
