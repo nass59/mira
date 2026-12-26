@@ -44,6 +44,7 @@ const live = (more: Partial<Task>): Task => ({
 	endedAt: at(-20),
 	pausedUntil: null,
 	readyAt: null,
+	ciFailedAt: null,
 	decidedAt: at(-10),
 	pullRequest: 8,
 	needsYou: false,
@@ -88,6 +89,16 @@ describe("the tasks at a moment", () => {
 		expect(stateAt(tasksAt([{ id: "a", events }], [live({})], NOW + minute * 60_000))).toEqual(
 			expected,
 		);
+	});
+
+	it("waits for you from when CI failed", () => {
+		const failed = { ts: at(-12), type: "ci.failed" as const };
+		const events = [started(-60), { ...opened, draft: true }, ended(-20, "done"), failed];
+		const states = (minute: number) =>
+			stateAt(tasksAt([{ id: "a", events }], [live({})], NOW + minute * 60_000));
+
+		expect(states(-15)).toEqual([["a", "ci", false]]);
+		expect(states(-11)).toEqual([["a", "ci_failed", true]]);
 	});
 
 	it("keeps the title, which only GitHub knows", () => {

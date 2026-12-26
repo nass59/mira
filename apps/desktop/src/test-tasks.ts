@@ -29,6 +29,7 @@ export const task = (more: Partial<Task> = {}): Task => ({
 	endedAt: null,
 	pausedUntil: null,
 	readyAt: null,
+	ciFailedAt: null,
 	decidedAt: null,
 	pullRequest: null,
 	needsYou: false,

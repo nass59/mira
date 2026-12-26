@@ -55,6 +55,7 @@ export function tasksAt(logs: Log[], live: Task[], moment: number): Task[] {
 
 const WAITS: ReadonlySet<Task["state"]> = new Set([
 	"review",
+	"ci_failed",
 	"needs_info",
 	"handed_back",
 	"failed",

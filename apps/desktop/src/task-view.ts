@@ -260,6 +260,7 @@ export const RESULTS: Record<TaskState, { label: string; tone: "work" | "you" | 
 	paused: { label: "Paused", tone: "you" },
 	interrupted: { label: "Interrupted", tone: "bad" },
 	ci: { label: "Waiting for CI", tone: "work" },
+	ci_failed: { label: "CI failed", tone: "you" },
 	review: { label: "PR to review", tone: "you" },
 	done: { label: "Done", tone: "ok" },
 	needs_info: { label: "Needs an answer", tone: "you" },
@@ -270,12 +271,13 @@ export const RESULTS: Record<TaskState, { label: string; tone: "work" | "you" | 
 	closed: { label: "Closed", tone: "bad" },
 };
 
-// Since when a task that ended waits for you: a draft pull request only does once it is ready.
-export const waitsSince = ({ startedAt, endedAt, readyAt }: Task) =>
-	Math.max(Date.parse(endedAt ?? startedAt), Date.parse(readyAt ?? startedAt));
+// Since when a task that ended waits for you: a draft pull request only does once it is ready, or its CI failed.
+export const waitsSince = ({ startedAt, endedAt, readyAt, ciFailedAt }: Task) =>
+	Math.max(...[endedAt, readyAt, ciFailedAt].map((at) => Date.parse(at ?? startedAt)));
 
 export const ASKS: Partial<Record<TaskState, string>> = {
 	review: "Review the pull request",
+	ci_failed: "Fix the pull request: CI failed",
 	needs_info: "Answer the question on the issue",
 	handed_back: "Take over: the factory handed it back",
 	failed: "Look at the failure",

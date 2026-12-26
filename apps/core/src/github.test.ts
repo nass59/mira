@@ -113,6 +113,21 @@ describe("tasks with GitHub", () => {
 		expect(waiting(await answered(core))).toEqual([]);
 	});
 
+	it("waits for you on a draft whose CI failed, while it is open", async () => {
+		const core = startCore(async () => answer([issue(1), issue(2)], [11]));
+		const draft = (ticket: number, number: number) => [
+			...tried(ticket),
+			{ ts: ts(8), type: "pr.opened", number, draft: true },
+			{ ts: ts(9), type: "delivery.finished", outcome: "done" },
+			{ ts: ts(12), type: "ci.failed", number },
+		];
+
+		core.write("a", ...draft(1, 11));
+		core.write("b", ...draft(2, 12));
+
+		expect(waiting(await answered(core))).toEqual(["1"]);
+	});
+
 	it("stops waiting on a try once a new one of the same issue started", async () => {
 		const core = startCore(async () => answer([issue(2, "needs-info")]));
 

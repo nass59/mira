@@ -54,6 +54,8 @@ Since 26 December 2026 (nass59/factory#114), it also logs how big and how risky 
 
 When the factory opens a pull request as a draft (nass59/factory#118), the task shows as waiting for CI and doesn't need you. Mira notifies you once CI is green and the pull request is ready.
 
+If CI still fails after the factory reran it (nass59/factory#119), the task says CI failed, waits for you, and Mira notifies you. After a change round, it waits for CI again. A commit you push yourself changes nothing here until its CI ends.
+
 ## Steps
 
 Each step is one pull request and is useful alone.

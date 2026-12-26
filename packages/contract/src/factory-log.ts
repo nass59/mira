@@ -53,6 +53,9 @@ export const factoryEventSchema = z.discriminatedUnion("type", [
 	}),
 	// CI is green, so the factory marked its draft ready for review.
 	z.object({ ts, type: z.literal("pr.ready") }),
+	// CI failed on its draft: the factory reran the failed jobs, or handed the pull request back (factory#119).
+	z.object({ ts, type: z.literal("ci.rerun") }),
+	z.object({ ts, type: z.literal("ci.failed") }),
 	z.object({
 		ts,
 		type: z.literal("delivery.finished"),

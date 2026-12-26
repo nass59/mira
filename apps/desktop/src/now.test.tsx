@@ -147,6 +147,22 @@ describe("Now", () => {
 		expect(screen([task(isReady)]).text).toMatch(/Review the pull request.*for 5m/);
 	});
 
+	it("asks you to fix a draft whose CI failed, with a link to it", () => {
+		const failed = task({
+			state: "ci_failed",
+			pullRequest: 8,
+			endedAt: at(10),
+			ciFailedAt: at(25),
+			needsYou: true,
+		});
+		const { html, text } = screen([failed]);
+		// The task's own card links to it too.
+		const waiting = html.slice(html.indexOf('id="waiting"'), html.indexOf('id="next"'));
+
+		expect(text).toMatch(/Fix the pull request: CI failed.*for 5m/);
+		expect(waiting).toContain('href="https://github.com/acme/shop/pull/8"');
+	});
+
 	it("lists the issues that start next", () => {
 		const queue = [{ project: "acme/notes", issue: "38", title: "Sort notes by last edit" }];
 		const { html, text } = screen([task()], { queue });
