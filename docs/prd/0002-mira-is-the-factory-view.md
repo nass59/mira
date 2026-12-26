@@ -50,6 +50,8 @@ The factory logs these since 24 December 2026 (nass59/factory#106). For older ta
 - The cost of a step stopped halfway.
 - The daily limits, for the two gauges in the sidebar. The factory counts the day over all projects, and checks it against each project's own limits.
 
+Since 26 December 2026 (nass59/factory#114), it also logs how big and how risky triage says an issue is. The task detail shows both, each with its reason. Tasks from before show neither.
+
 ## Steps
 
 Each step is one pull request and is useful alone.

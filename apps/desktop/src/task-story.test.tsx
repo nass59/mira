@@ -42,6 +42,7 @@ describe("the story of a task", () => {
 			}),
 			{
 				reason: null,
+				estimate: null,
 				steps: [
 					stepDetail({
 						report: "Added **filters**.",
@@ -67,6 +68,31 @@ describe("the story of a task", () => {
 		expect(text).toMatch(/Skills the agent opened tdd/);
 	});
 
+	it("shows triage's points and risk, with their reasons", () => {
+		const estimate = {
+			points: 5,
+			pointsWhy: "Two screens change.",
+			risk: "login",
+			riskWhy: "It touches the session.",
+		};
+
+		expect(story(task(), { reason: null, estimate, steps: [] })).toMatch(
+			/Points 5 Two screens change\. Risk login It touches the session\./,
+		);
+	});
+
+	it("says when triage gave no points", () => {
+		const estimate = { points: null, pointsWhy: null, risk: "none", riskWhy: null };
+
+		expect(story(task(), { reason: null, estimate, steps: [] })).toMatch(
+			/Points not given Risk none/,
+		);
+	});
+
+	it("leaves points and risk out for a log without them", () => {
+		expect(story(task(), { reason: null, estimate: null, steps: [] })).not.toMatch(/Points|Risk/);
+	});
+
 	it("shows a running step as working, and one cut short as stopped", () => {
 		const steps = [step("implement", 0), step("implement", 5)];
 
@@ -82,6 +108,7 @@ describe("the story of a task", () => {
 	it("says why a task without steps ended", () => {
 		const text = story(task({ state: "handed_back", endedAt: at(0) }), {
 			reason: "the daily limit",
+			estimate: null,
 			steps: [],
 		});
 

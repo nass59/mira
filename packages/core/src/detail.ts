@@ -5,8 +5,18 @@ import type { FactoryEvent } from "@mira/contract/factory-log";
 export function detailFrom(events: FactoryEvent[]): TaskDetail {
 	const steps: StepDetail[] = [];
 	let reason: string | null = null;
+	let estimate: TaskDetail["estimate"] = null;
 
 	for (const event of events) {
+		if (event.type === "run.finished" && event.points !== undefined) {
+			estimate = {
+				points: event.points,
+				pointsWhy: event.pointsWhy ?? null,
+				risk: event.risk ?? null,
+				riskWhy: event.riskWhy ?? null,
+			};
+		}
+
 		switch (event.type) {
 			case "run.started":
 				steps.push({ failure: null, report: null, checks: [], actions: [] });
@@ -22,7 +32,7 @@ export function detailFrom(events: FactoryEvent[]): TaskDetail {
 		}
 	}
 
-	return { reason, steps };
+	return { reason, estimate, steps };
 }
 
 function applyToStep(step: StepDetail | undefined, event: FactoryEvent): void {
