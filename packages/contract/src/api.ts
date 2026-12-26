@@ -79,6 +79,16 @@ export const snapshotSchema = z.object({
 export const taskDetailSchema = z.object({
 	// Why it was refused or broke off. Null when the steps tell it all.
 	reason: z.string().nullable(),
+	// How big and how risky triage says the issue is. Null when the log does not say.
+	estimate: z
+		.object({
+			// These are null when triage did not give them.
+			points: z.number().nullable(),
+			pointsWhy: z.string().nullable(),
+			risk: z.string().nullable(),
+			riskWhy: z.string().nullable(),
+		})
+		.nullable(),
 	// One per step of the task, in the same order.
 	steps: z.array(
 		z.object({

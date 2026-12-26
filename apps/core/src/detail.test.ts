@@ -42,6 +42,7 @@ describe("the detail of one task", () => {
 
 		expect(await detailOf(core, "task-a")).toEqual({
 			reason: null,
+			estimate: null,
 			steps: [
 				{ failure: null, report: "**Ready.**", checks: [], actions: [] },
 				{
@@ -55,6 +56,28 @@ describe("the detail of one task", () => {
 				},
 				{ failure: null, report: null, checks: [], actions: [] },
 			],
+		});
+	});
+
+	it.each([
+		{ points: 5, pointsWhy: "Two screens.", risk: "login", riskWhy: "It changes the session." },
+		{ points: null, risk: "none" },
+	])("gives triage's points and risk: %o", async (given) => {
+		const core = startCore();
+
+		core.write(
+			"task-a",
+			started,
+			runStarted(1, "triage"),
+			{ ts: at(2), type: "run.finished", next: "implement", ...given },
+			runStarted(3, "implement"),
+			{ ts: at(4), type: "run.finished", next: "review" },
+		);
+
+		expect((await detailOf(core, "task-a")).estimate).toEqual({
+			pointsWhy: null,
+			riskWhy: null,
+			...given,
 		});
 	});
 

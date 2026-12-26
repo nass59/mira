@@ -32,6 +32,11 @@ export const factoryEventSchema = z.discriminatedUnion("type", [
 		failure: z.string().nullish(),
 		// The agent's report, in Markdown.
 		summary: z.string().nullish(),
+		// Only triage's, and only since 2026-12-26 (factory#114). Null for one it did not give.
+		points: z.number().nullish(),
+		pointsWhy: z.string().nullish(),
+		risk: z.string().nullish(),
+		riskWhy: z.string().nullish(),
 	}),
 	z.object({
 		ts,

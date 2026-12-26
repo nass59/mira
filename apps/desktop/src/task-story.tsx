@@ -100,7 +100,7 @@ export function Story({ task, detail, now, heading }: StoryProps) {
 					<Result task={task} endedAt={moment(task.endedAt, now)} reason={detail?.reason ?? null} />
 				)}
 			</div>
-			<Facts task={task} />
+			<Facts task={task} estimate={detail?.estimate ?? null} />
 			<section aria-labelledby="happened">
 				<h2 id="happened">What happened</h2>
 				{task.steps.length === 0 ? <p className="panel empty">No step has started.</p> : null}
@@ -230,7 +230,9 @@ function ActionRow({ action }: { action: Action }) {
 	);
 }
 
-function Facts({ task }: { task: Task }) {
+type FactsProps = { task: Task; estimate: TaskDetail["estimate"] };
+
+function Facts({ task, estimate }: FactsProps) {
 	const skills = [...new Set(task.steps.flatMap((step) => step.skills))];
 
 	return (
@@ -247,6 +249,26 @@ function Facts({ task }: { task: Task }) {
 					{skills.join(", ") || "None recorded."}
 				</p>
 			</section>
+			{/* Last, so nothing above moves when the log is read. */}
+			{estimate === null ? null : (
+				<>
+					<EstimateFact name="Points" value={estimate.points} why={estimate.pointsWhy} />
+					<EstimateFact name="Risk" value={estimate.risk} why={estimate.riskWhy} />
+				</>
+			)}
 		</div>
+	);
+}
+
+type EstimateFactProps = { name: string; value: number | string | null; why: string | null };
+
+function EstimateFact({ name, value, why }: EstimateFactProps) {
+	return (
+		<section aria-labelledby={name}>
+			<h2 id={name}>
+				{name} <span className="muted">{value ?? "not given"}</span>
+			</h2>
+			{why === null ? null : <p>{why}</p>}
+		</section>
 	);
 }
