@@ -21,7 +21,7 @@ const macOS: Desktop = {
 };
 
 // Returns a function to call with each new list of tasks. It counts the waiting ones on the Dock icon, and announces
-// each one once. Only a task that waits since Mira opened is news: that is what keeps a restart quiet, with nothing
+// each thing they ask of you once. Only a task that waits since Mira opened is news: that is what keeps a restart quiet, with nothing
 // to store. The others are on the badge and on the screen.
 export function createAlerts(
 	desktop: Desktop = macOS,
@@ -35,8 +35,8 @@ export function createAlerts(
 		desktop.setBadge(waiting.length);
 
 		for (const task of waiting) {
-			if (waitsSince(task) >= openedAt && !announced.has(task.id)) {
-				announced.add(task.id);
+			if (waitsSince(task) >= openedAt && !announced.has(askOf(task))) {
+				announced.add(askOf(task));
 				desktop.notify({
 					title: ASKS[task.state] ?? "A task needs you",
 					body: `${titleOf(task)}, in ${projectName(task.project)}`,
@@ -45,3 +45,7 @@ export function createAlerts(
 		}
 	};
 }
+
+// A draft whose CI failed asks again when a later commit fails too, or when it is ready for review.
+const askOf = ({ id, state, ciFailedAt }: Task) =>
+	state === "ci_failed" ? `${id} ${state} ${ciFailedAt}` : `${id} ${state}`;

@@ -38,6 +38,7 @@ function needsYou(task: Task, repository: Repository | undefined): boolean {
 
 	switch (task.state) {
 		case "review":
+		case "ci_failed":
 			return holds(
 				task.pullRequest !== null && repository?.openPullRequests.has(task.pullRequest) === true,
 			);

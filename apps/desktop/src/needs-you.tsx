@@ -4,6 +4,9 @@ import { TaskButton } from "./task-button.tsx";
 import { IssueLink, PullRequestLink } from "./github-links.tsx";
 import { ASKS, waitsSince } from "./task-view.ts";
 
+// The states that ask you to act on the pull request.
+const HAS_PULL_REQUEST: ReadonlySet<Task["state"]> = new Set(["review", "ci_failed"]);
+
 type WaitingProps = { tasks: Task[]; now: number; onOpen: (id: string) => void };
 
 // The one that waited longest comes first.
@@ -29,7 +32,7 @@ export function WaitingForYou({ tasks, now, onOpen }: WaitingProps) {
 								{projectName(task.project)}, for {duration(now - waitsSince(task))}
 							</p>
 							<p className="row-links">
-								{task.state === "review" ? <PullRequestLink task={task} /> : null}
+								{HAS_PULL_REQUEST.has(task.state) ? <PullRequestLink task={task} /> : null}
 								<IssueLink task={task} />
 							</p>
 						</li>

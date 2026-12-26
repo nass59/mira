@@ -45,6 +45,12 @@ const runFinished = (minute: number, stage: string, next: string, costUsd: numbe
 const opened = { ts: at(20), type: "pr.opened", number: 12, url: "https://example.com" };
 const draft = { ...opened, draft: true };
 const ready = (minute: number) => ({ ts: at(minute), type: "pr.ready", number: 12 });
+const ci = (minute: number, what: "rerun" | "failed") => ({
+	ts: at(minute),
+	type: `ci.${what}`,
+	number: 12,
+	commit: "35d88a0844883e9d0993f356b3842551063d3c23",
+});
 const finished = (minute: number, outcome: string) => ({
 	ts: at(minute),
 	type: "delivery.finished",
@@ -95,6 +101,7 @@ describe("tasks", () => {
 				endedAt: null,
 				pausedUntil: null,
 				readyAt: null,
+				ciFailedAt: null,
 				decidedAt: null,
 				title: null,
 				needsYou: false,
@@ -137,6 +144,18 @@ describe("tasks", () => {
 		{ events: [draft, finished(21, "done"), ready(25), decided(30, "approved")], state: "merged" },
 		{ events: [draft, finished(21, "done"), decided(30, "abandoned")], state: "closed" },
 		{ events: [draft, finished(21, "handed_back")], state: "handed_back" },
+		{ events: [draft, finished(21, "done"), ci(22, "rerun")], state: "ci" },
+		{
+			events: [draft, finished(21, "done"), ci(22, "rerun"), ci(23, "failed")],
+			state: "ci_failed",
+		},
+		// A later commit failed too, and its jobs are rerun.
+		{ events: [draft, finished(21, "done"), ci(23, "failed"), ci(24, "rerun")], state: "ci" },
+		{ events: [draft, finished(21, "done"), ci(23, "failed"), ready(25)], state: "review" },
+		{
+			events: [draft, finished(21, "done"), ci(23, "failed"), decided(30, "abandoned")],
+			state: "closed",
+		},
 		{ events: [finished(21, "done")], state: "done" },
 		{ events: [finished(21, "needs_info")], state: "needs_info" },
 		{ events: [finished(21, "handed_back")], state: "handed_back" },
@@ -168,6 +187,22 @@ describe("tasks", () => {
 			{ state: "review", readyAt: at(25) },
 			{ state: "review", readyAt: at(25) },
 		]);
+	});
+
+	it("waits for CI again after a change round on a draft whose CI failed", async () => {
+		const core = startCore();
+		const states = async () => (await core.snapshot()).tasks.map(({ state }) => state);
+
+		core.write("task-a", started, draft, finished(21, "done"), ci(23, "failed"));
+		core.write("task-b", { ...started, ts: at(24) }, finished(26, "done"));
+
+		expect(await states()).toEqual(["ci_failed", "ci"]);
+
+		core.write("task-a", ci(28, "failed"));
+
+		expect(await states()).toEqual(["ci_failed", "ci_failed"]);
+		// Your wait on the round's task counts from there.
+		expect((await core.snapshot()).tasks.at(-1)).toMatchObject({ ciFailedAt: at(28) });
 	});
 
 	it("shows each step's model and given skills, and the task's daily limits", async () => {

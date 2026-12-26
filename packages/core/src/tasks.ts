@@ -40,9 +40,17 @@ function followOpener(task: Task, opener: Task): Task {
 		...task,
 		pullRequest: opener.pullRequest,
 		readyAt: opener.readyAt,
+		ciFailedAt: opener.ciFailedAt,
 		decidedAt: opener.decidedAt,
-		state: task.state === "done" ? opener.state : task.state,
+		state: task.state === "done" ? stateAfterRound(task, opener) : task.state,
 	};
+}
+
+// A round pushes a commit, so a failure from before it is out of date: CI runs again.
+function stateAfterRound({ endedAt }: Task, { state, ciFailedAt }: Task): TaskState {
+	const isOutdated = Date.parse(ciFailedAt ?? "") < Date.parse(endedAt ?? "");
+
+	return state === "ci_failed" && isOutdated ? "ci" : state;
 }
 
 function taskFrom(
@@ -62,6 +70,7 @@ function taskFrom(
 		endedAt: refused ? opened.ts : null,
 		pausedUntil: null,
 		readyAt: null,
+		ciFailedAt: null,
 		decidedAt: null,
 		pullRequest: null,
 		needsYou: false,
@@ -74,7 +83,7 @@ function taskFrom(
 	}
 
 	if (task.state === "review" && task.readyAt === null && events.some(isDraft)) {
-		task.state = "ci";
+		task.state = task.ciFailedAt === null ? "ci" : "ci_failed";
 	}
 
 	const running = opened.type === "delivery.started" && isAlive(opened.pid ?? 0);
@@ -100,6 +109,13 @@ function apply(task: Task, event: FactoryEvent): void {
 			break;
 		case "pr.ready":
 			task.readyAt = event.ts;
+			task.ciFailedAt = null;
+			break;
+		case "ci.rerun":
+			task.ciFailedAt = null;
+			break;
+		case "ci.failed":
+			task.ciFailedAt = event.ts;
 			break;
 		case "delivery.finished":
 			task.state = endState(event.outcome, task.pullRequest);

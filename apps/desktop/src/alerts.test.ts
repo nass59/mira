@@ -54,6 +54,33 @@ describe("alerts", () => {
 		expect(notes).toEqual(["Review the pull request: Task a, in shop"]);
 	});
 
+	it("announces a failed CI once, again for a later commit, then that the draft is ready", () => {
+		const { alert, notes } = open(0);
+		const failed = (minute: number) =>
+			waiting("a", at(5), { state: "ci_failed", ciFailedAt: at(minute) });
+		const ciFailed = "Fix the pull request: CI failed: Task a, in shop";
+
+		alert([failed(8)]);
+		alert([failed(8)]);
+
+		expect(notes).toEqual([ciFailed]);
+
+		alert([failed(12)]);
+		alert([waiting("a", at(5), { readyAt: at(15) })]);
+
+		expect(notes).toEqual([ciFailed, ciFailed, "Review the pull request: Task a, in shop"]);
+	});
+
+	it("announces a CI that failed since Mira opened, and not one from before", () => {
+		const { alert, notes } = open(6);
+		const failed = (id: string, minute: number) =>
+			waiting(id, at(3), { state: "ci_failed", ciFailedAt: at(minute) });
+
+		alert([failed("a", 8), failed("b", 4)]);
+
+		expect(notes).toEqual(["Fix the pull request: CI failed: Task a, in shop"]);
+	});
+
 	it("stays quiet after a restart about what already waited, and still counts it", () => {
 		const { alert, badges, notes } = open(10);
 

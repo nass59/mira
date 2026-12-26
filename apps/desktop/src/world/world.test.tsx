@@ -47,6 +47,7 @@ describe("where the crates stand", () => {
 		{ place: "review", more: { steps: [step("review", 1)], state: "interrupted" as const } },
 		{ place: "pr", more: { steps: [step("pr", 1)], state: "ci" as const } },
 		{ place: "you", more: { state: "review" as const, needsYou: true } },
+		{ place: "you", more: { state: "ci_failed" as const, needsYou: true } },
 		{ place: "truck", more: { state: "merged" as const, decidedAt: at(20) } },
 	])("puts a task in $place", ({ place, more }) => {
 		expect(scene([task(more)]).crates).toMatchObject([{ place, task: "task-a" }]);

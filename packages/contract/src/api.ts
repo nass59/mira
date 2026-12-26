@@ -29,6 +29,8 @@ export const taskStates = [
 	"interrupted",
 	// It ended with a draft pull request, which waits for CI.
 	"ci",
+	// CI still fails on that draft after a rerun.
+	"ci_failed",
 	"review",
 	"done",
 	"needs_info",
@@ -52,6 +54,8 @@ export const taskSchema = z.object({
 	pausedUntil: at.nullable(),
 	// When its draft pull request became ready for review. Null for one opened ready.
 	readyAt: at.nullable(),
+	// When the factory gave up on its draft's CI. Null once CI runs again or the draft is ready.
+	ciFailedAt: at.nullable(),
 	// When its pull request was merged or closed.
 	decidedAt: at.nullable(),
 	pullRequest: z.number().nullable(),
