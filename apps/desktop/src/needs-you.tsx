@@ -2,13 +2,15 @@ import type { QueuedIssue, Task } from "@mira/contract/api";
 import { duration, projectName } from "./format.ts";
 import { TaskButton } from "./task-button.tsx";
 import { IssueLink, PullRequestLink } from "./github-links.tsx";
-import { ASKS } from "./task-view.ts";
+import { ASKS, waitsSince } from "./task-view.ts";
 
 type WaitingProps = { tasks: Task[]; now: number; onOpen: (id: string) => void };
 
 // The one that waited longest comes first.
 export function WaitingForYou({ tasks, now, onOpen }: WaitingProps) {
-	const waiting = tasks.filter((task) => task.needsYou).sort((a, b) => endOf(a) - endOf(b));
+	const waiting = tasks
+		.filter((task) => task.needsYou)
+		.sort((a, b) => waitsSince(a) - waitsSince(b));
 
 	return (
 		<section aria-labelledby="waiting">
@@ -24,7 +26,7 @@ export function WaitingForYou({ tasks, now, onOpen }: WaitingProps) {
 							<strong>{ASKS[task.state]}</strong>
 							<TaskButton task={task} onOpen={onOpen} />
 							<p className="muted">
-								{projectName(task.project)}, for {duration(now - endOf(task))}
+								{projectName(task.project)}, for {duration(now - waitsSince(task))}
 							</p>
 							<p className="row-links">
 								{task.state === "review" ? <PullRequestLink task={task} /> : null}
@@ -37,8 +39,6 @@ export function WaitingForYou({ tasks, now, onOpen }: WaitingProps) {
 		</section>
 	);
 }
-
-const endOf = (task: Task) => Date.parse(task.endedAt ?? task.startedAt);
 
 type UpNextProps = {
 	queue: QueuedIssue[];

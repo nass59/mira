@@ -134,6 +134,19 @@ describe("Now", () => {
 		expect(html).toContain('href="https://github.com/acme/shop/pull/8"');
 	});
 
+	it("shows a draft as waiting for CI, then counts your wait from when it was ready", () => {
+		const ended = { pullRequest: 8, endedAt: at(10) };
+
+		const inCi = screen([task({ ...ended, state: "ci" })]).text;
+
+		expect(inCi).toContain("Waiting for CI");
+		expect(inCi).toContain("Nothing needs you.");
+
+		const isReady = { ...ended, state: "review" as const, readyAt: at(25), needsYou: true };
+
+		expect(screen([task(isReady)]).text).toMatch(/Review the pull request.*for 5m/);
+	});
+
 	it("lists the issues that start next", () => {
 		const queue = [{ project: "acme/notes", issue: "38", title: "Sort notes by last edit" }];
 		const { html, text } = screen([task()], { queue });

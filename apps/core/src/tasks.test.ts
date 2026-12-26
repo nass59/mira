@@ -43,6 +43,8 @@ const runFinished = (minute: number, stage: string, next: string, costUsd: numbe
 	next,
 });
 const opened = { ts: at(20), type: "pr.opened", number: 12, url: "https://example.com" };
+const draft = { ...opened, draft: true };
+const ready = (minute: number) => ({ ts: at(minute), type: "pr.ready", number: 12 });
 const finished = (minute: number, outcome: string) => ({
 	ts: at(minute),
 	type: "delivery.finished",
@@ -92,6 +94,7 @@ describe("tasks", () => {
 				startedAt: at(0),
 				endedAt: null,
 				pausedUntil: null,
+				readyAt: null,
 				decidedAt: null,
 				title: null,
 				needsYou: false,
@@ -129,6 +132,11 @@ describe("tasks", () => {
 		{ events: [opened, finished(21, "done")], state: "review" },
 		{ events: [opened, finished(21, "done"), decided(30, "approved")], state: "merged" },
 		{ events: [opened, finished(21, "done"), decided(30, "abandoned")], state: "closed" },
+		{ events: [draft, finished(21, "done")], state: "ci" },
+		{ events: [draft, finished(21, "done"), ready(25)], state: "review" },
+		{ events: [draft, finished(21, "done"), ready(25), decided(30, "approved")], state: "merged" },
+		{ events: [draft, finished(21, "done"), decided(30, "abandoned")], state: "closed" },
+		{ events: [draft, finished(21, "handed_back")], state: "handed_back" },
 		{ events: [finished(21, "done")], state: "done" },
 		{ events: [finished(21, "needs_info")], state: "needs_info" },
 		{ events: [finished(21, "handed_back")], state: "handed_back" },
@@ -140,6 +148,26 @@ describe("tasks", () => {
 		core.write("task-a", started, runStarted(1, "implement"), ...events);
 
 		expect((await core.snapshot()).tasks).toMatchObject([{ state, endedAt: at(21) }]);
+	});
+
+	it("says when a draft became ready, also for the change round on it", async () => {
+		const core = startCore();
+		const round = { ...started, ts: at(22) };
+
+		core.write("task-a", started, draft, finished(21, "done"));
+		core.write("task-b", round, finished(24, "done"));
+
+		expect((await core.snapshot()).tasks).toMatchObject([
+			{ state: "ci", readyAt: null },
+			{ state: "ci", readyAt: null },
+		]);
+
+		core.write("task-a", ready(25));
+
+		expect((await core.snapshot()).tasks).toMatchObject([
+			{ state: "review", readyAt: at(25) },
+			{ state: "review", readyAt: at(25) },
+		]);
 	});
 
 	it("shows each step's model and given skills, and the task's daily limits", async () => {

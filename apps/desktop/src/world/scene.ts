@@ -65,7 +65,11 @@ export const isRecent = (at: string | null, moment: number) =>
 export function sceneAt(tasks: Task[], queue: QueuedIssue[], logs: Log[], moment: number): Scene {
 	const details = new Map(logs.map((log) => [log.id, detailFrom(log.events)]));
 	const latest = [...new Map(tasks.map((task) => [keyOf(task), task])).values()];
-	const atWork = latest.filter((task) => isRunning(task) || task.state === "interrupted");
+	const atWork = [
+		...latest.filter((task) => isRunning(task) || task.state === "interrupted"),
+		// Last, so one that waits for CI never takes the bench of one that works.
+		...latest.filter((task) => task.state === "ci"),
+	];
 	const crateOf = (task: Task, place: PlaceName, spot: Spot, where: string): Crate => ({
 		key: keyOf(task),
 		project: task.project,
@@ -176,6 +180,10 @@ const BRIEF: Record<string, string> = {
 };
 
 function moodOf(task: Task, moment: number): Pick<Worker, "mood" | "says"> {
+	if (task.state === "ci") {
+		return { mood: "work", says: "CI running" };
+	}
+
 	if (task.state !== "working") {
 		return { mood: "stuck", says: RESULTS[task.state].label };
 	}

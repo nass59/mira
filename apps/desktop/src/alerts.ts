@@ -3,7 +3,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { sendNotification } from "@tauri-apps/plugin-notification";
 import { projectName } from "./format.ts";
 import { titleOf } from "./task-button.tsx";
-import { ASKS } from "./task-view.ts";
+import { ASKS, waitsSince } from "./task-view.ts";
 
 type Desktop = {
 	setBadge(count: number): void;
@@ -21,7 +21,7 @@ const macOS: Desktop = {
 };
 
 // Returns a function to call with each new list of tasks. It counts the waiting ones on the Dock icon, and announces
-// each one once. Only a task that ended since Mira opened is news: that is what keeps a restart quiet, with nothing
+// each one once. Only a task that waits since Mira opened is news: that is what keeps a restart quiet, with nothing
 // to store. The others are on the badge and on the screen.
 export function createAlerts(
 	desktop: Desktop = macOS,
@@ -35,9 +35,7 @@ export function createAlerts(
 		desktop.setBadge(waiting.length);
 
 		for (const task of waiting) {
-			const isNews = Date.parse(task.endedAt ?? "") >= openedAt;
-
-			if (isNews && !announced.has(task.id)) {
+			if (waitsSince(task) >= openedAt && !announced.has(task.id)) {
 				announced.add(task.id);
 				desktop.notify({
 					title: ASKS[task.state] ?? "A task needs you",
