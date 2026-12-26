@@ -45,6 +45,7 @@ describe("where the crates stand", () => {
 		// A stage of another Blueprint has no room of its own.
 		{ place: "implement", more: { steps: [step("translate", 1)] } },
 		{ place: "review", more: { steps: [step("review", 1)], state: "interrupted" as const } },
+		{ place: "pr", more: { steps: [step("pr", 1)], state: "ci" as const } },
 		{ place: "you", more: { state: "review" as const, needsYou: true } },
 		{ place: "truck", more: { state: "merged" as const, decidedAt: at(20) } },
 	])("puts a task in $place", ({ place, more }) => {
@@ -126,6 +127,15 @@ describe("what the robots do", () => {
 		const { workers } = scene([task({ state: "paused" })]);
 
 		expect(workers[0]).toMatchObject({ says: "Paused", mood: "stuck" });
+	});
+
+	it("keeps the pull request room's bench for a task at work, not one that waits for CI", () => {
+		const waits = task({ id: "a", issue: "1", state: "ci", steps: [step("pr", 1)] });
+		const works = task({ id: "b", issue: "2", steps: [step("pr", 29)] });
+		const says = (tasks: Task[]) => scene(tasks).workers.at(-1)?.says;
+
+		expect(says([waits])).toBe("CI running");
+		expect(says([waits, works])).toBe("Starting");
 	});
 
 	it("knows the room with the latest action, for the camera to follow", () => {

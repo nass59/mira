@@ -27,6 +27,8 @@ export const taskStates = [
 	"paused",
 	// Its log has no end, and the factory process that ran it is gone.
 	"interrupted",
+	// It ended with a draft pull request, which waits for CI.
+	"ci",
 	"review",
 	"done",
 	"needs_info",
@@ -48,6 +50,8 @@ export const taskSchema = z.object({
 	startedAt: at,
 	endedAt: at.nullable(),
 	pausedUntil: at.nullable(),
+	// When its draft pull request became ready for review. Null for one opened ready.
+	readyAt: at.nullable(),
 	// When its pull request was merged or closed.
 	decidedAt: at.nullable(),
 	pullRequest: z.number().nullable(),

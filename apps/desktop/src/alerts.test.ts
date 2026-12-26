@@ -31,6 +31,29 @@ describe("alerts", () => {
 		]);
 	});
 
+	it("announces a draft once it is ready, not when its task ends", () => {
+		const { alert, notes } = open(0);
+		const inCi = task({ id: "a", state: "ci", endedAt: at(5), title: "Task a" });
+		const isReady = waiting("a", at(5), { readyAt: at(8) });
+
+		alert([inCi]);
+
+		expect(notes).toEqual([]);
+
+		alert([isReady]);
+		alert([isReady]);
+
+		expect(notes).toEqual(["Review the pull request: Task a, in shop"]);
+	});
+
+	it("announces a draft that became ready since Mira opened, though its task ended before", () => {
+		const { alert, notes } = open(6);
+
+		alert([waiting("a", at(5), { readyAt: at(8) }), waiting("b", at(3), { readyAt: at(4) })]);
+
+		expect(notes).toEqual(["Review the pull request: Task a, in shop"]);
+	});
+
 	it("stays quiet after a restart about what already waited, and still counts it", () => {
 		const { alert, badges, notes } = open(10);
 

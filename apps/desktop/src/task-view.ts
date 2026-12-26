@@ -259,6 +259,7 @@ export const RESULTS: Record<TaskState, { label: string; tone: "work" | "you" | 
 	working: { label: "Working", tone: "work" },
 	paused: { label: "Paused", tone: "you" },
 	interrupted: { label: "Interrupted", tone: "bad" },
+	ci: { label: "Waiting for CI", tone: "work" },
 	review: { label: "PR to review", tone: "you" },
 	done: { label: "Done", tone: "ok" },
 	needs_info: { label: "Needs an answer", tone: "you" },
@@ -268,6 +269,10 @@ export const RESULTS: Record<TaskState, { label: string; tone: "work" | "you" | 
 	merged: { label: "Merged", tone: "ok" },
 	closed: { label: "Closed", tone: "bad" },
 };
+
+// Since when a task that ended waits for you: a draft pull request only does once it is ready.
+export const waitsSince = ({ startedAt, endedAt, readyAt }: Task) =>
+	Math.max(Date.parse(endedAt ?? startedAt), Date.parse(readyAt ?? startedAt));
 
 export const ASKS: Partial<Record<TaskState, string>> = {
 	review: "Review the pull request",

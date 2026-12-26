@@ -52,6 +52,8 @@ The factory logs these since 24 December 2026 (nass59/factory#106). For older ta
 
 Since 26 December 2026 (nass59/factory#114), it also logs how big and how risky triage says an issue is. The task detail shows both, each with its reason. Tasks from before show neither.
 
+When the factory opens a pull request as a draft (nass59/factory#118), the task shows as waiting for CI and doesn't need you. Mira notifies you once CI is green and the pull request is ready.
+
 ## Steps
 
 Each step is one pull request and is useful alone.

@@ -44,7 +44,15 @@ export const factoryEventSchema = z.discriminatedUnion("type", [
 		checks: z.array(z.object({ check: z.string(), ok: z.boolean() })),
 	}),
 	z.object({ ts, type: z.literal("delivery.paused"), until: ts }),
-	z.object({ ts, type: z.literal("pr.opened"), number: z.number().int().nonnegative() }),
+	z.object({
+		ts,
+		type: z.literal("pr.opened"),
+		number: z.number().int().nonnegative(),
+		// Logs from before the factory opened drafts have none (factory#118).
+		draft: z.boolean().optional(),
+	}),
+	// CI is green, so the factory marked its draft ready for review.
+	z.object({ ts, type: z.literal("pr.ready") }),
 	z.object({
 		ts,
 		type: z.literal("delivery.finished"),

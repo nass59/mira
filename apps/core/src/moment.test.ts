@@ -43,6 +43,7 @@ const live = (more: Partial<Task>): Task => ({
 	startedAt: at(-60),
 	endedAt: at(-20),
 	pausedUntil: null,
+	readyAt: null,
 	decidedAt: at(-10),
 	pullRequest: 8,
 	needsYou: false,
@@ -75,6 +76,18 @@ describe("the tasks at a moment", () => {
 		{ when: "after the merge", minute: -5, expected: [["a", "merged", false]] },
 	])("follows a task $when", ({ minute, expected }) => {
 		expect(stateAt(tasksAt(logs, [live({})], NOW + minute * 60_000))).toEqual(expected);
+	});
+
+	it.each([
+		{ minute: -15, expected: [["a", "ci", false]] },
+		{ minute: -11, expected: [["a", "review", true]] },
+	])("waits for you only once a draft is ready", ({ minute, expected }) => {
+		const ready = { ts: at(-12), type: "pr.ready" as const };
+		const events = [started(-60), { ...opened, draft: true }, ended(-20, "done"), ready, merged];
+
+		expect(stateAt(tasksAt([{ id: "a", events }], [live({})], NOW + minute * 60_000))).toEqual(
+			expected,
+		);
 	});
 
 	it("keeps the title, which only GitHub knows", () => {

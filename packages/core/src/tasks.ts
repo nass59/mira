@@ -39,6 +39,7 @@ function followOpener(task: Task, opener: Task): Task {
 	return {
 		...task,
 		pullRequest: opener.pullRequest,
+		readyAt: opener.readyAt,
 		decidedAt: opener.decidedAt,
 		state: task.state === "done" ? opener.state : task.state,
 	};
@@ -60,6 +61,7 @@ function taskFrom(
 		startedAt: opened.ts,
 		endedAt: refused ? opened.ts : null,
 		pausedUntil: null,
+		readyAt: null,
 		decidedAt: null,
 		pullRequest: null,
 		needsYou: false,
@@ -71,10 +73,16 @@ function taskFrom(
 		apply(task, event);
 	}
 
+	if (task.state === "review" && task.readyAt === null && events.some(isDraft)) {
+		task.state = "ci";
+	}
+
 	const running = opened.type === "delivery.started" && isAlive(opened.pid ?? 0);
 
 	return task.endedAt === null && !running ? { ...task, state: "interrupted" } : task;
 }
+
+const isDraft = (event: FactoryEvent) => event.type === "pr.opened" && event.draft === true;
 
 function apply(task: Task, event: FactoryEvent): void {
 	switch (event.type) {
@@ -89,6 +97,9 @@ function apply(task: Task, event: FactoryEvent): void {
 			break;
 		case "pr.opened":
 			task.pullRequest = event.number;
+			break;
+		case "pr.ready":
+			task.readyAt = event.ts;
 			break;
 		case "delivery.finished":
 			task.state = endState(event.outcome, task.pullRequest);
