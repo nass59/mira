@@ -1,10 +1,11 @@
 {
 	"$schema": "../gen/schemas/desktop-schema.json",
 	"identifier": "default",
-	"description": "The UI may stop the core, open GitHub pages in the browser, notify and set the Dock badge.",
+	"description": "The UI may stop the core, open GitHub pages in the browser, hide Mira, notify and set the Dock badge.",
 	"windows": ["main"],
 	"permissions": [
 		"core:default",
+		"core:app:allow-app-hide",
 		"core:window:allow-set-badge-count",
 		"notification:allow-is-permission-granted",
 		"notification:allow-notify",
