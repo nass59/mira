@@ -126,12 +126,15 @@ describe("a pull request decided while the factory was off", () => {
 			outcome: "done",
 		});
 		core.write("c", ...tried(2));
+		// A second round, cut short.
+		core.write("d", ...opener.slice(0, 1));
 		core.alive.clear();
 
 		expect((await answered(core)).tasks).toMatchObject([
 			{ id: "a", state: "merged", pullRequest: 11 },
 			{ id: "b", state: "merged", pullRequest: 11 },
 			{ id: "c", state: "merged", pullRequest: 11 },
+			{ id: "d", state: "merged", pullRequest: 11 },
 		]);
 	});
 
@@ -229,6 +232,24 @@ describe("tasks with GitHub", () => {
 		core.write("b", ...draft(2, 12));
 
 		expect(waiting(await answered(core))).toEqual(["1"]);
+	});
+
+	it("waits for you on an interrupted task, until its issue closes or a new try starts", async () => {
+		let open = [issue(1), issue(2)];
+		const core = startCore(async () => answer(open));
+
+		core.write("a", ...tried(1));
+		core.write("b", ...tried(2));
+		core.alive.clear();
+
+		expect(waiting(await answered(core))).toEqual(["1", "2"]);
+
+		open = [issue(1)];
+		await vi.waitFor(async () => expect(waiting(await core.snapshot())).toEqual(["1"]));
+
+		core.write("c", ...tried(1, "stopped"));
+
+		expect(waiting(await core.snapshot())).toEqual([]);
 	});
 
 	it("stops waiting on a try once a new one of the same issue started", async () => {

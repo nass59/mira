@@ -181,7 +181,7 @@ export function liveOf(task: Task, now: number): Live {
 	}
 
 	if (task.state === "interrupted") {
-		const detail = "The factory stopped while this ran";
+		const detail = "The factory stopped during this task";
 
 		return { tone: "warn", label: "Interrupted", detail, age: "" };
 	}
@@ -274,9 +274,18 @@ export const RESULTS: Record<TaskState, { label: string; tone: "work" | "you" | 
 	closed: { label: "Closed", tone: "bad" },
 };
 
+// When a task ended. The log of an interrupted one has no end: it ran until its last sign of life.
+export function endOf({ startedAt, endedAt, steps }: Task): string {
+	const step = steps.at(-1);
+
+	return endedAt ?? step?.endedAt ?? step?.lastAction?.at ?? step?.startedAt ?? startedAt;
+}
+
 // Since when a task that ended waits for you: a draft pull request only does once it is ready, or its CI failed.
-export const waitsSince = ({ startedAt, endedAt, readyAt, ciFailedAt }: Task) =>
-	Math.max(...[endedAt, readyAt, ciFailedAt].map((at) => Date.parse(at ?? startedAt)));
+export const waitsSince = (task: Task) =>
+	Math.max(
+		...[endOf(task), task.readyAt, task.ciFailedAt].map((at) => Date.parse(at ?? task.startedAt)),
+	);
 
 export const ASKS: Partial<Record<TaskState, string>> = {
 	review: "Review the pull request",
@@ -284,4 +293,5 @@ export const ASKS: Partial<Record<TaskState, string>> = {
 	needs_info: "Answer the question on the issue",
 	handed_back: "Take over: the factory handed it back",
 	failed: "Look at the failure",
+	interrupted: "The factory stopped during this task",
 };

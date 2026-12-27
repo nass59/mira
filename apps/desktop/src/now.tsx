@@ -54,7 +54,7 @@ export function today(now: number): string {
 }
 
 function Open({ tasks, now, onOpen }: ListProps) {
-	const open = tasks.filter((task) => isRunning(task) || task.state === "interrupted");
+	const open = tasks.filter(isRunning);
 
 	return (
 		<div className="open">

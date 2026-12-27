@@ -36,13 +36,16 @@ export function tasksFrom(logs: Log[], isAlive: (pid: number) => boolean): Task[
 
 // A change round works on the pull request another Delivery opened, and only that one's log says how it ended.
 function followOpener(task: Task, opener: Task): Task {
+	// Once the pull request is merged or closed, a round that was cut short asks nothing more of you.
+	const isSettled = task.state === "interrupted" && opener.decidedAt !== null;
+
 	return {
 		...task,
 		pullRequest: opener.pullRequest,
 		readyAt: opener.readyAt,
 		ciFailedAt: opener.ciFailedAt,
 		decidedAt: opener.decidedAt,
-		state: task.state === "done" ? stateAfterRound(task, opener) : task.state,
+		state: task.state === "done" || isSettled ? stateAfterRound(task, opener) : task.state,
 	};
 }
 

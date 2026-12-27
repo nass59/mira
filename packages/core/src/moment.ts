@@ -61,6 +61,7 @@ const WAITS: ReadonlySet<Task["state"]> = new Set([
 	"needs_info",
 	"handed_back",
 	"failed",
+	"interrupted",
 ]);
 
 // A cut log has no end, which must not read as a task that still works once nothing more was ever logged.

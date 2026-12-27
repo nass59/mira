@@ -81,6 +81,33 @@ describe("alerts", () => {
 		expect(notes).toEqual(["Fix the pull request: CI failed: Task a, in shop"]);
 	});
 
+	const interrupted = (id: string) =>
+		task({ id, state: "interrupted", needsYou: true, title: `Task ${id}` });
+	const stopped = "The factory stopped during this task: Task a, in shop";
+
+	it("announces an interrupted task once, though its last sign of life is older than Mira", () => {
+		const { alert, badges, notes } = open(10);
+
+		alert([task({ id: "a" })]);
+		alert([interrupted("a")]);
+		alert([interrupted("a")]);
+
+		expect(notes).toEqual([stopped]);
+		expect(badges).toEqual([0, 1, 1]);
+	});
+
+	it("stays quiet when the factory hands an interrupted task back", () => {
+		const { alert, badges, notes } = open(10);
+		const handedBack = (id: string) => waiting(id, at(20), { state: "handed_back" });
+
+		alert([task({ id: "a" }), interrupted("b")]);
+		alert([interrupted("a"), interrupted("b")]);
+		alert([handedBack("a"), handedBack("b")]);
+
+		expect(notes).toEqual([stopped]);
+		expect(badges).toEqual([1, 2, 2]);
+	});
+
 	it("stays quiet after a restart about what already waited, and still counts it", () => {
 		const { alert, badges, notes } = open(10);
 

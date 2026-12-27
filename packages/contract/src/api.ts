@@ -59,7 +59,7 @@ export const taskSchema = z.object({
 	// When its pull request was merged or closed.
 	decidedAt: at.nullable(),
 	pullRequest: z.number().nullable(),
-	// It ended, and waits for something only you can do on GitHub.
+	// It ended or was interrupted, and waits for something only you can do on GitHub.
 	needsYou: z.boolean(),
 	// What its project allowed in a day when it started. Null when the log does not say.
 	dailyLimits: z.object({ usd: z.number(), tasks: z.number() }).nullable(),

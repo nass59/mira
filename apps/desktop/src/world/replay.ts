@@ -1,7 +1,7 @@
 import type { Task } from "@mira/contract/api";
 import { DAY_MS } from "@mira/core/moment";
 import { useEffect, useState } from "react";
-import { isRunning } from "../task-view.ts";
+import { endOf, isRunning } from "../task-view.ts";
 import { isRecent } from "./scene.ts";
 
 const TICK_MS = 100;
@@ -25,26 +25,13 @@ export function spansOf(tasks: Task[], now: number): Span[] {
 			id: task.id,
 			project: task.project,
 			start: Math.max(now - DAY_MS, Date.parse(task.startedAt)),
-			end: endOf(task, now),
+			end: isRunning(task) ? now : Date.parse(endOf(task)),
 			mergedAt:
 				task.state === "merged" && isRecent(task.decidedAt, now)
 					? Date.parse(task.decidedAt ?? "")
 					: null,
 		}))
 		.filter(({ end, mergedAt }) => end > now - DAY_MS || mergedAt !== null);
-}
-
-// An interrupted task has no end: it ran until its last sign of life.
-function endOf(task: Task, now: number): number {
-	if (isRunning(task)) {
-		return now;
-	}
-
-	const step = task.steps.at(-1);
-
-	return Date.parse(
-		task.endedAt ?? step?.endedAt ?? step?.lastAction?.at ?? step?.startedAt ?? task.startedAt,
-	);
 }
 
 // Just before the first event, which may be a merge: of a task that ran earlier.

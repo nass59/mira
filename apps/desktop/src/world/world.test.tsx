@@ -46,7 +46,11 @@ describe("where the crates stand", () => {
 		{ place: "implement", more: { steps: [step("implement", 1)] } },
 		// A stage of another Blueprint has no room of its own.
 		{ place: "implement", more: { steps: [step("translate", 1)] } },
-		{ place: "review", more: { steps: [step("review", 1)], state: "interrupted" as const } },
+		{ place: "review", more: { steps: [step("review", 1)] } },
+		{
+			place: "you",
+			more: { steps: [step("review", 1)], state: "interrupted" as const, needsYou: true },
+		},
 		{ place: "pr", more: { steps: [step("pr", 1)], state: "ci" as const } },
 		{ place: "you", more: { state: "review" as const, needsYou: true } },
 		{ place: "you", more: { state: "ci_failed" as const, needsYou: true } },

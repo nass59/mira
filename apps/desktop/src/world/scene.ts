@@ -4,7 +4,7 @@ import { detailFrom } from "@mira/core/detail";
 import { DAY_MS } from "@mira/core/moment";
 import { duration } from "../format.ts";
 import { titleOf } from "../task-button.tsx";
-import { describe, isRunning, liveOf, RESULTS, stageName } from "../task-view.ts";
+import { describe, isRunning, liveOf, RESULTS, stageName, waitsSince } from "../task-view.ts";
 import {
 	CRATE,
 	type PlaceName,
@@ -72,7 +72,7 @@ export function sceneAt(
 	const details = new Map(logs.map((log) => [log.id, detailFrom(log.events)]));
 	const latest = [...new Map(tasks.map((task) => [keyOf(task), task])).values()];
 	const atWork = [
-		...latest.filter((task) => isRunning(task) || task.state === "interrupted"),
+		...latest.filter(isRunning),
 		// Last, so one that waits for CI never takes the bench of one that works.
 		...latest.filter((task) => task.state === "ci"),
 	];
@@ -110,7 +110,7 @@ export function sceneAt(
 			...seats.map(({ room, task, spot }) => crateOf(task, room.name, spot, stageName(room.name))),
 			...latest
 				.filter((task) => task.needsYou)
-				.sort(byEnd)
+				.sort((a, b) => waitsSince(a) - waitsSince(b))
 				.map((task, index) =>
 					crateOf(task, "you", spotIn("you", index), RESULTS[task.state].label),
 				),
