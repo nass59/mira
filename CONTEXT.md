@@ -1,0 +1,29 @@
+# Mira
+
+Mira shows one person what their factory is doing in every project, what it costs and what waits for them. It only reads: the factory does the work, and the person acts on GitHub.
+
+## Language
+
+**Factory**:
+The separate system that turns GitHub issues into pull requests by running agents.
+_Avoid_: Engine, runner
+
+**Task**:
+Everything the factory did for one issue, over all its tries.
+_Avoid_: Job, ticket, Delivery
+
+**Try**:
+One pass of a task through the factory, from its start to its outcome. The factory calls it a Delivery, and its daily limit counts tries, not tasks. It is not a Run, which is one agent call within a try.
+_Avoid_: Attempt, run, Delivery
+
+**Change round**:
+A try that updates the pull request an earlier try opened, instead of opening a new one.
+_Avoid_: Retry, rework
+
+**Outside work**:
+A pull request the person opened without the factory. It has no tries, steps or cost, and is never called a task.
+_Avoid_: Manual task, external task
+
+**Waiting for you**:
+Said of a task or outside work that can't go on until the person acts, such as a pull request to review, a question to answer, or a task cut short because the factory stopped.
+_Avoid_: Blocked, pending, inbox
