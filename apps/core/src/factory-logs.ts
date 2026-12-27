@@ -7,6 +7,7 @@ import {
 	knownTypes,
 	type Log,
 } from "@mira/contract/factory-log";
+import { branchesToAsk, withDecisions } from "@mira/core/decisions";
 import { detailFrom } from "@mira/core/detail";
 import { recentLogs } from "@mira/core/moment";
 import { withGitHub } from "@mira/core/queue";
@@ -17,7 +18,7 @@ export type FactoryLogs = {
 	snapshot(): Snapshot;
 	// Undefined for a task that has no log.
 	detail(id: string): TaskDetail | undefined;
-	// The logs of the last 24 hours, whole.
+	// The logs of the last 24 hours, whole, with the decisions only GitHub knows.
 	recent(): Log[];
 	// Calls `listener` after the snapshot changes, until the returned function is called.
 	watch(listener: () => void): () => void;
@@ -76,13 +77,13 @@ export function openFactoryLogs({
 	function snapshot(): Snapshot {
 		const { ids, problem } = listLogs(dir);
 		const logs = ids.map((id) => ({ id, ...read(id) }));
-		const tasks = tasksFrom(logs, isAlive);
-		const projects = [...new Set(tasks.map((task) => task.project))];
-		const { repositories, problems } = github.read(projects);
+		const branches = branchesToAsk(logs);
+		const { repositories, problems } = github.read(branches);
+		const tasks = tasksFrom(withDecisions(logs, repositories), isAlive);
 
 		return {
 			...withGitHub(tasks, repositories),
-			unread: projects.filter((project) => !repositories.has(project)),
+			unread: [...branches.keys()].filter((project) => !repositories.has(project)),
 			problems: [problem, ...logs.map((log) => log.problem), ...problems].filter(
 				(text) => text !== undefined,
 			),
@@ -97,7 +98,9 @@ export function openFactoryLogs({
 	function recent(): Log[] {
 		const logs = listLogs(dir).ids.map((id) => ({ id, events: read(id).events }));
 
-		return recentLogs(logs, Date.now());
+		const { repositories } = github.read(branchesToAsk(logs));
+
+		return recentLogs(withDecisions(logs, repositories), Date.now());
 	}
 
 	// Compares the result, not the files: a factory process that dies, or an answer from GitHub, touches no log.

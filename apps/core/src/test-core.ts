@@ -22,7 +22,7 @@ const nothing = async () => {
 };
 
 // The core over a fresh factory home. `alive` holds the factory processes that run, and `ask` answers as GitHub.
-export function startCore(ask: (project: string) => Promise<string> = nothing) {
+export function startCore(ask: (project: string, branches: string[]) => Promise<string> = nothing) {
 	const home = mkdtempSync(join(tmpdir(), "mira-factory-"));
 	const alive = new Set([PID]);
 	const github = openGitHub({ ask, maxAgeMs: 10 });

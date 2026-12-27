@@ -1,5 +1,6 @@
+import { logSchema } from "@mira/contract/factory-log";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { PID, startCore } from "./test-core.ts";
+import { PID, PORT, request, startCore } from "./test-core.ts";
 
 const ts = (minute: number) => new Date(Date.UTC(2026, 0, 15, 10, minute)).toISOString();
 
@@ -67,6 +68,108 @@ async function answered(core: Core) {
 
 const waiting = ({ tasks }: Awaited<ReturnType<Core["snapshot"]>>) =>
 	tasks.filter((task) => task.needsYou).map((task) => task.issue);
+
+type State = "OPEN" | "MERGED" | "CLOSED";
+
+// GitHub's answer for a project whose asked branches each have pull request 11, in that state.
+const decided = (state: State) => async (_project: string, branches: string[]) => {
+	const { data } = JSON.parse(answer([], state === "OPEN" ? [11] : []));
+	const closedAt = state === "OPEN" ? null : ts(30);
+
+	branches.forEach((headRefName, index) => {
+		data.repository[`branch${index}`] = {
+			nodes: [{ number: 11, headRefName, state, closedAt }],
+		};
+	});
+
+	return JSON.stringify({ data });
+};
+
+describe("a pull request decided while the factory was off", () => {
+	it.each([
+		{ github: "MERGED" as const, state: "merged" },
+		{ github: "CLOSED" as const, state: "closed" },
+	])("shows as $state and stops waiting", async ({ github, state }) => {
+		const core = startCore(decided(github));
+
+		core.write("a", ...tried(1, "done", 11));
+
+		const { tasks } = await answered(core);
+
+		expect(tasks).toMatchObject([{ state, decidedAt: ts(30), needsYou: false }]);
+	});
+
+	it("waits for you while it is open", async () => {
+		const core = startCore(decided("OPEN"));
+
+		core.write("a", ...tried(1, "done", 11));
+
+		expect((await answered(core)).tasks).toMatchObject([{ state: "review", needsYou: true }]);
+	});
+
+	it("goes by the log without an answer from GitHub", async () => {
+		const core = startCore(() => Promise.reject(new Error("offline")));
+
+		core.write("a", ...tried(1, "done", 11));
+
+		expect((await core.snapshot()).tasks).toMatchObject([{ state: "review", needsYou: true }]);
+	});
+
+	it("also settles its change round, and a task cut short before it logged the pull request", async () => {
+		const core = startCore(decided("MERGED"));
+		const opener = tried(1, "done", 11);
+
+		core.write("a", ...opener);
+		core.write("b", ...opener.slice(0, 1), {
+			ts: ts(20),
+			type: "delivery.finished",
+			outcome: "done",
+		});
+		core.write("c", ...tried(2));
+		core.alive.clear();
+
+		expect((await answered(core)).tasks).toMatchObject([
+			{ id: "a", state: "merged", pullRequest: 11 },
+			{ id: "b", state: "merged", pullRequest: 11 },
+			{ id: "c", state: "merged", pullRequest: 11 },
+		]);
+	});
+
+	it("is merged on GitHub though the log says closed, and not asked about once the log says merged", async () => {
+		const ask = vi.fn(decided("MERGED"));
+		const core = startCore(ask);
+
+		core.write("a", ...tried(1, "done", 11), {
+			ts: ts(20),
+			type: "gate.decided",
+			decision: "abandoned",
+		});
+		core.write("b", ...tried(2, "done", 12), {
+			ts: ts(20),
+			type: "gate.decided",
+			decision: "approved",
+		});
+
+		expect((await answered(core)).tasks).toMatchObject([
+			{ state: "merged", decidedAt: ts(30) },
+			{ state: "merged", decidedAt: ts(20) },
+		]);
+		expect(ask.mock.calls[0]?.[1]).toEqual([expect.stringMatching("^factory/1-")]);
+	});
+
+	it("is in the logs World replays", async () => {
+		const core = startCore(decided("MERGED"));
+		const now = new Date().toISOString();
+
+		core.write("a", ...tried(1, "done", 11), { ts: now, type: "pr.ready" });
+		await answered(core);
+
+		const response = await core.handler(request("/recent"), PORT);
+		const [log] = logSchema.array().parse(await response.json());
+
+		expect(log?.events.at(-1)).toMatchObject({ type: "gate.decided", decision: "approved" });
+	});
+});
 
 describe("tasks with GitHub", () => {
 	it("gives each task its issue's title, open or closed", async () => {
