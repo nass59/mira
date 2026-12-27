@@ -1,15 +1,19 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { PROJECT_QUERY, parseRepository, type Repository } from "@mira/contract/github";
+import { parseRepository, projectQuery, type Repository } from "@mira/contract/github";
 
 export type GitHub = {
 	// What is known right now. Asks again in the background when that is old, so a later call has the news.
-	read(projects: string[]): { repositories: Map<string, Repository>; problems: string[] };
+	// `branches` lists, for each project to read, the ones whose pull request to look up.
+	read(branches: ReadonlyMap<string, string[]>): {
+		repositories: Map<string, Repository>;
+		problems: string[];
+	};
 };
 
 type Options = {
 	// Resolves with GitHub's JSON answer for `owner/repo`.
-	ask?: (project: string) => Promise<string>;
+	ask?: (project: string, branches: string[]) => Promise<string>;
 	maxAgeMs?: number;
 };
 
@@ -23,12 +27,12 @@ type Entry = {
 export function openGitHub({ ask = askWithGh, maxAgeMs = 30_000 }: Options = {}): GitHub {
 	const entries = new Map<string, Entry>();
 
-	async function refresh(project: string, entry: Entry): Promise<void> {
+	async function refresh(project: string, branches: string[], entry: Entry): Promise<void> {
 		entry.asking = true;
 		entry.askedAt = Date.now();
 
 		try {
-			entry.repository = parseRepository(await ask(project));
+			entry.repository = parseRepository(await ask(project, branches));
 			entry.problem = undefined;
 		} catch (error) {
 			// Keeps the last answer: old titles beat none.
@@ -38,17 +42,17 @@ export function openGitHub({ ask = askWithGh, maxAgeMs = 30_000 }: Options = {})
 		}
 	}
 
-	function read(projects: string[]) {
+	function read(branches: ReadonlyMap<string, string[]>) {
 		const repositories = new Map<string, Repository>();
 		const problems = new Set<string>();
 
-		for (const project of projects) {
+		for (const [project, asked] of branches) {
 			const entry = entries.get(project) ?? { askedAt: Number.NEGATIVE_INFINITY, asking: false };
 
 			entries.set(project, entry);
 
 			if (!entry.asking && Date.now() - entry.askedAt >= maxAgeMs) {
-				void refresh(project, entry);
+				void refresh(project, asked, entry);
 			}
 
 			if (entry.repository !== undefined) {
@@ -95,9 +99,9 @@ const run = promisify(execFile);
 const PATH = [process.env["PATH"], "/opt/homebrew/bin", "/usr/local/bin"].filter(Boolean).join(":");
 
 // `gh` is already signed in on this Mac, so Mira holds no token (PRD-0002).
-async function askWithGh(project: string): Promise<string> {
+async function askWithGh(project: string, branches: string[]): Promise<string> {
 	const [owner = "", name = ""] = project.split("/");
-	const fields = [`query=${PROJECT_QUERY}`, `owner=${owner}`, `name=${name}`];
+	const fields = [`query=${projectQuery(branches)}`, `owner=${owner}`, `name=${name}`];
 	const args = ["api", "graphql", ...fields.flatMap((field) => ["--raw-field", field])];
 	const { stdout } = await run("gh", args, {
 		timeout: 15_000,

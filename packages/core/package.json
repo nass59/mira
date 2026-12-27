@@ -4,6 +4,7 @@
 	"private": true,
 	"type": "module",
 	"exports": {
+		"./decisions": "./src/decisions.ts",
 		"./detail": "./src/detail.ts",
 		"./moment": "./src/moment.ts",
 		"./queue": "./src/queue.ts",

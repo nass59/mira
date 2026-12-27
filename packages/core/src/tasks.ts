@@ -88,7 +88,10 @@ function taskFrom(
 
 	const running = opened.type === "delivery.started" && isAlive(opened.pid ?? 0);
 
-	return task.endedAt === null && !running ? { ...task, state: "interrupted" } : task;
+	// A decision on its pull request settles a Delivery that was cut short.
+	return task.endedAt === null && task.decidedAt === null && !running
+		? { ...task, state: "interrupted" }
+		: task;
 }
 
 const isDraft = (event: FactoryEvent) => event.type === "pr.opened" && event.draft === true;
@@ -126,7 +129,7 @@ function apply(task: Task, event: FactoryEvent): void {
 			task.state = event.decision === "approved" ? "merged" : "closed";
 			task.decidedAt = event.ts;
 			// An interrupted Delivery may have opened it without logging so.
-			task.pullRequest ??= event.pullRequest?.number ?? null;
+			task.pullRequest = event.pullRequest?.number ?? task.pullRequest;
 			break;
 		case "run.activity":
 		case "run.finished":

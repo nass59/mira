@@ -7,7 +7,9 @@ export const DAY_MS = 24 * 60 * 60_000;
 // The logs with an event in the last 24 hours, and the older ones they build on: only the log of a pull request's
 // opener says how a change round on it ended.
 export function recentLogs(logs: Log[], now: number): Log[] {
-	const isRecent = ({ events }: Log) => Date.parse(events.at(-1)?.ts ?? "") >= now - DAY_MS;
+	// Any event, as a decision from GitHub comes last but may be older than the one before it.
+	const isRecent = ({ events }: Log) =>
+		events.some((event) => Date.parse(event.ts) >= now - DAY_MS);
 	const branches = new Set(logs.filter(isRecent).map(branchOf));
 
 	return logs.filter((log) => isRecent(log) || branches.has(branchOf(log)));
