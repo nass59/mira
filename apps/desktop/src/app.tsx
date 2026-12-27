@@ -3,6 +3,7 @@ import type { Handshake } from "@mira/contract/handshake";
 import { useEffect, useState } from "react";
 import { createAlerts } from "./alerts.ts";
 import type { CoreStatus } from "./core-connection.ts";
+import { hideOnClose } from "./hide-on-close.ts";
 import { runCore } from "./run-core.ts";
 import { Screens } from "./screens.tsx";
 
@@ -12,6 +13,10 @@ export function App() {
 	const [core, setCore] = useState<Handshake>();
 	const [alert] = useState(() => createAlerts());
 	const now = useNow();
+
+	useEffect(() => {
+		hideOnClose().catch(console.error);
+	}, []);
 
 	useEffect(() => runCore(setCore, setStatus, setSnapshot), []);
 
