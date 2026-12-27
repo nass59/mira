@@ -90,11 +90,15 @@ describe("Now", () => {
 		expect(text).toContain("Spent today $4.00");
 	});
 
-	it("keeps an interrupted task in sight without counting it as running", () => {
-		const { text } = screen([task({ state: "interrupted", steps: [step("implement", 1)] })]);
+	it("asks you to start the factory again for an interrupted task, with the command to copy", () => {
+		const { text } = screen([
+			task({ state: "interrupted", needsYou: true, steps: [step("implement", 20)] }),
+		]);
 
 		expect(text).toContain("Nothing is running");
-		expect(text).toContain("The factory stopped while this ran");
+		expect(text).toMatch(
+			/Waiting for you 1 The factory stopped during this task .* for 10m factory dev Copy/,
+		);
 	});
 
 	it("says when a log can't be read, and when the core is gone, without hiding the tasks", () => {

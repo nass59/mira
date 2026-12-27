@@ -3,7 +3,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { sendNotification } from "@tauri-apps/plugin-notification";
 import { projectName } from "./format.ts";
 import { titleOf } from "./task-button.tsx";
-import { ASKS, waitsSince } from "./task-view.ts";
+import { ASKS, isRunning, waitsSince } from "./task-view.ts";
 
 type Desktop = {
 	setBadge(count: number): void;
@@ -28,6 +28,7 @@ export function createAlerts(
 	openedAt = Date.now(),
 ): (tasks: Task[]) => void {
 	const announced = new Set<string>();
+	const ran = new Set<string>();
 
 	return (tasks) => {
 		const waiting = tasks.filter((task) => task.needsYou);
@@ -35,13 +36,27 @@ export function createAlerts(
 		desktop.setBadge(waiting.length);
 
 		for (const task of waiting) {
-			if (waitsSince(task) >= openedAt && !announced.has(askOf(task))) {
+			// The log does not say when a task was interrupted, but one that ran while Mira was open is news.
+			const isNews = ran.has(task.id) || waitsSince(task) >= openedAt;
+
+			if (isNews && !announced.has(askOf(task))) {
 				announced.add(askOf(task));
 				desktop.notify({
 					title: ASKS[task.state] ?? "A task needs you",
 					body: `${titleOf(task)}, in ${projectName(task.project)}`,
 				});
 			}
+		}
+
+		for (const { id, state } of tasks) {
+			// The factory hands an interrupted task back when it next starts, which is the same news.
+			if (state === "interrupted") {
+				announced.add(`${id} handed_back`);
+			}
+		}
+
+		for (const task of tasks.filter(isRunning)) {
+			ran.add(task.id);
 		}
 	};
 }

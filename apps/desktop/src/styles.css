@@ -510,6 +510,27 @@ small {
 	margin-block-start: 4px;
 }
 
+.copy-command {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin-block-start: 6px;
+}
+
+.copy-command code {
+	user-select: all;
+}
+
+.copy-command button {
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--work);
+	font: inherit;
+	font-size: 12.5px;
+	cursor: pointer;
+}
+
 .unread {
 	margin-block-start: 8px;
 	font-size: 12.5px;

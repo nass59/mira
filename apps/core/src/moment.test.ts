@@ -136,7 +136,7 @@ describe("the tasks at a moment", () => {
 		const task = live({ state: "interrupted", steps: step ? [{ ...step, lastAction }] : [] });
 
 		expect(stateAt(tasksAt(cut, [task], NOW - 55 * 60_000))).toEqual([["a", "working", false]]);
-		expect(stateAt(tasksAt(cut, [task], NOW))).toEqual([["a", "interrupted", false]]);
+		expect(stateAt(tasksAt(cut, [task], NOW))).toEqual([["a", "interrupted", true]]);
 	});
 });
 

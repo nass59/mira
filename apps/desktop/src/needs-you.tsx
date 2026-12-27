@@ -1,4 +1,5 @@
 import type { QueuedIssue, Task } from "@mira/contract/api";
+import { CopyCommand } from "./copy-command.tsx";
 import { duration, projectName } from "./format.ts";
 import { TaskButton } from "./task-button.tsx";
 import { IssueLink, PullRequestLink } from "./github-links.tsx";
@@ -31,6 +32,7 @@ export function WaitingForYou({ tasks, now, onOpen }: WaitingProps) {
 							<p className="muted">
 								{projectName(task.project)}, for {duration(now - waitsSince(task))}
 							</p>
+							{task.state === "interrupted" ? <CopyCommand command="factory dev" /> : null}
 							<p className="row-links">
 								{HAS_PULL_REQUEST.has(task.state) ? <PullRequestLink task={task} /> : null}
 								<IssueLink task={task} />

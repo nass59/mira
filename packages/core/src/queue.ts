@@ -48,6 +48,8 @@ function needsYou(task: Task, repository: Repository | undefined): boolean {
 		case "handed_back":
 			return holds(labels?.includes("ready-for-human") === true);
 		case "failed":
+		// The factory hands this one back, with a label, but only when it next starts.
+		case "interrupted":
 			return holds(labels !== undefined);
 		default:
 			return false;
