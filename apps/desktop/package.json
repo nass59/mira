@@ -10,6 +10,7 @@
 		"build:core": "bun build --compile ../core/src/main.ts --outfile src-tauri/binaries/mira-core-$(rustc --print host-tuple)",
 		"build:app": "bun run build:core && tauri build --config src-tauri/tauri.app.json",
 		"tauri": "tauri",
+		"screenshots": "bun run src/readme-screenshots.ts",
 		"test": "vp test",
 		"typecheck": "tsc --noEmit"
 	},

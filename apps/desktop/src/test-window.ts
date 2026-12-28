@@ -1,0 +1,200 @@
+import { type ChildProcess, execFileSync, spawn } from "node:child_process";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { createInterface } from "node:readline";
+import { parseHandshake } from "@mira/contract/handshake";
+import { type BrowserContextOptions, chromium, type Page } from "playwright-core";
+
+const desktop = join(import.meta.dirname, "..");
+// The core allows this Origin. Nothing listens there: `serveWindow` answers for it, so `bun run dev` can stay open.
+const ORIGIN = "http://localhost:1420";
+
+type FakeProject = {
+	open: { number: number; title: string; labels?: string[] }[];
+	closed?: { number: number; title: string }[];
+	// The numbers of the open ones.
+	pullRequests: number[];
+	branch?: { number: number; headRefName: string; state: "OPEN"; closedAt: null };
+};
+
+type FakePullRequest = {
+	project: string;
+	number: number;
+	title: string;
+	branch: string;
+	createdAt: string;
+	isDraft?: boolean;
+	ci?: "SUCCESS" | "PENDING";
+	issues?: number[];
+};
+
+// Projects are `owner/repo`, all yours.
+export type FakeGitHub = { projects: Record<string, FakeProject>; yours: FakePullRequest[] };
+
+export type TestWindow = {
+	open(options?: BrowserContextOptions): Promise<Page>;
+	close(): Promise<void>;
+};
+
+// The built window in Chrome, over the real core. Only `gh` and the Tauri shell are fakes. `home` is a temp folder
+// that holds the factory's logs, and gets the rest.
+export async function startTestWindow(home: string, github: FakeGitHub): Promise<TestWindow> {
+	execFileSync("vp", ["build", "--outDir", join(home, "window"), "--logLevel", "error"], {
+		cwd: desktop,
+	});
+	writeFakeGh(home, github);
+
+	const core = spawn("bun", ["run", join(desktop, "../core/src/main.ts")], {
+		env: { ...process.env, FACTORY_HOME: home, PATH: `${home}/bin:${process.env["PATH"]}` },
+		stdio: ["ignore", "pipe", "inherit"],
+	});
+	const browser = await chromium
+		.launch({
+			channel: "chrome",
+			// Chrome would ask before a page reaches a program on this Mac. The app's WebView does not.
+			args: ["--disable-features=LocalNetworkAccessChecks"],
+		})
+		.catch((error: unknown) => {
+			core.kill();
+
+			throw error;
+		});
+
+	async function close() {
+		await browser.close();
+		core.kill();
+	}
+
+	try {
+		const line = await handshakeLine(core);
+
+		return {
+			async open(options) {
+				const page = await browser.newPage(options);
+
+				page.setDefaultTimeout(5_000);
+
+				await serveWindow(page, join(home, "window"));
+				await page.addInitScript(actAsTauri, line);
+				await page.goto(ORIGIN);
+
+				return page;
+			},
+			close,
+		};
+	} catch (error) {
+		await close();
+
+		throw error;
+	}
+}
+
+// First in the core's PATH, so the real gh is never run.
+function writeFakeGh(home: string, { projects, yours }: FakeGitHub): void {
+	const answers = join(home, "github");
+	const now = new Date().toISOString();
+	const owned = (nameWithOwner: string) => ({ nameWithOwner, createdAt: now, pushedAt: now });
+	const viewer = {
+		login: "acme",
+		repositories: { nodes: Object.keys(projects).map(owned) },
+		pullRequests: {
+			nodes: yours.map((work) => ({
+				number: work.number,
+				title: work.title,
+				isDraft: work.isDraft ?? false,
+				createdAt: work.createdAt,
+				headRefName: work.branch,
+				repository: { ...owned(work.project), owner: { login: "acme" } },
+				statusCheckRollup: { state: work.ci ?? "SUCCESS" },
+				closingIssuesReferences: {
+					nodes: (work.issues ?? []).map((number) => ({
+						number,
+						repository: { nameWithOwner: work.project },
+					})),
+				},
+				timelineItems: { nodes: [] },
+			})),
+		},
+	};
+	const cases = Object.entries(projects).map(
+		([project, { open, closed, pullRequests, branch }]) => {
+			const [owner = "", name = ""] = project.split("/");
+			const repository = {
+				open: {
+					nodes: open.map(({ labels = [], ...issue }) => ({
+						...issue,
+						labels: { nodes: labels.map((label) => ({ name: label })) },
+					})),
+				},
+				closed: { nodes: closed ?? [] },
+				pullRequests: { nodes: pullRequests.map((number) => ({ number })) },
+				...(branch && { branch0: { nodes: [branch] } }),
+			};
+			const file = join(answers, `${owner}-${name}.json`);
+
+			mkdirSync(answers, { recursive: true });
+			writeFileSync(file, JSON.stringify({ data: { repository } }));
+
+			return `*"owner=${owner} --raw-field name=${name}") cat "${file}";;`;
+		},
+	);
+
+	mkdirSync(join(home, "bin"));
+	writeFileSync(join(answers, "yours.json"), JSON.stringify({ data: { viewer } }));
+	writeFileSync(
+		join(home, "bin/gh"),
+		`#!/bin/sh\ncase "$*" in *viewer*) cat "${answers}/yours.json";; ${cases.join(" ")} *) exit 1;; esac\n`,
+		{ mode: 0o755 },
+	);
+}
+
+async function handshakeLine(core: ChildProcess): Promise<string> {
+	// Safe: it was spawned with a pipe for stdout.
+	for await (const line of createInterface({ input: core.stdout! })) {
+		if (parseHandshake(line) !== undefined) {
+			return line;
+		}
+	}
+
+	throw new Error("The core exited without a handshake");
+}
+
+// Serves the built window, lets it reach the core, and cuts it off from everything else.
+async function serveWindow(page: Page, folder: string): Promise<void> {
+	await page.route("**/*", (route) => {
+		const { origin, hostname, pathname } = new URL(route.request().url());
+
+		if (origin === ORIGIN) {
+			const file = pathname === "/" ? "index.html" : pathname;
+
+			return route.fulfill({ path: join(folder, file) });
+		}
+
+		return hostname === "127.0.0.1" ? route.continue() : route.abort();
+	});
+}
+
+// Runs in the page, in place of the Tauri shell: it hands over what the core printed, and accepts all other calls.
+function actAsTauri(line: string): void {
+	const callbacks = new Map<number, (message: unknown) => void>();
+
+	Object.assign(window, {
+		__TAURI_INTERNALS__: {
+			metadata: { currentWindow: { label: "main" }, currentWebview: { label: "main" } },
+			transformCallback(callback: (message: unknown) => void) {
+				callbacks.set(callbacks.size + 1, callback);
+
+				return callbacks.size;
+			},
+			async invoke(command: string, args: { onEvent: { id: number } }) {
+				if (command === "plugin:shell|spawn") {
+					const message = { event: "Stdout", payload: line };
+
+					callbacks.get(args.onEvent.id)?.({ index: 0, message });
+				}
+
+				return 1;
+			},
+		},
+	});
+}
