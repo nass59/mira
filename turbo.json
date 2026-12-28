@@ -19,6 +19,8 @@
 			"dependsOn": ["^typecheck"]
 		},
 		"test": {
+			// Not for the order: a change in a package must not replay the old results of what uses it.
+			"dependsOn": ["^test"],
 			"outputs": []
 		},
 		"//#lint": {},
