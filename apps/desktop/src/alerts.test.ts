@@ -1,10 +1,10 @@
-import type { Task } from "@mira/contract/api";
+import type { Try } from "@mira/contract/api";
 import { describe, expect, it } from "vite-plus/test";
 import { createAlerts } from "./alerts.ts";
-import { at, task } from "./test-tasks.ts";
+import { at, aTry } from "./test-tries.ts";
 
-const waiting = (id: string, endedAt: string, more: Partial<Task> = {}) =>
-	task({ id, state: "review", endedAt, needsYou: true, title: `Task ${id}`, ...more });
+const waiting = (id: string, endedAt: string, more: Partial<Try> = {}) =>
+	aTry({ id, state: "review", endedAt, needsYou: true, title: `Task ${id}`, ...more });
 
 function open(minute: number) {
 	const badges: number[] = [];
@@ -21,7 +21,7 @@ describe("alerts", () => {
 	it("announces a task once when it starts to wait, whatever changes after", () => {
 		const { alert, notes } = open(0);
 
-		alert([task({ id: "a" })]);
+		alert([aTry({ id: "a" })]);
 		alert([waiting("a", at(5))]);
 		alert([waiting("a", at(5)), waiting("b", at(6), { state: "needs_info" })]);
 
@@ -31,9 +31,9 @@ describe("alerts", () => {
 		]);
 	});
 
-	it("announces a draft once it is ready, not when its task ends", () => {
+	it("announces a draft once it is ready, not when its try ends", () => {
 		const { alert, notes } = open(0);
-		const inCi = task({ id: "a", state: "ci", endedAt: at(5), title: "Task a" });
+		const inCi = aTry({ id: "a", state: "ci", endedAt: at(5), title: "Task a" });
 		const isReady = waiting("a", at(5), { readyAt: at(8) });
 
 		alert([inCi]);
@@ -46,7 +46,7 @@ describe("alerts", () => {
 		expect(notes).toEqual(["Review the pull request: Task a, in shop"]);
 	});
 
-	it("announces a draft that became ready since Mira opened, though its task ended before", () => {
+	it("announces a draft that became ready since Mira opened, though its try ended before", () => {
 		const { alert, notes } = open(6);
 
 		alert([waiting("a", at(5), { readyAt: at(8) }), waiting("b", at(3), { readyAt: at(4) })]);
@@ -82,13 +82,13 @@ describe("alerts", () => {
 	});
 
 	const interrupted = (id: string) =>
-		task({ id, state: "interrupted", needsYou: true, title: `Task ${id}` });
+		aTry({ id, state: "interrupted", needsYou: true, title: `Task ${id}` });
 	const stopped = "The factory stopped during this task: Task a, in shop";
 
 	it("announces an interrupted task once, though its last sign of life is older than Mira", () => {
 		const { alert, badges, notes } = open(10);
 
-		alert([task({ id: "a" })]);
+		alert([aTry({ id: "a" })]);
 		alert([interrupted("a")]);
 		alert([interrupted("a")]);
 
@@ -116,7 +116,7 @@ describe("alerts", () => {
 		const { alert, badges, notes } = open(10);
 		const handedBack = (id: string) => waiting(id, at(20), { state: "handed_back" });
 
-		alert([task({ id: "a" }), interrupted("b")]);
+		alert([aTry({ id: "a" }), interrupted("b")]);
 		alert([interrupted("a"), interrupted("b")]);
 		alert([handedBack("a"), handedBack("b")]);
 
@@ -131,6 +131,19 @@ describe("alerts", () => {
 
 		expect(notes).toEqual([]);
 		expect(badges).toEqual([2]);
+	});
+
+	it("announces a new try of an issue as well, and counts the issue once", () => {
+		const { alert, badges, notes } = open(0);
+
+		alert([waiting("a", at(5), { state: "failed" })]);
+		alert([
+			waiting("a", at(5), { state: "failed", needsYou: false }),
+			waiting("b", at(9), { state: "failed" }),
+		]);
+
+		expect(notes).toHaveLength(2);
+		expect(badges).toEqual([1, 1]);
 	});
 
 	it("takes the count down once you have acted", () => {

@@ -22,7 +22,7 @@ export const stepSchema = z.object({
 	givenSkills: z.array(z.string()),
 });
 
-export const taskStates = [
+export const tryStates = [
 	"working",
 	"paused",
 	// Its log has no end, and the factory process that ran it is gone.
@@ -42,13 +42,13 @@ export const taskStates = [
 ] as const;
 
 // One Delivery of the factory: one try at one issue.
-export const taskSchema = z.object({
+export const trySchema = z.object({
 	id: z.string(),
 	project: z.string(),
 	issue: z.string(),
 	// Null until GitHub gave it.
 	title: z.string().nullable(),
-	state: z.enum(taskStates),
+	state: z.enum(tryStates),
 	startedAt: at,
 	endedAt: at.nullable(),
 	pausedUntil: at.nullable(),
@@ -62,7 +62,7 @@ export const taskSchema = z.object({
 	// It ended or was interrupted, and waits for something only you can do on GitHub.
 	needsYou: z.boolean(),
 	// What its project allowed in a day when it started. Null when the log does not say.
-	dailyLimits: z.object({ usd: z.number(), tasks: z.number() }).nullable(),
+	dailyLimits: z.object({ usd: z.number(), tries: z.number() }).nullable(),
 	steps: z.array(stepSchema),
 });
 
@@ -87,7 +87,7 @@ export const githubStatusSchema = z.object({
 
 export const snapshotSchema = z.object({
 	// Oldest first.
-	tasks: z.array(taskSchema),
+	tries: z.array(trySchema),
 	queue: z.array(queuedIssueSchema),
 	// Projects without an answer from GitHub: not asked yet, unreachable, or unknown there.
 	unread: z.array(z.string()),
@@ -98,8 +98,8 @@ export const snapshotSchema = z.object({
 	problems: z.array(z.string()),
 });
 
-// The long parts of one task, fetched only for the one on screen.
-export const taskDetailSchema = z.object({
+// The long parts of one try, fetched only for the one on screen.
+export const tryDetailSchema = z.object({
 	// Why it was refused or broke off. Null when the steps tell it all.
 	reason: z.string().nullable(),
 	// How big and how risky triage says the issue is. Null when the log does not say.
@@ -112,7 +112,7 @@ export const taskDetailSchema = z.object({
 			riskWhy: z.string().nullable(),
 		})
 		.nullable(),
-	// One per step of the task, in the same order.
+	// One per step of the try, in the same order.
 	steps: z.array(
 		z.object({
 			failure: z.string().nullable(),
@@ -126,11 +126,11 @@ export const taskDetailSchema = z.object({
 });
 
 export type Action = z.infer<typeof actionSchema>;
-export type TaskDetail = z.infer<typeof taskDetailSchema>;
-export type StepDetail = TaskDetail["steps"][number];
+export type TryDetail = z.infer<typeof tryDetailSchema>;
+export type StepDetail = TryDetail["steps"][number];
 export type Step = z.infer<typeof stepSchema>;
-export type Task = z.infer<typeof taskSchema>;
+export type Try = z.infer<typeof trySchema>;
 export type QueuedIssue = z.infer<typeof queuedIssueSchema>;
 export type GitHubStatus = z.infer<typeof githubStatusSchema>;
-export type TaskState = Task["state"];
+export type TryState = Try["state"];
 export type Snapshot = z.infer<typeof snapshotSchema>;

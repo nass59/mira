@@ -1,9 +1,8 @@
-import type { Task } from "@mira/contract/api";
+import type { Try } from "@mira/contract/api";
 import type { ReactNode } from "react";
 import { duration, projectName } from "./format.ts";
 import { IssueLink, PullRequestLink } from "./github-links.tsx";
 import {
-	costText,
 	isRunning,
 	liveOf,
 	type Station,
@@ -12,31 +11,32 @@ import {
 	timesSentBack,
 } from "./task-view.ts";
 
-type Props = { task: Task; now: number; heading: ReactNode };
+// `spent` comes from outside: the card draws one try, and its task may have more.
+type Props = { aTry: Try; spent: string; now: number; heading: ReactNode };
 
-export function TaskCard({ task, now, heading }: Props) {
-	const { model = null, skills = [] } = task.steps.at(-1) ?? {};
-	const open = task.endedAt === null;
+export function TaskCard({ aTry, spent, now, heading }: Props) {
+	const { model = null, skills = [] } = aTry.steps.at(-1) ?? {};
+	const open = aTry.endedAt === null;
 
 	return (
 		<article
 			className="panel task"
-			aria-label={task.title ?? `${task.project} issue ${task.issue}`}
+			aria-label={aTry.title ?? `${aTry.project} issue ${aTry.issue}`}
 		>
 			<header>
 				<p className="muted">
-					<span>{projectName(task.project)}</span>
-					<IssueLink task={task} />
-					<PullRequestLink task={task} />
+					<span>{projectName(aTry.project)}</span>
+					<IssueLink of={aTry} />
+					<PullRequestLink of={aTry} />
 					<span className="so-far">
-						{isRunning(task) ? `${duration(now - Date.parse(task.startedAt))}, ` : null}
-						{costText(task)}
+						{isRunning(aTry) ? `${duration(now - Date.parse(aTry.startedAt))}, ` : null}
+						{spent}
 					</span>
 				</p>
 				{heading}
 			</header>
-			<StepLine task={task} now={now} />
-			{open ? <LiveRow task={task} now={now} /> : null}
+			<StepLine aTry={aTry} now={now} />
+			{open ? <LiveRow aTry={aTry} now={now} /> : null}
 			{open && (model !== null || skills.length > 0) ? (
 				<p className="muted uses">
 					{model === null ? null : (
@@ -55,8 +55,8 @@ export function TaskCard({ task, now, heading }: Props) {
 	);
 }
 
-function LiveRow({ task, now }: { task: Task; now: number }) {
-	const { tone, label, detail, age } = liveOf(task, now);
+function LiveRow({ aTry, now }: { aTry: Try; now: number }) {
+	const { tone, label, detail, age } = liveOf(aTry, now);
 
 	return (
 		<p className="live" data-tone={tone}>
@@ -67,9 +67,9 @@ function LiveRow({ task, now }: { task: Task; now: number }) {
 	);
 }
 
-function StepLine({ task, now }: { task: Task; now: number }) {
-	const stations = stationsOf(task, now);
-	const sentBack = timesSentBack(task);
+function StepLine({ aTry, now }: { aTry: Try; now: number }) {
+	const stations = stationsOf(aTry, now);
+	const sentBack = timesSentBack(aTry);
 
 	return (
 		<ol

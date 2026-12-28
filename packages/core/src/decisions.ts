@@ -1,6 +1,6 @@
 import type { FactoryEvent, Log } from "@mira/contract/factory-log";
 import type { Repository } from "@mira/contract/github";
-import { opens } from "./tasks.ts";
+import { opens } from "./tries.ts";
 
 type Decided = Extract<FactoryEvent, { type: "gate.decided" }>;
 

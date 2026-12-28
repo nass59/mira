@@ -1,14 +1,15 @@
 import "./world.css";
-import type { Snapshot, Task } from "@mira/contract/api";
+import type { Snapshot } from "@mira/contract/api";
 import type { Log } from "@mira/contract/factory-log";
 import type { Handshake } from "@mira/contract/handshake";
-import { logsAt, tasksAt } from "@mira/core/moment";
+import { logsAt, triesAt } from "@mira/core/moment";
+import { type Task, tasksOf } from "@mira/core/tasks";
 import { useEffect, useRef, useState } from "react";
 import { fetchRecent } from "../core-api.ts";
 import { moment as momentText } from "../format.ts";
 import { headline, today } from "../now.tsx";
 import { TaskButton } from "../task-button.tsx";
-import { costText, isRunning, liveOf, stageName } from "../task-view.ts";
+import { isRunning, liveOf, spentOn, stageName } from "../task-view.ts";
 import { useCamera, WHOLE_VIEW_BOX } from "./camera.ts";
 import { Crate } from "./crate.tsx";
 import { BackGarden, Belts, Cab, FrontGarden, Ground, Walls, Yard } from "./island.tsx";
@@ -27,7 +28,7 @@ type Props = {
 	// The colour of each project, the same whichever projects are shown.
 	colours: ReadonlyMap<string, string>;
 	now: number;
-	onOpen: (id: string) => void;
+	onOpen: (key: string) => void;
 };
 
 // The factory as an island. Rooms are steps, robots are agents, crates are issues.
@@ -86,16 +87,17 @@ function useRecent(core: Handshake | undefined, snapshot: Snapshot) {
 type IslandProps = Omit<Props, "core"> & { logs: Log[] };
 
 export function Island({ snapshot, logs, colours, now, onOpen }: IslandProps) {
-	const spans = spansOf(snapshot.tasks, now);
+	const spans = spansOf(snapshot.tries, now);
 	const replay = useReplay(spans, now);
 	const moment = replay.moment ?? now;
 	const isPast = replay.moment !== null;
-	const tasks = isPast ? tasksAt(logs, snapshot.tasks, moment) : snapshot.tasks;
+	const tries = isPast ? triesAt(logs, snapshot.tries, moment) : snapshot.tries;
+	const tasks = tasksOf(tries);
 	// GitHub only says what is labelled now.
 	const queue = isPast ? [] : snapshot.queue;
-	// Of every task shown, so the walls stay where they are during a replay.
-	const rooms = roomsFor(snapshot.tasks);
-	const scene = sceneAt(rooms, tasks, queue, isPast ? logsAt(logs, moment) : logs, moment);
+	// Of every try shown, so the walls stay where they are during a replay.
+	const rooms = roomsFor(snapshot.tries);
+	const scene = sceneAt(rooms, tries, queue, isPast ? logsAt(logs, moment) : logs, moment);
 
 	return (
 		<div className="world" data-past={isPast}>
@@ -110,7 +112,7 @@ export function Island({ snapshot, logs, colours, now, onOpen }: IslandProps) {
 				moment={moment}
 				replay={replay}
 				colours={colours}
-				busiest={busiestRoom(rooms, tasks)}
+				busiest={busiestRoom(rooms, tries)}
 				onOpen={onOpen}
 			>
 				<Memory replay={replay} spans={spans} colours={colours} now={now} />
@@ -132,7 +134,7 @@ type StageProps = {
 	replay: Replay;
 	colours: ReadonlyMap<string, string>;
 	busiest: PlaceName | null;
-	onOpen: (id: string) => void;
+	onOpen: (key: string) => void;
 	children: React.ReactNode;
 };
 
@@ -227,7 +229,7 @@ type DrawingProps = {
 	isPast: boolean;
 	isHurried: boolean;
 	onLook: (place: PlaceName) => void;
-	onOpen: (id: string) => void;
+	onOpen: (key: string) => void;
 };
 
 // Back to front.
@@ -261,7 +263,7 @@ function Drawing({ scene, colours, isPast, isHurried, onLook, onOpen }: DrawingP
 					crate={crate}
 					colour={colours.get(crate.project) ?? "project-other"}
 					isHurried={isHurried}
-					onOpen={() => (crate.task === null ? openIssue(crate) : onOpen(crate.task))}
+					onOpen={() => (crate.place === "queue" ? openIssue(crate) : onOpen(crate.key))}
 				/>
 			))}
 			<Cab />
@@ -349,21 +351,21 @@ function YourPlace({ isLit, onLook }: { isLit: boolean; onLook: (place: PlaceNam
 	);
 }
 
-type DoingProps = { tasks: Task[]; moment: number; onOpen: (id: string) => void };
+type DoingProps = { tasks: Task[]; moment: number; onOpen: (key: string) => void };
 
 // The same, in words.
 function Doing({ tasks, moment, onOpen }: DoingProps) {
-	const doing = tasks.filter(isRunning);
+	const doing = tasks.filter(({ latest }) => isRunning(latest));
 
 	return doing.length === 0 ? null : (
 		<ul className="panel rows" aria-label="Running tasks">
 			{doing.map((task) => {
-				const { label, detail } = liveOf(task, moment);
+				const { label, detail } = liveOf(task.latest, moment);
 
 				return (
-					<li key={task.id}>
+					<li key={task.key}>
 						<span className="result" data-tone="work">
-							{stageName(task.steps.at(-1)?.stage ?? "triage")}
+							{stageName(task.latest.steps.at(-1)?.stage ?? "triage")}
 						</span>
 						<div className="what">
 							<TaskButton task={task} onOpen={onOpen} />
@@ -371,7 +373,7 @@ function Doing({ tasks, moment, onOpen }: DoingProps) {
 								<strong>{label}</strong> {detail}
 							</p>
 						</div>
-						<span>{costText(task)}</span>
+						<span>{spentOn(task)}</span>
 					</li>
 				);
 			})}

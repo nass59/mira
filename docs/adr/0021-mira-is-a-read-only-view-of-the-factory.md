@@ -7,10 +7,10 @@
 ## Context
 Mira was planned with its own agents, queue, budgets and event log. The [factory](https://github.com/nass59/factory) has since built all of these. What is missing is a place to see its work.
 
-The factory appends events to one file per task, `~/.factory/deliveries/<id>/events.jsonl`. It serves no API, and it is not always running.
+The factory appends events to one file per try, `~/.factory/deliveries/<id>/events.jsonl`. It serves no API, and it is not always running.
 
 ## Decision
-We will compute every screen from the factory's files, and later from GitHub, and never write to either. The core reads the files, `GET /tasks` returns all tasks, `GET /tasks/<id>` the reports and actions of one, and `GET /events` says when to fetch them again.
+We will compute every screen from the factory's files, and later from GitHub, and never write to either. The core reads the files, `GET /tries` returns all tries, `GET /tries/<id>` the reports and actions of one, and `GET /events` says when to fetch them again.
 
 ## Options considered
 1. **Read the files** — works while the factory is stopped, and needs no change there.
@@ -27,4 +27,4 @@ We will compute every screen from the factory's files, and later from GitHub, an
 There are thousands of tasks, the factory runs on another machine, or two screens need data the files don't hold.
 
 ## Sources
-Issue [#20](https://github.com/nass59/mira/issues/20), session with Claude Code, 2026-12-23; tested in `apps/core/src/tasks.test.ts`.
+Issue [#20](https://github.com/nass59/mira/issues/20), session with Claude Code, 2026-12-23; tested in `apps/core/src/tries.test.ts`.

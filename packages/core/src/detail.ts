@@ -1,11 +1,11 @@
-import type { StepDetail, TaskDetail } from "@mira/contract/api";
+import type { StepDetail, TryDetail } from "@mira/contract/api";
 import type { FactoryEvent } from "@mira/contract/factory-log";
 
-// Everything one task's log says about its steps, in the order `tasksFrom` lists them.
-export function detailFrom(events: FactoryEvent[]): TaskDetail {
+// Everything one try's log says about its steps, in the order `triesFrom` lists them.
+export function detailFrom(events: FactoryEvent[]): TryDetail {
 	const steps: StepDetail[] = [];
 	let reason: string | null = null;
-	let estimate: TaskDetail["estimate"] = null;
+	let estimate: TryDetail["estimate"] = null;
 
 	for (const event of events) {
 		if (event.type === "run.finished" && event.points !== undefined) {

@@ -1,4 +1,5 @@
-import type { GitHubStatus, QueuedIssue, Task } from "@mira/contract/api";
+import type { GitHubStatus, QueuedIssue, TryState } from "@mira/contract/api";
+import type { Task } from "@mira/core/tasks";
 import { CopyCommand } from "./copy-command.tsx";
 import { duration, projectName } from "./format.ts";
 import { freshnessOf, lastChecked } from "./status-line.tsx";
@@ -7,20 +8,20 @@ import { IssueLink, PullRequestLink } from "./github-links.tsx";
 import { ASKS, waitsSince } from "./task-view.ts";
 
 // The states that ask you to act on the pull request.
-const HAS_PULL_REQUEST: ReadonlySet<Task["state"]> = new Set(["review", "ci_failed"]);
+const HAS_PULL_REQUEST: ReadonlySet<TryState> = new Set(["review", "ci_failed"]);
 
 type WaitingProps = {
 	tasks: Task[];
 	github: GitHubStatus;
 	now: number;
-	onOpen: (id: string) => void;
+	onOpen: (key: string) => void;
 };
 
 // The one that waited longest comes first.
 export function WaitingForYou({ tasks, github, now, onOpen }: WaitingProps) {
 	const waiting = tasks
-		.filter((task) => task.needsYou)
-		.sort((a, b) => waitsSince(a) - waitsSince(b));
+		.filter(({ latest }) => latest.needsYou)
+		.sort((a, b) => waitsSince(a.latest) - waitsSince(b.latest));
 
 	return (
 		<section aria-labelledby="waiting">
@@ -31,16 +32,18 @@ export function WaitingForYou({ tasks, github, now, onOpen }: WaitingProps) {
 			{waiting.length === 0 ? null : (
 				<ul className="panel asks">
 					{waiting.map((task) => (
-						<li key={task.id} data-tone="you">
-							<strong>{ASKS[task.state]}</strong>
+						<li key={task.key} data-tone="you">
+							<strong>{ASKS[task.latest.state]}</strong>
 							<TaskButton task={task} onOpen={onOpen} />
 							<p className="muted">
-								{projectName(task.project)}, for {duration(now - waitsSince(task))}
+								{projectName(task.project)}, for {duration(now - waitsSince(task.latest))}
 							</p>
-							{task.state === "interrupted" ? <CopyCommand command="factory dev" /> : null}
+							{task.latest.state === "interrupted" ? <CopyCommand command="factory dev" /> : null}
 							<p className="row-links">
-								{HAS_PULL_REQUEST.has(task.state) ? <PullRequestLink task={task} /> : null}
-								<IssueLink task={task} />
+								{HAS_PULL_REQUEST.has(task.latest.state) ? (
+									<PullRequestLink of={task.latest} />
+								) : null}
+								<IssueLink of={task} />
 							</p>
 						</li>
 					))}
@@ -104,7 +107,7 @@ export function UpNext({ queue, factoryOn, unread, allUnread, isFresh }: UpNextP
 							<p>{item.title}</p>
 							<p className="muted">{projectName(item.project)}</p>
 							<p className="row-links">
-								<IssueLink task={item} />
+								<IssueLink of={item} />
 							</p>
 						</li>
 					))}

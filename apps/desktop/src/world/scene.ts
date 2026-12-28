@@ -1,7 +1,8 @@
-import type { QueuedIssue, Step, Task, TaskDetail } from "@mira/contract/api";
+import type { QueuedIssue, Step, Try, TryDetail } from "@mira/contract/api";
 import type { Log } from "@mira/contract/factory-log";
 import { detailFrom } from "@mira/core/detail";
 import { DAY_MS } from "@mira/core/moment";
+import { keyOf, tasksOf } from "@mira/core/tasks";
 import { duration } from "../format.ts";
 import { titleOf } from "../task-button.tsx";
 import { describe, isRunning, liveOf, RESULTS, stageName, waitsSince } from "../task-view.ts";
@@ -16,7 +17,7 @@ import {
 	spotIn,
 } from "./map.ts";
 
-// "idle" without a task, "quiet" when its agent has done nothing for a while, "stuck" when it can't go on.
+// "idle" without a try, "quiet" when its agent has done nothing for a while, "stuck" when it can't go on.
 export type Mood = "idle" | "work" | "quiet" | "stuck";
 
 export type Crate = {
@@ -24,8 +25,6 @@ export type Crate = {
 	key: string;
 	project: string;
 	issue: string;
-	// Null for an issue that waits on GitHub, without a task yet.
-	task: string | null;
 	place: PlaceName;
 	spot: Spot;
 	label: string;
@@ -55,76 +54,73 @@ export const PIECES = 6;
 
 const WRITES: ReadonlySet<string> = new Set(["Write", "Edit"]);
 
-const keyOf = ({ project, issue }: QueuedIssue | Task) => `${project}#${issue}`;
-
 export const isRecent = (at: string | null, moment: number) =>
 	at !== null && Date.parse(at) <= moment && Date.parse(at) > moment - DAY_MS;
 
-// What stands where on the island. `tasks`, `queue` and `logs` hold what was known at `moment`.
+// What stands where on the island. `tries`, `queue` and `logs` hold what was known at `moment`.
 // O(n) in events of the last day, on every tick of the clock: about 700 on a busy one.
 export function sceneAt(
 	rooms: Rooms,
-	tasks: Task[],
+	tries: Try[],
 	queue: QueuedIssue[],
 	logs: Log[],
 	moment: number,
 ): Scene {
 	const details = new Map(logs.map((log) => [log.id, detailFrom(log.events)]));
-	const latest = [...new Map(tasks.map((task) => [keyOf(task), task])).values()];
+	const latest = tasksOf(tries).map((task) => task.latest);
 	const atWork = [
 		...latest.filter(isRunning),
 		// Last, so one that waits for CI never takes the bench of one that works.
-		...latest.filter((task) => task.state === "ci"),
+		...latest.filter((aTry) => aTry.state === "ci"),
 	];
-	const crateOf = (task: Task, place: PlaceName, spot: Spot, where: string): Crate => ({
-		key: keyOf(task),
-		project: task.project,
-		issue: task.issue,
-		task: task.id,
+	const crateOf = (aTry: Try, place: PlaceName, spot: Spot, where: string): Crate => ({
+		key: keyOf(aTry),
+		project: aTry.project,
+		issue: aTry.issue,
 		place,
 		spot,
-		label: `#${task.issue} ${titleOf(task)}: ${where}`,
-		...contentOf(details.get(task.id), place),
-		isBack: place === "implement" && task.steps.at(-2)?.stage === "review",
+		label: `#${aTry.issue} ${titleOf(aTry)}: ${where}`,
+		...contentOf(details.get(aTry.id), place),
+		isBack: place === "implement" && aTry.steps.at(-2)?.stage === "review",
 	});
 	const seats = rooms.flatMap((room) =>
 		atWork
-			.filter((task) => roomOf(rooms, task.steps.at(-1)) === room.name)
-			.map((task, index) => ({
+			.filter((aTry) => roomOf(rooms, aTry.steps.at(-1)) === room.name)
+			.map((aTry, index) => ({
 				room,
 				bench: room.benches[index],
-				task,
+				aTry,
 				spot: spotAt(room, index),
 			})),
 	);
-	const byEnd = (a: Task, b: Task) =>
+	const byEnd = (a: Try, b: Try) =>
 		Date.parse(a.decidedAt ?? a.endedAt ?? "") - Date.parse(b.decidedAt ?? b.endedAt ?? "");
 	const merged = latest.filter(
-		(task) => task.state === "merged" && isRecent(task.decidedAt, moment),
+		(aTry) => aTry.state === "merged" && isRecent(aTry.decidedAt, moment),
 	);
 
 	return {
 		rooms,
 		crates: [
 			...queue.map((issue, index) => waiting(issue, index)),
-			...seats.map(({ room, task, spot }) => crateOf(task, room.name, spot, stageName(room.name))),
+			...seats.map(({ room, aTry, spot }) => crateOf(aTry, room.name, spot, stageName(room.name))),
 			...latest
-				.filter((task) => task.needsYou)
+				.filter((aTry) => aTry.needsYou)
 				.sort((a, b) => waitsSince(a) - waitsSince(b))
-				.map((task, index) =>
-					crateOf(task, "you", spotIn("you", index), RESULTS[task.state].label),
+				.map((aTry, index) =>
+					crateOf(aTry, "you", spotIn("you", index), RESULTS[aTry.state].label),
 				),
 			...merged
 				.sort(byEnd)
-				.map((task, index) => crateOf(task, "truck", spotIn("truck", index), "Merged")),
+				.map((aTry, index) => crateOf(aTry, "truck", spotIn("truck", index), "Merged")),
 		].sort((a, b) => depth(a.spot) - depth(b.spot)),
 		workers: rooms.flatMap((room) =>
 			room.benches.map((bench) =>
-				workerAt(room, bench, seats.find((seat) => seat.bench === bench)?.task, moment),
+				workerAt(room, bench, seats.find((seat) => seat.bench === bench)?.aTry, moment),
 			),
 		),
-		boards: boardsOf(tasks, details, seats),
-		costs: costsOf(rooms, tasks, moment),
+		boards: boardsOf(tries, details, seats),
+		costs: costsOf(rooms, tries, moment),
 	};
 }
 
@@ -142,7 +138,6 @@ const waiting = (issue: QueuedIssue, index: number): Crate => ({
 	key: keyOf(issue),
 	project: issue.project,
 	issue: issue.issue,
-	task: null,
 	place: "queue",
 	spot: spotIn("queue", index),
 	label: `#${issue.issue} ${issue.title}: Up next, on GitHub`,
@@ -153,7 +148,7 @@ const waiting = (issue: QueuedIssue, index: number): Crate => ({
 });
 
 // A crate gets a piece for each file its agent writes or edits.
-function contentOf(detail: TaskDetail | undefined, place: PlaceName) {
+function contentOf(detail: TryDetail | undefined, place: PlaceName) {
 	const steps = detail?.steps ?? [];
 	const isOpen = ["triage", "architect", "implement"].includes(place);
 	const checks = steps.filter((step) => step.checks.length > 0).at(-1)?.checks;
@@ -167,15 +162,15 @@ function contentOf(detail: TaskDetail | undefined, place: PlaceName) {
 	};
 }
 
-function workerAt(room: Room, bench: number, task: Task | undefined, moment: number): Worker {
-	if (task === undefined) {
+function workerAt(room: Room, bench: number, aTry: Try | undefined, moment: number): Worker {
+	if (aTry === undefined) {
 		return { room: room.name, bench, mood: "idle", skills: [], says: "" };
 	}
 
-	const step = task.steps.at(-1);
+	const step = aTry.steps.at(-1);
 	const skills = [...new Set([...(step?.skills ?? []), ...(step?.givenSkills ?? [])])];
 
-	return { room: room.name, bench, skills, ...moodOf(task, moment) };
+	return { room: room.name, bench, skills, ...moodOf(aTry, moment) };
 }
 
 // Fits over a robot; the rows under the island say the rest.
@@ -186,42 +181,42 @@ const BRIEF: Record<string, string> = {
 	"Moving to the next step": "Moving on",
 };
 
-function moodOf(task: Task, moment: number): Pick<Worker, "mood" | "says"> {
-	if (task.state === "ci") {
+function moodOf(aTry: Try, moment: number): Pick<Worker, "mood" | "says"> {
+	if (aTry.state === "ci") {
 		return { mood: "work", says: "CI running" };
 	}
 
-	if (task.state !== "working") {
-		return { mood: "stuck", says: RESULTS[task.state].label };
+	if (aTry.state !== "working") {
+		return { mood: "stuck", says: RESULTS[aTry.state].label };
 	}
 
-	const { tone, label } = liveOf(task, moment);
+	const { tone, label } = liveOf(aTry, moment);
 
 	if (tone === "work") {
 		return { mood: "work", says: (BRIEF[label] ?? label).slice(0, 12) };
 	}
 
-	const step = task.steps.at(-1);
-	const last = step?.endedAt ?? step?.lastAction?.at ?? step?.startedAt ?? task.startedAt;
+	const step = aTry.steps.at(-1);
+	const last = step?.endedAt ?? step?.lastAction?.at ?? step?.startedAt ?? aTry.startedAt;
 
 	return { mood: "quiet", says: `Silent ${duration(moment - Date.parse(last))}` };
 }
 
 // Where an agent did something last. Null when nothing runs.
-export function busiestRoom(rooms: Rooms, tasks: Task[]): RoomName | null {
-	const lastSign = ({ steps, startedAt }: Task) =>
+export function busiestRoom(rooms: Rooms, tries: Try[]): RoomName | null {
+	const lastSign = ({ steps, startedAt }: Try) =>
 		Date.parse(steps.at(-1)?.lastAction?.at ?? steps.at(-1)?.startedAt ?? startedAt);
-	const [busiest] = tasks.filter(isRunning).sort((a, b) => lastSign(b) - lastSign(a));
+	const [busiest] = tries.filter(isRunning).sort((a, b) => lastSign(b) - lastSign(a));
 
 	return busiest === undefined ? null : roomOf(rooms, busiest.steps.at(-1));
 }
 
-type Seat = { room: Room; task: Task };
+type Seat = { room: Room; aTry: Try };
 
 // What triage and review said last, and what is being done in implement.
-function boardsOf(tasks: Task[], details: ReadonlyMap<string, TaskDetail>, seats: Seat[]): Boards {
+function boardsOf(tries: Try[], details: ReadonlyMap<string, TryDetail>, seats: Seat[]): Boards {
 	const said = (stage: RoomName) =>
-		tasks
+		tries
 			.flatMap(({ id, issue, steps }) =>
 				steps.map(({ stage: of, endedAt }, index) => ({
 					of,
@@ -235,10 +230,10 @@ function boardsOf(tasks: Task[], details: ReadonlyMap<string, TaskDetail>, seats
 			.at(-1)?.text ?? "";
 	const actions = seats
 		.filter(({ room }) => room.name === "implement")
-		.flatMap(({ task }) =>
-			(details.get(task.id)?.steps.at(-1)?.actions ?? []).map((action) => ({
+		.flatMap(({ aTry }) =>
+			(details.get(aTry.id)?.steps.at(-1)?.actions ?? []).map((action) => ({
 				at: action.at,
-				text: `#${task.issue} ${describe(action).label} ${withoutFolders(describe(action).detail)}`,
+				text: `#${aTry.issue} ${describe(action).label} ${withoutFolders(describe(action).detail)}`,
 			})),
 		)
 		.sort((a, b) => a.at.localeCompare(b.at))
@@ -278,10 +273,10 @@ export function wrap(text: string, columns: number, rows: number): string[] {
 	return lines;
 }
 
-function costsOf(rooms: Rooms, tasks: Task[], moment: number): Scene["costs"] {
+function costsOf(rooms: Rooms, tries: Try[], moment: number): Scene["costs"] {
 	const costs = { triage: 0, architect: 0, implement: 0, review: 0, pr: 0 };
 
-	for (const step of tasks.flatMap((task) => task.steps)) {
+	for (const step of tries.flatMap((aTry) => aTry.steps)) {
 		if (isRecent(step.endedAt, moment)) {
 			costs[roomOf(rooms, step)] += step.costUsd ?? 0;
 		}

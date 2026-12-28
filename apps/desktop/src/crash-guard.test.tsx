@@ -4,10 +4,10 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { Screens } from "./screens.tsx";
-import { at, githubAt, passed, task } from "./test-tasks.ts";
+import { at, githubAt, passed, aTry } from "./test-tries.ts";
 
 const snapshot = (more: Partial<Snapshot> = {}): Snapshot => ({
-	tasks: [task({ title: "Sort notes", state: "merged", endedAt: at(9) })],
+	tries: [aTry({ title: "Sort notes", state: "merged", endedAt: at(9) })],
 	queue: [],
 	unread: [],
 	github: githubAt(30),
@@ -77,7 +77,7 @@ describe("a crash", () => {
 		const steps = [{ ...passed("implement", 0, 9, 1, "end"), givenSkills: broken }];
 
 		app = open(
-			snapshot({ tasks: [task({ title: "Sort notes", state: "merged", endedAt: at(9), steps })] }),
+			snapshot({ tries: [aTry({ title: "Sort notes", state: "merged", endedAt: at(9), steps })] }),
 		);
 		press("Sort notes");
 

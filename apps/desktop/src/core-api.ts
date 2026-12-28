@@ -1,19 +1,14 @@
-import {
-	type Snapshot,
-	snapshotSchema,
-	type TaskDetail,
-	taskDetailSchema,
-} from "@mira/contract/api";
+import { type Snapshot, snapshotSchema, type TryDetail, tryDetailSchema } from "@mira/contract/api";
 import { type Log, logSchema } from "@mira/contract/factory-log";
 import type { Handshake } from "@mira/contract/handshake";
 
 // Parsed on arrival: the core is another process (ADR-0012).
 export async function fetchSnapshot(core: Handshake): Promise<Snapshot> {
-	return snapshotSchema.parse(await get(core, "/tasks"));
+	return snapshotSchema.parse(await get(core, "/tries"));
 }
 
-export async function fetchDetail(core: Handshake, id: string): Promise<TaskDetail> {
-	return taskDetailSchema.parse(await get(core, `/tasks/${id}`));
+export async function fetchDetail(core: Handshake, id: string): Promise<TryDetail> {
+	return tryDetailSchema.parse(await get(core, `/tries/${id}`));
 }
 
 export async function fetchRecent(core: Handshake): Promise<Log[]> {

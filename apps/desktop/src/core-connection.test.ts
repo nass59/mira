@@ -46,7 +46,7 @@ describe("watchCore", () => {
 		expect(statuses).toEqual(["connected"]);
 	});
 
-	it("asks for the tasks when the stream opens, and after each change", () => {
+	it("asks for the tries when the stream opens, and after each change", () => {
 		const { source, changes } = watch();
 
 		source.dispatchEvent(new Event("ready"));

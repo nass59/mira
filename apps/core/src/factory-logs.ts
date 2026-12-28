@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import type { Snapshot, TaskDetail } from "@mira/contract/api";
+import type { Snapshot, TryDetail } from "@mira/contract/api";
 import {
 	type FactoryEvent,
 	factoryEventSchema,
@@ -11,13 +11,13 @@ import { branchesToAsk, withDecisions } from "@mira/core/decisions";
 import { detailFrom } from "@mira/core/detail";
 import { recentLogs } from "@mira/core/moment";
 import { withGitHub } from "@mira/core/queue";
-import { tasksFrom } from "@mira/core/tasks";
+import { triesFrom } from "@mira/core/tries";
 import type { GitHub } from "./github.ts";
 
 export type FactoryLogs = {
 	snapshot(): Snapshot;
-	// Undefined for a task that has no log.
-	detail(id: string): TaskDetail | undefined;
+	// Undefined for a try that has no log.
+	detail(id: string): TryDetail | undefined;
 	// The logs of the last 24 hours, whole, with the decisions only GitHub knows.
 	recent(): Log[];
 	// Calls `listener` after the snapshot changes, until the returned function is called.
@@ -70,20 +70,20 @@ export function openFactoryLogs({
 				return { events: [] };
 			}
 
-			return { events: [], problem: `The log of task ${id} can't be opened` };
+			return { events: [], problem: `The log of try ${id} can't be opened` };
 		}
 	}
 
-	// ponytail: every task ever run, about 1 kB each. Send only recent ones once there are thousands.
+	// ponytail: every try ever run, about 1 kB each. Send only recent ones once there are thousands.
 	function snapshot(): Snapshot {
 		const { ids, problem } = listLogs(dir);
 		const logs = ids.map((id) => ({ id, ...read(id) }));
 		const branches = branchesToAsk(logs);
 		const { repositories, status } = github.read(branches);
-		const tasks = tasksFrom(withDecisions(logs, repositories), isAlive);
+		const tries = triesFrom(withDecisions(logs, repositories), isAlive);
 
 		return {
-			...withGitHub(tasks, repositories),
+			...withGitHub(tries, repositories),
 			unread: [...branches.keys()].filter((project) => !repositories.has(project)),
 			github: status,
 			factoryOn: factoryIsOn(),
@@ -107,7 +107,7 @@ export function openFactoryLogs({
 		}
 	}
 
-	function detail(id: string): TaskDetail | undefined {
+	function detail(id: string): TryDetail | undefined {
 		// The id comes from a URL, so only a listed one becomes a path.
 		return listLogs(dir).ids.includes(id) ? detailFrom(read(id).events) : undefined;
 	}
@@ -157,7 +157,7 @@ export function openFactoryLogs({
 	return { snapshot, detail, recent, watch };
 }
 
-// Task ids are UUIDv7s, so sorting them by name sorts them by time.
+// Try ids are UUIDv7s, so sorting them by name sorts them by time.
 function listLogs(dir: string): { ids: string[]; problem?: string } {
 	try {
 		const entries = readdirSync(dir, { withFileTypes: true });
@@ -199,7 +199,7 @@ function parseLog(id: string, text: string): Parsed {
 
 	return {
 		events,
-		problem: `The log of task ${id} has ${unread} ${unread === 1 ? "line" : "lines"} Mira can't read`,
+		problem: `The log of try ${id} has ${unread} ${unread === 1 ? "line" : "lines"} Mira can't read`,
 	};
 }
 

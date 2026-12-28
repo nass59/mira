@@ -5,7 +5,7 @@ import { PID, PORT, readUntil, request, startCore } from "./test-core.ts";
 
 const at = (minute: number) => `2026-01-15T10:${String(minute).padStart(2, "0")}:00.000Z`;
 
-const BRANCH = "factory/7-task-a";
+const BRANCH = "factory/7-try-a";
 
 // Events with every field the factory writes, not only the ones Mira reads.
 const started = {
@@ -21,14 +21,14 @@ const runStarted = (minute: number, stage: string) => ({
 	ts: at(minute),
 	type: "run.started",
 	stage,
-	runId: `task-a-${stage}`,
+	runId: `try-a-${stage}`,
 	maxBudgetUsd: 6,
 });
 const action = (minute: number, tool: string, summary: string) => ({
 	ts: at(minute),
 	type: "run.activity",
 	stage: "implement",
-	runId: "task-a-implement",
+	runId: "try-a-implement",
 	tool,
 	summary,
 });
@@ -36,7 +36,7 @@ const runFinished = (minute: number, stage: string, next: string, costUsd: numbe
 	ts: at(minute),
 	type: "run.finished",
 	stage,
-	runId: `task-a-${stage}`,
+	runId: `try-a-${stage}`,
 	outcome: "ok",
 	summary: "Done.",
 	costUsd,
@@ -64,22 +64,22 @@ const decided = (minute: number, decision: string) => ({
 	pullRequest: { number: 12, branch: BRANCH },
 });
 
-describe("tasks", () => {
-	it("knows the pull request of a task whose log only says how it was decided", async () => {
+describe("tries", () => {
+	it("knows the pull request of a try whose log only says how it was decided", async () => {
 		const core = startCore();
 
-		core.write("task-a", started, finished(5, "handed_back"), decided(9, "approved"));
+		core.write("try-a", started, finished(5, "handed_back"), decided(9, "approved"));
 
-		const { tasks } = await core.snapshot();
+		const { tries } = await core.snapshot();
 
-		expect(tasks).toMatchObject([{ state: "merged", pullRequest: 12 }]);
+		expect(tries).toMatchObject([{ state: "merged", pullRequest: 12 }]);
 	});
 
-	it("shows a running task with its steps, costs, skills and latest action", async () => {
+	it("shows a running try with its steps, costs, skills and latest action", async () => {
 		const core = startCore();
 
 		core.write(
-			"task-a",
+			"try-a",
 			started,
 			runStarted(1, "triage"),
 			runFinished(2, "triage", "implement", 0.25),
@@ -88,12 +88,12 @@ describe("tasks", () => {
 			action(5, "Write", "src/cart.ts"),
 		);
 
-		const { tasks, problems } = await core.snapshot();
+		const { tries, problems } = await core.snapshot();
 
 		expect(problems).toEqual([]);
-		expect(tasks).toEqual([
+		expect(tries).toEqual([
 			{
-				id: "task-a",
+				id: "try-a",
 				project: "acme/shop",
 				issue: "7",
 				state: "working",
@@ -161,29 +161,29 @@ describe("tasks", () => {
 		{ events: [finished(21, "handed_back")], state: "handed_back" },
 		{ events: [finished(21, "failed")], state: "failed" },
 		{ events: [finished(21, "stopped")], state: "stopped" },
-	])("shows a task that ended as $state", async ({ events, state }) => {
+	])("shows a try that ended as $state", async ({ events, state }) => {
 		const core = startCore();
 
-		core.write("task-a", started, runStarted(1, "implement"), ...events);
+		core.write("try-a", started, runStarted(1, "implement"), ...events);
 
-		expect((await core.snapshot()).tasks).toMatchObject([{ state, endedAt: at(21) }]);
+		expect((await core.snapshot()).tries).toMatchObject([{ state, endedAt: at(21) }]);
 	});
 
 	it("says when a draft became ready, also for the change round on it", async () => {
 		const core = startCore();
 		const round = { ...started, ts: at(22) };
 
-		core.write("task-a", started, draft, finished(21, "done"));
-		core.write("task-b", round, finished(24, "done"));
+		core.write("try-a", started, draft, finished(21, "done"));
+		core.write("try-b", round, finished(24, "done"));
 
-		expect((await core.snapshot()).tasks).toMatchObject([
+		expect((await core.snapshot()).tries).toMatchObject([
 			{ state: "ci", readyAt: null },
 			{ state: "ci", readyAt: null },
 		]);
 
-		core.write("task-a", ready(25));
+		core.write("try-a", ready(25));
 
-		expect((await core.snapshot()).tasks).toMatchObject([
+		expect((await core.snapshot()).tries).toMatchObject([
 			{ state: "review", readyAt: at(25) },
 			{ state: "review", readyAt: at(25) },
 		]);
@@ -191,36 +191,36 @@ describe("tasks", () => {
 
 	it("waits for CI again after a change round on a draft whose CI failed", async () => {
 		const core = startCore();
-		const states = async () => (await core.snapshot()).tasks.map(({ state }) => state);
+		const states = async () => (await core.snapshot()).tries.map(({ state }) => state);
 
-		core.write("task-a", started, draft, finished(21, "done"), ci(23, "failed"));
-		core.write("task-b", { ...started, ts: at(24) }, finished(26, "done"));
+		core.write("try-a", started, draft, finished(21, "done"), ci(23, "failed"));
+		core.write("try-b", { ...started, ts: at(24) }, finished(26, "done"));
 
 		expect(await states()).toEqual(["ci_failed", "ci"]);
 
-		core.write("task-a", ci(28, "failed"));
+		core.write("try-a", ci(28, "failed"));
 
 		expect(await states()).toEqual(["ci_failed", "ci_failed"]);
-		// Your wait on the round's task counts from there.
-		expect((await core.snapshot()).tasks.at(-1)).toMatchObject({ ciFailedAt: at(28) });
+		// Your wait on the round's try counts from there.
+		expect((await core.snapshot()).tries.at(-1)).toMatchObject({ ciFailedAt: at(28) });
 	});
 
-	it("shows each step's model and given skills, and the task's daily limits", async () => {
+	it("shows each step's model and given skills, and the try's daily limits", async () => {
 		const core = startCore();
 		const caps = { runUsd: 6, deliveryUsd: 15, dayUsd: 30, deliveriesPerDay: 10 };
 
 		core.write(
-			"task-a",
+			"try-a",
 			{ ...started, caps },
 			{ ...runStarted(1, "implement"), model: "claude-opus-5-5", skills: ["tdd"] },
 		);
-		core.write("task-b", { ...started, branch: "factory/8" }, runStarted(1, "implement"));
+		core.write("try-b", { ...started, branch: "factory/8" }, runStarted(1, "implement"));
 
-		const { tasks } = await core.snapshot();
+		const { tries } = await core.snapshot();
 
-		expect(tasks).toMatchObject([
+		expect(tries).toMatchObject([
 			{
-				dailyLimits: { usd: 30, tasks: 10 },
+				dailyLimits: { usd: 30, tries: 10 },
 				steps: [{ model: "claude-opus-5-5", givenSkills: ["tdd"], skills: [] }],
 			},
 			{ dailyLimits: null, steps: [{ model: null, givenSkills: [] }] },
@@ -231,46 +231,46 @@ describe("tasks", () => {
 		const core = startCore();
 		const paused = { ts: at(5), type: "delivery.paused", stage: "review", until: at(50) };
 
-		core.write("task-a", started, runStarted(1, "review"), paused);
+		core.write("try-a", started, runStarted(1, "review"), paused);
 
 		const whilePaused = await core.snapshot();
 
-		core.write("task-a", runStarted(50, "review"));
+		core.write("try-a", runStarted(50, "review"));
 
 		const after = await core.snapshot();
 
-		expect(whilePaused.tasks).toMatchObject([{ state: "paused", pausedUntil: at(50) }]);
-		expect(after.tasks).toMatchObject([{ state: "working", pausedUntil: null }]);
+		expect(whilePaused.tries).toMatchObject([{ state: "paused", pausedUntil: at(50) }]);
+		expect(after.tries).toMatchObject([{ state: "working", pausedUntil: null }]);
 	});
 
-	it("shows a task as interrupted once its factory process is gone", async () => {
+	it("shows a try as interrupted once its factory process is gone", async () => {
 		const core = startCore();
 
-		core.write("task-a", started, runStarted(1, "implement"));
+		core.write("try-a", started, runStarted(1, "implement"));
 		core.alive.clear();
 
-		expect((await core.snapshot()).tasks).toMatchObject([{ state: "interrupted" }]);
+		expect((await core.snapshot()).tries).toMatchObject([{ state: "interrupted" }]);
 	});
 
-	it("shows a refused task as handed back", async () => {
+	it("shows a refused try as handed back", async () => {
 		const core = startCore();
 
-		core.write("task-a", { ...started, type: "delivery.refused", why: "the daily limit" });
+		core.write("try-a", { ...started, type: "delivery.refused", why: "the daily limit" });
 
-		expect((await core.snapshot()).tasks).toMatchObject([
+		expect((await core.snapshot()).tries).toMatchObject([
 			{ state: "handed_back", endedAt: at(0), steps: [] },
 		]);
 	});
 
-	it("gives a change round the pull request and decision of the task that opened it", async () => {
+	it("gives a change round the pull request and decision of the try that opened it", async () => {
 		const core = startCore();
 
-		core.write("task-a", started, opened, finished(21, "done"), decided(50, "approved"));
-		core.write("task-b", { ...started, ts: at(30), round: 1 }, finished(40, "done"));
+		core.write("try-a", started, opened, finished(21, "done"), decided(50, "approved"));
+		core.write("try-b", { ...started, ts: at(30), round: 1 }, finished(40, "done"));
 
-		expect((await core.snapshot()).tasks).toMatchObject([
-			{ id: "task-a", state: "merged", pullRequest: 12 },
-			{ id: "task-b", state: "merged", pullRequest: 12 },
+		expect((await core.snapshot()).tries).toMatchObject([
+			{ id: "try-a", state: "merged", pullRequest: 12 },
+			{ id: "try-b", state: "merged", pullRequest: 12 },
 		]);
 	});
 });
@@ -279,43 +279,43 @@ describe("logs Mira can't fully read", () => {
 	it("skips an event type it does not know", async () => {
 		const core = startCore();
 
-		core.write("task-a", started, { ts: at(1), type: "coffee.brewed" });
+		core.write("try-a", started, { ts: at(1), type: "coffee.brewed" });
 
-		expect(await core.snapshot()).toMatchObject({ problems: [], tasks: [{ state: "working" }] });
+		expect(await core.snapshot()).toMatchObject({ problems: [], tries: [{ state: "working" }] });
 	});
 
-	it("reports broken lines and still shows every task", async () => {
+	it("reports broken lines and still shows every try", async () => {
 		const core = startCore();
 
-		core.write("task-a", started, "{ not json", { ts: at(1), type: "run.started" });
-		core.write("task-b", { ...started, ticket: "8", branch: "factory/8-task-b" });
+		core.write("try-a", started, "{ not json", { ts: at(1), type: "run.started" });
+		core.write("try-b", { ...started, ticket: "8", branch: "factory/8-try-b" });
 
-		const { tasks, problems } = await core.snapshot();
+		const { tries, problems } = await core.snapshot();
 
-		expect(tasks.map((task) => task.issue)).toEqual(["7", "8"]);
-		expect(problems).toEqual(["The log of task task-a has 2 lines Mira can't read"]);
+		expect(tries.map((aTry) => aTry.issue)).toEqual(["7", "8"]);
+		expect(problems).toEqual(["The log of try try-a has 2 lines Mira can't read"]);
 	});
 
 	it("reports a log it may not open and still shows the others", async () => {
 		const core = startCore();
 
-		core.write("task-a", started);
-		core.write("task-b", { ...started, ticket: "8", branch: "factory/8-task-b" });
-		chmodSync(join(core.home, "deliveries", "task-a", "events.jsonl"), 0o000);
+		core.write("try-a", started);
+		core.write("try-b", { ...started, ticket: "8", branch: "factory/8-try-b" });
+		chmodSync(join(core.home, "deliveries", "try-a", "events.jsonl"), 0o000);
 
-		const { tasks, problems } = await core.snapshot();
+		const { tries, problems } = await core.snapshot();
 
-		expect(tasks.map((task) => task.issue)).toEqual(["8"]);
-		expect(problems).toEqual(["The log of task task-a can't be opened"]);
+		expect(tries.map((aTry) => aTry.issue)).toEqual(["8"]);
+		expect(problems).toEqual(["The log of try try-a can't be opened"]);
 	});
 
 	it("waits for the end of a line the factory is still writing", async () => {
 		const core = startCore();
 		const line = JSON.stringify(runStarted(1, "triage"));
 
-		core.write("task-a", started);
+		core.write("try-a", started);
 
-		const file = join(core.home, "deliveries", "task-a", "events.jsonl");
+		const file = join(core.home, "deliveries", "try-a", "events.jsonl");
 
 		appendFileSync(file, line.slice(0, 20));
 
@@ -325,13 +325,13 @@ describe("logs Mira can't fully read", () => {
 
 		const whole = await core.snapshot();
 
-		expect(half).toMatchObject({ problems: [], tasks: [{ steps: [] }] });
-		expect(whole).toMatchObject({ problems: [], tasks: [{ steps: [{ stage: "triage" }] }] });
+		expect(half).toMatchObject({ problems: [], tries: [{ steps: [] }] });
+		expect(whole).toMatchObject({ problems: [], tries: [{ steps: [{ stage: "triage" }] }] });
 	});
 
-	it("shows nothing before the factory's first task", async () => {
+	it("shows nothing before the factory's first try", async () => {
 		expect(await startCore().snapshot()).toEqual({
-			tasks: [],
+			tries: [],
 			queue: [],
 			unread: [],
 			github: { answeredAt: null, silentSince: null, unanswered: [], problem: null },
@@ -363,13 +363,13 @@ describe("event stream", () => {
 	it("says the logs changed after a new event, and after the factory process ends", async () => {
 		const core = startCore();
 
-		core.write("task-a", started);
+		core.write("try-a", started);
 
 		const response = await core.handler(request("/events"), PORT);
 		const reader = response.body?.getReader();
 		const count = (received: string) => received.split("event: changed").length - 1;
 
-		core.write("task-a", runStarted(1, "triage"));
+		core.write("try-a", runStarted(1, "triage"));
 
 		const received = await readUntil(reader, (text) => {
 			if (count(text) === 1) {
@@ -380,20 +380,20 @@ describe("event stream", () => {
 		});
 
 		expect(received).toContain("event: ready");
-		expect((await core.snapshot()).tasks).toMatchObject([{ state: "interrupted" }]);
+		expect((await core.snapshot()).tries).toMatchObject([{ state: "interrupted" }]);
 	});
 
 	it("writes nothing in the factory's folder", async () => {
 		const core = startCore();
 
-		core.write("task-a", started);
+		core.write("try-a", started);
 		core.mark(999);
 		await core.snapshot();
 
 		expect(readdirSync(core.home, { recursive: true }).sort()).toEqual([
 			"deliveries",
-			"deliveries/task-a",
-			"deliveries/task-a/events.jsonl",
+			"deliveries/try-a",
+			"deliveries/try-a/events.jsonl",
 			"pids",
 			"pids/999",
 		]);

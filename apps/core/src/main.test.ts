@@ -38,7 +38,7 @@ async function launch(home: string): Promise<Handshake> {
 
 // The other tests run under Node, with a fake for whether a process lives.
 describe("core under Bun", () => {
-	it("serves the tasks of FACTORY_HOME, and knows which factory process still runs", async () => {
+	it("serves the tries of FACTORY_HOME, and knows which factory process still runs", async () => {
 		const home = mkdtempSync(join(tmpdir(), "mira-factory-"));
 		const started = {
 			ts: "2026-01-15T10:00:00.000Z",
@@ -47,16 +47,16 @@ describe("core under Bun", () => {
 			ticket: "7",
 		};
 
-		writeLog(home, "task-a", [{ ...started, branch: "factory/7-a", pid: process.pid }]);
-		writeLog(home, "task-b", [{ ...started, branch: "factory/7-b", pid: 2 ** 30 }]);
-		writeLog(home, "task-c", [{ ...started, branch: "factory/7-c" }]);
+		writeLog(home, "try-a", [{ ...started, branch: "factory/7-a", pid: process.pid }]);
+		writeLog(home, "try-b", [{ ...started, branch: "factory/7-b", pid: 2 ** 30 }]);
+		writeLog(home, "try-c", [{ ...started, branch: "factory/7-c" }]);
 
 		const { port, token } = await launch(home);
-		const response = await fetch(`http://127.0.0.1:${port}/tasks`, {
+		const response = await fetch(`http://127.0.0.1:${port}/tries`, {
 			headers: { authorization: `Bearer ${token}` },
 		});
-		const { tasks } = snapshotSchema.parse(await response.json());
+		const { tries } = snapshotSchema.parse(await response.json());
 
-		expect(tasks.map((task) => task.state)).toEqual(["working", "interrupted", "interrupted"]);
+		expect(tries.map((aTry) => aTry.state)).toEqual(["working", "interrupted", "interrupted"]);
 	}, 15_000);
 });

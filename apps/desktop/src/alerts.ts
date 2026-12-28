@@ -1,4 +1,4 @@
-import type { Task } from "@mira/contract/api";
+import type { Try } from "@mira/contract/api";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { sendNotification } from "@tauri-apps/plugin-notification";
 import { projectName } from "./format.ts";
@@ -20,48 +20,48 @@ const macOS: Desktop = {
 	notify: sendNotification,
 };
 
-// Returns a function to call with each new list of tasks. It counts the waiting ones on the Dock icon, and announces
-// each thing they ask of you once. Only a task that waits since Mira opened is news: that is what keeps a restart quiet, with nothing
-// to store. The others are on the badge and on the screen. A task of an `unanswered` project is only counted: what it
+// Returns a function to call with each new list of tries. It counts the waiting ones on the Dock icon, and announces
+// each thing they ask of you once. Only a try that waits since Mira opened is news: that is what keeps a restart quiet, with nothing
+// to store. The others are on the badge and on the screen. A try of an `unanswered` project is only counted: what it
 // waits for is a guess until GitHub answers, and is announced then.
 export function createAlerts(
 	desktop: Desktop = macOS,
 	openedAt = Date.now(),
-): (tasks: Task[], unanswered?: string[]) => void {
+): (tries: Try[], unanswered?: string[]) => void {
 	const announced = new Set<string>();
 	const ran = new Set<string>();
 
-	return (tasks, unanswered = []) => {
-		const confirmed = tasks.filter((task) => !unanswered.includes(task.project));
+	return (tries, unanswered = []) => {
+		const confirmed = tries.filter((aTry) => !unanswered.includes(aTry.project));
 
-		desktop.setBadge(tasks.filter((task) => task.needsYou).length);
+		desktop.setBadge(tries.filter((aTry) => aTry.needsYou).length);
 
-		for (const task of confirmed.filter(({ needsYou }) => needsYou)) {
-			// The log does not say when a task was interrupted, but one that ran while Mira was open is news.
-			const isNews = ran.has(task.id) || waitsSince(task) >= openedAt;
+		for (const aTry of confirmed.filter(({ needsYou }) => needsYou)) {
+			// The log does not say when a try was interrupted, but one that ran while Mira was open is news.
+			const isNews = ran.has(aTry.id) || waitsSince(aTry) >= openedAt;
 
-			if (isNews && !announced.has(askOf(task))) {
-				announced.add(askOf(task));
+			if (isNews && !announced.has(askOf(aTry))) {
+				announced.add(askOf(aTry));
 				desktop.notify({
-					title: ASKS[task.state] ?? "A task needs you",
-					body: `${titleOf(task)}, in ${projectName(task.project)}`,
+					title: ASKS[aTry.state] ?? "A task needs you",
+					body: `${titleOf(aTry)}, in ${projectName(aTry.project)}`,
 				});
 			}
 		}
 
 		for (const { id, state } of confirmed) {
-			// The factory hands an interrupted task back when it next starts, which is the same news.
+			// The factory hands an interrupted try back when it next starts, which is the same news.
 			if (state === "interrupted") {
 				announced.add(`${id} handed_back`);
 			}
 		}
 
-		for (const task of tasks.filter(isRunning)) {
-			ran.add(task.id);
+		for (const aTry of tries.filter(isRunning)) {
+			ran.add(aTry.id);
 		}
 	};
 }
 
 // A draft whose CI failed asks again when a later commit fails too, or when it is ready for review.
-const askOf = ({ id, state, ciFailedAt }: Task) =>
+const askOf = ({ id, state, ciFailedAt }: Try) =>
 	state === "ci_failed" ? `${id} ${state} ${ciFailedAt}` : `${id} ${state}`;

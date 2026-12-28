@@ -4,10 +4,10 @@ import { type Replay, type Span, startOf } from "./replay.ts";
 
 type Props = { replay: Replay; spans: Span[]; colours: ReadonlyMap<string, string>; now: number };
 
-// Any moment of the last 24 hours, with a bar for each task that ran.
+// Any moment of the last 24 hours, with a bar for each try that ran.
 export function Memory({ replay, spans, colours, now }: Props) {
 	const { moment } = replay;
-	// The hours before the first task would only take room.
+	// The hours before the first try would only take room.
 	const from = startOf(spans, now);
 	const percent = (time: number) => `${(time / (now - from)) * 100}%`;
 
@@ -65,7 +65,7 @@ function buttonText({ moment, isPlaying }: Replay): string {
 
 const LANES = 3;
 
-// Tasks that ran at the same time lie above each other. Beyond three they share the last lane.
+// Tries that ran at the same time lie above each other. Beyond three they share the last lane.
 export function lanesOf(spans: Span[]): (Span & { lane: number })[] {
 	const until: number[] = [];
 

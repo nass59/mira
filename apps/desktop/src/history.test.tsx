@@ -1,20 +1,20 @@
-import type { Task } from "@mira/contract/api";
+import type { Try } from "@mira/contract/api";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 import { History } from "./history.tsx";
-import { at, passed, step, task } from "./test-tasks.ts";
+import { at, passed, step, aTry } from "./test-tries.ts";
 
 const DAY = 24 * 60;
 
-function history(tasks: Task[]) {
+function history(tries: Try[]) {
 	const html = renderToStaticMarkup(
-		<History tasks={tasks} now={Date.parse(at(30))} onOpen={() => {}} />,
+		<History tries={tries} now={Date.parse(at(30))} onOpen={() => {}} />,
 	);
 
 	return html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 }
 
-const old = task({
+const old = aTry({
 	id: "old",
 	issue: "1",
 	project: "acme/notes",
@@ -27,7 +27,7 @@ const old = task({
 	],
 });
 
-const recent = task({
+const recent = aTry({
 	id: "recent",
 	issue: "2",
 	state: "review",
@@ -51,8 +51,25 @@ describe("History", () => {
 		);
 	});
 
+	it("shows an issue once, on the day of its latest try, with the cost of all its tries", () => {
+		const again = { ...recent, issue: old.issue, project: old.project };
+		const text = history([old, again]);
+
+		expect(text).toContain("1 task, $6.50");
+		expect(text).toMatch(/Today 1 PR to review Issue #1 .*\$6\.50, 2 tries 5m, started/);
+		expect(text).not.toContain("Merged");
+		// The money was still spent on both days.
+		expect(text).toMatch(/Cost by day Today \$4\.00 Tue,? 13 January \$2\.50/);
+	});
+
 	it("says when a cost was never logged, wherever it adds up", () => {
-		const cut = task({ id: "cut", state: "stopped", endedAt: at(9), steps: [step("review", 5)] });
+		const cut = aTry({
+			id: "cut",
+			issue: "3",
+			state: "stopped",
+			endedAt: at(9),
+			steps: [step("review", 5)],
+		});
 		const text = history([recent, cut]);
 
 		expect(text).toContain("2 tasks, $4.00 + unknown");
@@ -63,7 +80,7 @@ describe("History", () => {
 
 	it("does not call the cost of a step that still runs unknown", () => {
 		const text = history([
-			task({ steps: [passed("triage", 0, 1, 0.25, "implement"), step("implement", 1)] }),
+			aTry({ steps: [passed("triage", 0, 1, 0.25, "implement"), step("implement", 1)] }),
 		]);
 
 		expect(text).toContain("1 task, $0.25 ");
@@ -76,7 +93,7 @@ describe("History", () => {
 			const start = (index - 15) * DAY;
 			const steps = [passed("implement", start, start + 1, 1, "end")];
 
-			return task({ id: `${index}`, startedAt: at(start), endedAt: at(start + 1), steps });
+			return aTry({ issue: `${index}`, startedAt: at(start), endedAt: at(start + 1), steps });
 		});
 		const text = history(days);
 		const byDay = text.slice(text.indexOf("Cost by day"), text.indexOf("Today 1"));

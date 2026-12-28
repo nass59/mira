@@ -62,7 +62,7 @@ export function createHandler({
 	};
 }
 
-const TASK = "/tasks/";
+const TRY = "/tries/";
 
 function route(request: Request, logs: FactoryLogs, heartbeatMs: number): Response {
 	const { pathname } = new URL(request.url);
@@ -71,8 +71,8 @@ function route(request: Request, logs: FactoryLogs, heartbeatMs: number): Respon
 		return notFound();
 	}
 
-	if (pathname.startsWith(TASK)) {
-		const detail = logs.detail(pathname.slice(TASK.length));
+	if (pathname.startsWith(TRY)) {
+		const detail = logs.detail(pathname.slice(TRY.length));
 
 		return detail === undefined ? notFound() : Response.json(detail);
 	}
@@ -80,12 +80,12 @@ function route(request: Request, logs: FactoryLogs, heartbeatMs: number): Respon
 	switch (pathname) {
 		case "/health":
 			return Response.json({ status: "ok" });
-		case "/tasks":
+		case "/tries":
 			return Response.json(logs.snapshot());
 		case "/recent":
 			return Response.json(logs.recent());
 		case "/events":
-			// The UI refetches /tasks on both events, so nothing is lost while it was away.
+			// The UI refetches /tries on both events, so nothing is lost while it was away.
 			return eventStream(heartbeatMs, (send) => {
 				send("event: ready\ndata: {}\n\n");
 

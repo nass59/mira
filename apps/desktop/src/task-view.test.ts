@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vite-plus/test";
 import { costOn, costText, liveOf, outcomeOf, stationsOf, timesSentBack } from "./task-view.ts";
-import { at, passed, step, task } from "./test-tasks.ts";
+import { at, passed, step, aTry } from "./test-tries.ts";
 
 const now = (minute: number) => Date.parse(at(minute));
 
-const sentBack = task({
+const sentBack = aTry({
 	steps: [
 		passed("triage", 0, 1, 0.25, "implement"),
 		passed("implement", 1, 11, 3, "review"),
@@ -14,7 +14,7 @@ const sentBack = task({
 });
 
 describe("the line of steps", () => {
-	it("goes back to implement after a review, and adds up the time and cost of both tries", () => {
+	it("goes back to implement after a review, and adds up the time and cost of both runs", () => {
 		const stations = stationsOf(sentBack, now(14));
 
 		expect(stations.map(({ name, state, note }) => [name, state, note])).toEqual([
@@ -26,10 +26,10 @@ describe("the line of steps", () => {
 		expect(timesSentBack(sentBack)).toBe(1);
 	});
 
-	it("puts the architect between triage and implement, only for a task that had one", () => {
+	it("puts the architect between triage and implement, only for a try that had one", () => {
 		const steps = [passed("triage", 0, 1, 0.25, "architect"), step("architect", 1)];
 
-		expect(stationsOf(task({ steps }), now(3)).map(({ name, state }) => [name, state])).toEqual([
+		expect(stationsOf(aTry({ steps }), now(3)).map(({ name, state }) => [name, state])).toEqual([
 			["Triage", "done"],
 			["Architect", "current"],
 			["Implement", "todo"],
@@ -39,20 +39,17 @@ describe("the line of steps", () => {
 		expect(stationsOf(sentBack, now(14)).map(({ name }) => name)).not.toContain("Architect");
 	});
 
-	it.each(["triage", "architect"])(
-		"says that %s needs an answer when it ends the task",
-		(stage) => {
-			const asks = passed(stage, 0, 1, 0.25, "end");
-			const ended = task({ state: "needs_info", steps: [asks] });
+	it.each(["triage", "architect"])("says that %s needs an answer when it ends the try", (stage) => {
+		const asks = passed(stage, 0, 1, 0.25, "end");
+		const ended = aTry({ state: "needs_info", steps: [asks] });
 
-			expect(outcomeOf(asks, ended).text).toBe("Needs an answer from you");
-		},
-	);
+		expect(outcomeOf(asks, ended).text).toBe("Needs an answer from you");
+	});
 
 	it.each(["failed", "handed_back", "stopped", "interrupted"] as const)(
-		"marks where a task that ended as %s broke off",
+		"marks where a try that ended as %s broke off",
 		(state) => {
-			const ended = task({ state, endedAt: at(9), steps: [step("implement", 4)] });
+			const ended = aTry({ state, endedAt: at(9), steps: [step("implement", 4)] });
 
 			expect(stationsOf(ended, now(60)).map((station) => [station.state, station.note])).toEqual([
 				["skipped", "not needed"],
@@ -64,7 +61,7 @@ describe("the line of steps", () => {
 	);
 
 	it("shows only a project's own stages when it uses none of the usual ones", () => {
-		const stations = stationsOf(task({ steps: [step("ping", 0)] }), now(1));
+		const stations = stationsOf(aTry({ steps: [step("ping", 0)] }), now(1));
 
 		expect(stations.map((station) => station.name)).toEqual(["ping"]);
 	});
@@ -72,7 +69,7 @@ describe("the line of steps", () => {
 
 describe("what the agent is doing", () => {
 	const working = (tool: string, summary: string) =>
-		task({ steps: [step("implement", 0, { lastAction: { at: at(2), tool, summary } })] });
+		aTry({ steps: [step("implement", 0, { lastAction: { at: at(2), tool, summary } })] });
 
 	it("says the latest action in words, with its age", () => {
 		expect(liveOf(working("Write", "src/cart.ts"), now(3))).toEqual({
@@ -95,7 +92,7 @@ describe("what the agent is doing", () => {
 		});
 	});
 
-	it("warns about an interrupted task whatever its age", () => {
+	it("warns about an interrupted try whatever its age", () => {
 		const interrupted = { ...working("Bash", "ls"), state: "interrupted" as const };
 
 		expect(liveOf(interrupted, now(2))).toMatchObject({ tone: "warn", label: "Interrupted" });
@@ -104,13 +101,13 @@ describe("what the agent is doing", () => {
 
 describe("costs", () => {
 	it("says what is not known yet, and what never will be", () => {
-		expect(costText(sentBack)).toBe("$4.25 + this step");
-		expect(costText({ ...sentBack, state: "stopped" })).toBe("$4.25 + unknown");
-		expect(costText(task({ state: "stopped", steps: [step("triage", 0)] }))).toBe("cost unknown");
+		expect(costText([sentBack])).toBe("$4.25 + this step");
+		expect(costText([{ ...sentBack, state: "stopped" }])).toBe("$4.25 + unknown");
+		expect(costText([aTry({ state: "stopped", steps: [step("triage", 0)] })])).toBe("cost unknown");
 	});
 
-	it("counts the steps that ended on a day, not the tasks that started on it", () => {
-		const overnight = task({
+	it("counts the steps that ended on a day, not the tries that started on it", () => {
+		const overnight = aTry({
 			steps: [
 				passed("implement", 0, 5, 2, "review"),
 				passed("review", 24 * 60, 24 * 60 + 1, 1, "pr"),

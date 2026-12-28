@@ -1,9 +1,9 @@
-import type { StepDetail, Task, TaskDetail } from "@mira/contract/api";
+import type { StepDetail, Try, TryDetail } from "@mira/contract/api";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 import { Markdown } from "./markdown.tsx";
 import { Story } from "./task-story.tsx";
-import { at, passed, step, task } from "./test-tasks.ts";
+import { at, passed, step, aTry } from "./test-tries.ts";
 
 const stepDetail = (more: Partial<StepDetail> = {}): StepDetail => ({
 	failure: null,
@@ -13,10 +13,10 @@ const stepDetail = (more: Partial<StepDetail> = {}): StepDetail => ({
 	...more,
 });
 
-function story(shown: Task, detail?: TaskDetail) {
+function story(shown: Try, detail?: TryDetail) {
 	const now = Date.parse(at(30));
 	const html = renderToStaticMarkup(
-		<Story task={shown} detail={detail} now={now} heading={<h2>Title</h2>} />,
+		<Story aTry={shown} detail={detail} now={now} heading={<h2>Title</h2>} />,
 	);
 
 	return html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
@@ -25,7 +25,7 @@ function story(shown: Task, detail?: TaskDetail) {
 describe("the story of a task", () => {
 	it("tells each step's outcome, time, cost, report, checks and actions", () => {
 		const text = story(
-			task({
+			aTry({
 				state: "review",
 				endedAt: at(12),
 				steps: [
@@ -76,7 +76,7 @@ describe("the story of a task", () => {
 			riskWhy: "It touches the session.",
 		};
 
-		expect(story(task(), { reason: null, estimate, steps: [] })).toMatch(
+		expect(story(aTry(), { reason: null, estimate, steps: [] })).toMatch(
 			/Points 5 Two screens change\. Risk login It touches the session\./,
 		);
 	});
@@ -84,29 +84,29 @@ describe("the story of a task", () => {
 	it("says when triage gave no points", () => {
 		const estimate = { points: null, pointsWhy: null, risk: "none", riskWhy: null };
 
-		expect(story(task(), { reason: null, estimate, steps: [] })).toMatch(
+		expect(story(aTry(), { reason: null, estimate, steps: [] })).toMatch(
 			/Points not given Risk none/,
 		);
 	});
 
 	it("leaves points and risk out for a log without them", () => {
-		expect(story(task(), { reason: null, estimate: null, steps: [] })).not.toMatch(/Points|Risk/);
+		expect(story(aTry(), { reason: null, estimate: null, steps: [] })).not.toMatch(/Points|Risk/);
 	});
 
 	it("shows a running step as working, and one cut short as stopped", () => {
 		const steps = [step("implement", 0), step("implement", 5)];
 
-		expect(story(task({ steps }))).toMatch(/Stopped before it ended.*Working now/);
+		expect(story(aTry({ steps }))).toMatch(/Stopped before it ended.*Working now/);
 	});
 
 	it("dates a task that ended on another day", () => {
-		expect(story(task({ state: "merged", endedAt: at(-2 * 24 * 60) }))).toMatch(
+		expect(story(aTry({ state: "merged", endedAt: at(-2 * 24 * 60) }))).toMatch(
 			/Merged , ended 13 January at \d\d:\d\d/,
 		);
 	});
 
 	it("says why a task without steps ended", () => {
-		const text = story(task({ state: "handed_back", endedAt: at(0) }), {
+		const text = story(aTry({ state: "handed_back", endedAt: at(0) }), {
 			reason: "the daily limit",
 			estimate: null,
 			steps: [],
