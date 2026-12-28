@@ -14,15 +14,11 @@ const SILENT_AFTER_MS = 2 * 60_000;
 
 type Props = { github: GitHubStatus; now: number };
 
-// "none" is without a project to ask about, and "checking" before the first answer.
+// "checking" is before the first answer.
 export function freshnessOf(
 	{ answeredAt, silentSince }: GitHubStatus,
 	now: number,
-): "none" | "checking" | "fresh" | "silent" {
-	if (silentSince === null) {
-		return "none";
-	}
-
+): "checking" | "fresh" | "silent" {
 	if (now - Date.parse(silentSince) >= SILENT_AFTER_MS) {
 		return "silent";
 	}

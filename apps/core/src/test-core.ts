@@ -21,11 +21,22 @@ const nothing = async () => {
 	});
 };
 
-// The core over a fresh factory home. `alive` holds the factory processes that run, and `ask` answers as GitHub.
-export function startCore(ask: (project: string, branches: string[]) => Promise<string> = nothing) {
+// GitHub's answer for someone who owns no project.
+const noProjects = async () => {
+	const none = { nodes: [] };
+
+	return JSON.stringify({ data: { viewer: { repositories: none }, search: none } });
+};
+
+// The core over a fresh factory home. `alive` holds the factory processes that run, and `ask` and `askProjects`
+// answer as GitHub.
+export function startCore(
+	ask: (project: string, branches: string[]) => Promise<string> = nothing,
+	askProjects: () => Promise<string> = noProjects,
+) {
 	const home = mkdtempSync(join(tmpdir(), "mira-factory-"));
 	const alive = new Set([PID]);
-	const github = openGitHub({ ask, maxAgeMs: 10 });
+	const github = openGitHub({ ask, askProjects, maxAgeMs: 10 });
 	const logs = openFactoryLogs({ home, github, pollMs: 10, isAlive: (pid) => alive.has(pid) });
 	const handler = createHandler({ token: TOKEN, allowedOrigins: new Set([ORIGIN]), logs });
 

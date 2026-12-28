@@ -75,13 +75,13 @@ export const queuedIssueSchema = z.object({
 
 // How fresh the answers from GitHub are. An answer that it does not know a project counts as one.
 export const githubStatusSchema = z.object({
-	// When all projects had their latest answer: the oldest of them. Null while a project never had one.
+	// When all projects, and the list of them, had their latest answer: the oldest of them. Null while one never had any.
 	answeredAt: at.nullable(),
-	// Since when a project has no newer answer, or waits for its first. Null without projects.
-	silentSince: at.nullable(),
+	// Since when one of them has no newer answer, or waits for its first.
+	silentSince: at,
 	// Projects GitHub never answered about, so what waits for you there is a guess from the logs.
 	unanswered: z.array(z.string()),
-	// Why the project silent the longest got no answer the last time.
+	// Why the one silent the longest got no answer the last time.
 	problem: z.object({ text: z.string(), command: z.string() }).nullable(),
 });
 
@@ -89,6 +89,8 @@ export const snapshotSchema = z.object({
 	// Oldest first.
 	tries: z.array(trySchema),
 	queue: z.array(queuedIssueSchema),
+	// Those the factory worked on, oldest first, then the others you work on. The order gives them their colours.
+	projects: z.array(z.string()),
 	// Projects without an answer from GitHub: not asked yet, unreachable, or unknown there.
 	unread: z.array(z.string()),
 	github: githubStatusSchema,

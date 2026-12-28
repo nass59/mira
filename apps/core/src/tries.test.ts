@@ -333,8 +333,15 @@ describe("logs Mira can't fully read", () => {
 		expect(await startCore().snapshot()).toEqual({
 			tries: [],
 			queue: [],
+			projects: [],
 			unread: [],
-			github: { answeredAt: null, silentSince: null, unanswered: [], problem: null },
+			// It asks which projects you own.
+			github: {
+				answeredAt: null,
+				silentSince: expect.any(String),
+				unanswered: [],
+				problem: null,
+			},
 			factoryOn: false,
 			problems: [],
 		});

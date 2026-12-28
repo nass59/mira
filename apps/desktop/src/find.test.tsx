@@ -3,7 +3,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { Screens } from "./screens.tsx";
-import { at, aTry, githubAt } from "./test-tries.ts";
+import { at, aTry, githubAt, projectsOf } from "./test-tries.ts";
 
 let root: Root;
 
@@ -23,7 +23,11 @@ beforeEach(() => {
 
 	act(() =>
 		root.render(
-			<Screens status="connected" snapshot={{ tries, ...rest }} now={Date.parse(at(30))} />,
+			<Screens
+				status="connected"
+				snapshot={{ tries, projects: projectsOf(tries), ...rest }}
+				now={Date.parse(at(30))}
+			/>,
 		),
 	);
 });

@@ -4,7 +4,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { Screens } from "./screens.tsx";
-import { at, aTry, githubAt } from "./test-tries.ts";
+import { at, aTry, githubAt, projectsOf } from "./test-tries.ts";
 
 let root: Root;
 
@@ -26,7 +26,7 @@ function show(tries: Try[], more: Partial<Snapshot> = {}) {
 		root.render(
 			<Screens
 				status="connected"
-				snapshot={{ tries, ...rest, ...more }}
+				snapshot={{ tries, projects: projectsOf(tries), ...rest, ...more }}
 				now={Date.parse(at(30))}
 			/>,
 		),
@@ -105,6 +105,20 @@ describe("the opened task", () => {
 		show([running, { ...review, state: "merged", needsYou: false }]);
 
 		expect(opened()).toBe("Export notes");
+	});
+
+	it("is of all projects again once the chosen project is gone", () => {
+		show([review], { projects: ["acme/shop", "acme/notes"] });
+
+		const notes = document.querySelector<HTMLElement>('[aria-label="notes"]');
+
+		act(() => notes?.click());
+
+		expect(opened()).toBeUndefined();
+
+		show([review]);
+
+		expect(opened()).toBe("Sort notes");
 	});
 
 	it("gives way to the first of the list when its project is filtered out", () => {

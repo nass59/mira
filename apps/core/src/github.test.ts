@@ -385,3 +385,142 @@ describe("tries with GitHub", () => {
 		});
 	});
 });
+
+describe("your projects", () => {
+	const daysAgo = (days: number) => new Date(Date.now() - days * 24 * 60 * 60_000).toISOString();
+	const owned = (name: string, created: number, pushed: number | null) => ({
+		nameWithOwner: `acme/${name}`,
+		createdAt: daysAgo(created),
+		pushedAt: pushed === null ? null : daysAgo(pushed),
+	});
+
+	type Owned = ReturnType<typeof owned>;
+
+	const projectsAnswer = (repositories: Owned[], withPullRequest: Owned[] = []) =>
+		JSON.stringify({
+			data: {
+				viewer: { repositories: { nodes: repositories } },
+				search: { nodes: withPullRequest.map((repository) => ({ repository })) },
+			},
+		});
+
+	it("are those the factory worked on, those with a recent push, and those with your pull request", async () => {
+		const old = owned("old", 900, 400);
+		const core = startCore(
+			async () => answer([]),
+			async () =>
+				projectsAnswer(
+					[
+						owned("new", 5, 1),
+						owned("site", 90, 29),
+						owned("quiet", 99, 31),
+						old,
+						owned("empty", 2, null),
+						owned("shop", 999, 0),
+					],
+					[old],
+				),
+		);
+
+		core.write("a", ...tried(1));
+
+		await vi.waitFor(async () => {
+			// The one the factory worked on, then the others by age, whichever had the last push.
+			expect((await core.snapshot()).projects).toEqual([
+				"acme/shop",
+				"acme/old",
+				"acme/site",
+				"acme/new",
+			]);
+		});
+	});
+
+	it("queue their labelled issues, though the factory never ran there", async () => {
+		const core = startCore(
+			async () => answer([issue(3, "ready-for-agent", "factory")]),
+			async () => projectsAnswer([owned("notes", 9, 1)]),
+		);
+
+		await vi.waitFor(async () => {
+			expect((await core.snapshot()).queue).toEqual([
+				{ project: "acme/notes", issue: "3", title: "Title 3" },
+			]);
+		});
+	});
+
+	it("each need an answer before GitHub counts as checked", async () => {
+		const core = startCore(
+			async (project) => {
+				if (project === "acme/notes") {
+					throw new Error("offline");
+				}
+
+				return answer([]);
+			},
+			async () => projectsAnswer([owned("notes", 9, 1)]),
+		);
+
+		core.write("a", ...tried(1));
+
+		await vi.waitFor(async () => {
+			expect((await core.snapshot()).github).toMatchObject({
+				answeredAt: null,
+				unanswered: ["acme/notes"],
+				problem: { command: "gh auth status" },
+			});
+		});
+	});
+
+	it("leave GitHub unchecked while their list is unknown, as one may be missing", async () => {
+		const core = startCore(
+			async () => answer([]),
+			() => Promise.reject(new Error("offline")),
+		);
+
+		core.write("a", ...tried(1));
+
+		const { github, projects } = await answered(core);
+
+		expect(projects).toEqual(["acme/shop"]);
+		expect(github).toMatchObject({
+			answeredAt: null,
+			unanswered: [],
+			problem: { command: "gh auth status" },
+		});
+	});
+
+	it("stay when their list can't be read again, which GitHub's age then shows", async () => {
+		let online = true;
+		const core = startCore(
+			async () => answer([]),
+			async () => {
+				if (!online) {
+					throw new Error("offline");
+				}
+
+				return projectsAnswer([owned("notes", 9, 1)]);
+			},
+		);
+
+		await vi.waitFor(async () => {
+			expect((await core.snapshot()).github.answeredAt).not.toBeNull();
+			expect((await core.snapshot()).projects).toEqual(["acme/notes"]);
+		});
+		online = false;
+
+		const failed = await vi.waitFor(async () => {
+			const snapshot = await core.snapshot();
+
+			expect(snapshot.github.problem).not.toBeNull();
+
+			return snapshot;
+		});
+
+		await new Promise((resolve) => setTimeout(resolve, 50));
+
+		const later = await core.snapshot();
+
+		expect(later.projects).toEqual(["acme/notes"]);
+		expect(later.github.answeredAt).toBe(failed.github.answeredAt);
+	});
+});

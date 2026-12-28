@@ -254,6 +254,7 @@ describe("the costs", () => {
 	it("say so when there is no task", () => {
 		show([]);
 
+		expect(list()).toContain("No task yet");
 		expect(costs()).toContain("Tasks appear here once the factory starts them");
 	});
 });
