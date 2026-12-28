@@ -1,5 +1,5 @@
 // Made-up projects, issues, reports and costs. A step is [time, stage, result, how long, cost, report, tone].
-// The step `show` points at, or else the last one, is open when you choose the task.
+// The step `show` points at, or else the last one, is what you read first.
 window.MOCK = {
 	projects: { "atlas-shop": 1, "field-notes": 2, "tide-clock": 3 },
 	items: [

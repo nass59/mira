@@ -1,6 +1,6 @@
 // Throwaway mock-up, to judge the look and how it moves. Every word in it is made up in data.js.
 const { projects, items } = window.MOCK;
-const ui = { screen: "home", project: null, id: null, reading: false, moment: "busy", done: false, fresh: null };
+const ui = { screen: "home", project: null, id: null, reading: false, moment: "busy", done: false, fresh: null, folds: {} };
 const $ = (id) => document.getElementById(id);
 const usd = (n) => `$${n.toFixed(2)}`;
 const cap = (word) => word[0].toUpperCase() + word.slice(1);
@@ -79,64 +79,90 @@ function side() {
 	const off = ui.moment === "off";
 	const today = items.filter((t) => t.day === "Today" && (ui.moment !== "clear" || t.state === "merged")).flatMap((t) => t.tries).filter((t) => !t.when.includes("yesterday"));
 	const nav = (name, count = 0) => `<button type="button" id="go-${name}" data-screen="${name}" ${ui.screen === name ? 'aria-current="page"' : ""}>${icon(name)}${cap(name)}${count ? `<b class="count" aria-label="${count} waiting">${count}</b>` : ""}</button>`;
-	const project = (name, label, mark) => `<button type="button" id="p-${name}" data-project="${name}" aria-pressed="${(ui.project ?? "") === name}">${mark}<span class="cut">${label}</span></button>`;
-	const gauge = (label, value, text, max) => `<div><p><span>${label}</span><span>${text}</span></p><meter aria-label="${label}" max="${max}" value="${value}"></meter></div>`;
+	const waitsIn = (name) => items.filter((t) => t.project === name && ui.moment !== "clear" && WAITS.includes(t.state)).length;
+	const project = (name, label, mark, count = 0) => `<button type="button" id="p-${name}" data-project="${name}" aria-pressed="${(ui.project ?? "") === name}">${mark}<span class="cut">${label}</span>${count ? `<span class="count" aria-label="${count} waiting">${count}</span>` : ""}</button>`;
+	// A limit only takes colour once four fifths of it are gone.
+	const limit = (label, value, text, max) => `<p data-tone="${value >= max * 0.8 ? "you" : ""}"><span>${label}</span><span><b>${text}</b> of ${label === "Spent" ? "$" : ""}${max}</span></p>`;
 
 	$("side").innerHTML = `
 		<div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>
 		<nav aria-label="Screens">${nav("home", waiting)}${nav("world")}${nav("history")}</nav>
-		<section><h2>Projects</h2>${project("", "All projects", '<i class="swatch all"></i>')}${Object.keys(projects).map((name) => project(name, name, swatch(name))).join("")}</section>
-		<div class="today">${gauge("Spent today", costOf(today), `${usd(costOf(today))} <small>of $30</small>`, 30)}${gauge("Tries today", today.length, `${today.length} <small>of 10</small>`, 10)}</div>
+		<section><h2>Projects</h2>${project("", "All projects", '<i class="swatch all"></i>')}${Object.keys(projects).map((name) => project(name, name, swatch(name), waitsIn(name))).join("")}</section>
+		<div class="today"><h2>Today</h2>${limit("Spent", costOf(today), usd(costOf(today)), 30)}${limit("Tries", today.length, today.length, 10)}</div>
 		<button type="button" class="status" popovertarget="why" data-tone="${silent ? "you" : ""}"><i></i><span>${silent ? "Can't check GitHub<small>Last checked 14:05</small>" : `${off ? "Factory off" : "Factory on"}<small>GitHub checked 14:29</small>`}</span></button>
 		<div id="why" popover><h2>Factory and GitHub</h2>${off ? "<p>The factory is off, so labelled issues don't start.</p><code>factory dev</code>" : "<p>A factory is running. Mira can't tell for which project.</p>"}${silent ? "<p>You are signed out of GitHub. Until it answers, what waits for you may be out of date.</p><code>gh auth login</code>" : "<p>Mira asks GitHub every 30 seconds.</p>"}</div>`;
 }
 
+// What waits says where and why. The rest is one line: its group already says what it is.
 function row(t) {
 	const [words, tone, name] = STATES[stateOf(t)];
-	const note = t.queued ? (t.has ? `Already has PR #${t.has}` : `Issue #${t.issue}`) : words;
-	const mark = t.outside ? '<span class="tag">Outside the factory</span>' : "";
+	const waits = WAITS.includes(t.state);
+	const where = ui.project === null ? place(t) : "";
+	const under = waits ? `<span class="under">${where}<span>${t.outside ? "Your own PR" : words}</span></span>` : "";
+	const aside = t.has ? `Has PR #${t.has}` : (t.age ?? "");
 
-	return `<li><button type="button" class="row${ui.fresh === t.id ? " fresh" : ""}" id="row-${t.id}" data-id="${t.id}" ${ui.id === t.id ? 'aria-current="true"' : ""}>
-		${icon(name, tone)}
-		<span class="title">${t.title}</span>
-		<span class="under"><span data-tone="${tone || (t.has ? "you" : "")}">${note}</span>${place(t)}${mark}</span>
-		<time>${t.age ?? ""}</time>
+	return `<li><button type="button" class="row${waits ? "" : " small"}${ui.fresh === t.id ? " fresh" : ""}" id="row-${t.id}" data-id="${t.id}" ${ui.id === t.id ? 'aria-current="true"' : ""}>
+		${icon(name, tone)}<span class="title${waits ? "" : " cut"}">${t.title}</span>${under}<time>${aside}</time>
+		<span class="spoken">${waits ? "" : `${words}, ${t.project}`}</span>
 	</button></li>`;
+}
+
+// The title of the list already says "waiting". What needs nothing from you stays folded until you open it.
+function group(name, tasks, isClear) {
+	const rows = `<ul>${tasks.map(row).join("")}</ul>`;
+
+	if (name === "Waiting for you") {
+		return `<section aria-label="${name}">${rows}</section>`;
+	}
+
+	const isOff = name === "Up next" && ui.moment === "off";
+	const folds = name === "Up next" || name === "Recently finished";
+	const isOpen = ui.folds[name] ?? (!folds || isOff || (isClear && name === "Recently finished"));
+
+	return `<details class="group" data-group="${name}" ${isOpen ? "open" : ""}><summary>${name} <span>${tasks.length}</span></summary>${isOff ? '<p class="note">The factory is off, so these won\'t start. <code>factory dev</code></p>' : ""}${rows}</details>`;
 }
 
 function list() {
 	const all = groups();
 	const waiting = ui.screen === "home" ? all[0][1].length : 0;
 	const top = $("list").scrollTop;
-	let head = `<h1>History</h1><p>${all.flatMap(([, tasks]) => tasks).length} tasks</p>`;
+	let head = "<h1>History</h1>";
 
 	if (ui.screen === "home") {
 		head = waiting === 0 ? "<h1>All clear</h1><p>Nothing needs you.</p>" : `<h1>${waiting === 1 ? "1 thing needs you" : `${waiting} things need you`}</h1>`;
 
 		if (ui.moment === "silent") {
-			head = `<h1>Can't check GitHub</h1><p>Last checked 14:05. This is what Mira knew then.</p>`;
+			head += '<p data-tone="you">Can\'t check GitHub. Last checked 14:05</p>';
 		}
 	}
 
-	const costs = `<ul><li><button type="button" class="row costs" id="row-costs" data-id="costs" ${ui.id === "costs" ? 'aria-current="true"' : ""}>${icon("cost")}<span class="title">Costs</span><span class="under">By project, step and day</span><time>${usd(costOf(all.flatMap(([, tasks]) => tasks).flatMap((t) => t.tries ?? [])))}</time></button></li></ul>`;
+	const costs = `<ul><li><button type="button" class="row small" id="row-costs" data-id="costs" ${ui.id === "costs" ? 'aria-current="true"' : ""}>${icon("cost")}<span class="title">Costs</span><time>${usd(costOf(all.flatMap(([, tasks]) => tasks).flatMap((t) => t.tries ?? [])))}</time></button></li></ul>`;
 
 	$("list").innerHTML = `<header>${head}</header>${ui.screen === "history" ? costs : ""}${all
 		.filter(([, tasks]) => tasks.length > 0)
-		.map(([name, tasks]) => `<section><h2>${name} <span>${tasks.length}</span></h2>${name === "Up next" && ui.moment === "off" ? '<p class="note">The factory is off, so these won\'t start. <code>factory dev</code></p>' : ""}<ul>${tasks.map(row).join("")}</ul></section>`)
+		.map(([name, tasks]) => group(name, tasks, waiting === 0))
 		.join("")}`;
 	$("list").scrollTop = top;
 }
 
 const paragraphs = (text) => text.split("\n\n").map((part) => `<p>${part}</p>`).join("");
 
-function steps(aTry, isLatest) {
-	const { steps: done, todo = [], show = done.length - 1 } = aTry;
-	const row = ([at, stage, result, took, cost, report, tone], index) => `<li data-tone="${tone ?? ""}"><details ${isLatest && index === show ? "open" : ""}>
+function steps(aTry) {
+	const { steps: done, todo = [] } = aTry;
+	const row = ([at, stage, result, took, cost, report, tone]) => `<li data-tone="${tone ?? ""}"><details>
 		<summary>${icon(tone === "run" ? "run" : tone === "bad" ? "cross" : tone === "you" ? (stage === "Triage" ? "ask" : result === "Cut short" ? "cut" : "back") : "check", tone || "ok")}
-			<strong>${stage}</strong><span class="cut result">${result}</span><span class="figures">${took}<span>${cost === null ? "–" : usd(cost)}</span><time>${at}</time></span></summary>
-		<div class="report">${paragraphs(report)}</div></details></li>`;
+			<strong>${stage}</strong><span class="cut result">${result}</span><span class="figures">${took}<span>${cost === null ? "–" : usd(cost)}</span></span></summary>
+		<div class="report"><p><time>Started ${at}</time></p>${paragraphs(report)}</div></details></li>`;
 
 	return `<ol class="steps">${done.map(row).join("")}${todo.map((stage) => `<li class="todo">${icon("wait")}<strong>${stage}</strong><span>Not started</span></li>`).join("")}</ol>`;
+}
+
+// What you need to decide, before anything else: why it stopped and the report that explains it.
+function lead(t, aTry) {
+	const [, stage, result, , , report] = aTry.steps[aTry.show ?? aTry.steps.length - 1];
+	const reason = aTry.reason ? `${cap(aTry.reason)}.` : `${stage}: ${result[0].toLowerCase()}${result.slice(1)}`;
+
+	return `<section class="lead"><h2>${reason}</h2>${paragraphs(report)}${t.state === "interrupted" ? "<p>Start it again with <code>factory dev</code></p>" : ""}</section>`;
 }
 
 function timeline(t) {
@@ -145,10 +171,10 @@ function timeline(t) {
 		const [words, tone] = STATES[aTry.state];
 
 		if (t.tries.length === 1) {
-			return steps(aTry, true);
+			return steps(aTry);
 		}
 
-		return `<details class="try" ${isLatest ? "open" : ""}><summary><strong>Try ${index + 1}</strong><span data-tone="${aTry.label ? "" : tone}">${aTry.label ?? words}</span>${aTry.round ? `<span>Change round on PR #${aTry.round}</span>` : ""}<span class="figures">${usd(costOf([aTry]))}<time>${aTry.when}</time></span></summary>${steps(aTry, isLatest)}</details>`;
+		return `<details class="try" ${isLatest ? "open" : ""}><summary><strong>Try ${index + 1}</strong><span data-tone="${aTry.label ? "" : tone}">${aTry.label ?? words}</span>${aTry.round ? `<span>Change round on PR #${aTry.round}</span>` : ""}<span class="figures">${usd(costOf([aTry]))}<time>${aTry.when}</time></span></summary>${steps(aTry)}</details>`;
 	}).join("");
 }
 
@@ -212,16 +238,15 @@ function pane() {
 			<div>
 				<p class="state" data-tone="${tone}">${icon(name, tone)}<strong>${words}</strong>${t.age ? `<span>${t.state === "merged" || t.state === "stopped" ? `${t.age} ago` : `for ${t.age}`}</span>` : ""}</p>
 				<h1>${t.title}</h1>
-				<p class="meta">${place(t)}${links}${t.tries ? `<span>${spent(t)}</span>` : ""}${t.risk ? `<span>${t.risk} risk</span><span>${t.points} ${t.points === 1 ? "point" : "points"}</span>` : ""}</p>
+				<p class="meta">${place(t)}${links}${t.tries ? `<span>${spent(t)}</span>` : ""}${t.risk ? `<span>${t.risk} risk</span>` : ""}</p>
 			</div>
 			<a class="main${WAITS.includes(t.state) ? "" : " quiet"}" id="act" href="${url}" target="_blank" rel="noreferrer">${answer} <span aria-hidden="true">↗</span></a>
 		</header>
-		${last?.reason ? `<p class="reason" data-tone="${tone}">${words}: ${last.reason}.${t.state === "interrupted" ? " Start it again with <code>factory dev</code>" : ""}</p>` : ""}
-		${t.tries ? `<section><h2>What happened</h2>${timeline(t)}</section>
-			<section class="facts">
+		${t.tries ? `${lead(t, last)}<section><h2>What happened</h2>${timeline(t)}</section>
+			<details class="more"><summary>Cost, size and skills</summary><div class="facts">
 				<div><h2>Cost by step</h2>${bars(costBy(t.tries.map((aTry) => [aTry, t]), (step) => step[1]))}</div>
-				<div>${t.risk ? `<h2>Why ${t.risk.toLowerCase()} risk</h2><p>${t.why}</p>` : ""}<h2>Skills the agent opened</h2><p>${t.skills.join(", ")}</p></div>
-			</section>` : ""}
+				<div>${t.risk ? `<h2>${t.risk} risk, ${t.points} ${t.points === 1 ? "point" : "points"}</h2><p>${t.why}</p>` : ""}<h2>Skills the agent opened</h2><p>${t.skills.join(", ")}</p></div>
+			</div></details>` : ""}
 		${t.outside ? `<p>${t.ci}. You opened this pull request without the factory, so Mira has no steps or cost for it.</p>` : ""}
 		${t.queued ? `<p>${t.has ? `PR #${t.has} already works on this issue. The factory doesn't check, so it could do the same work twice. Remove the label if you don't want that.` : ui.moment === "off" ? "The factory is off, so this won't start." : "The factory starts this when it has room."}</p>` : ""}
 	</article>`;
@@ -296,8 +321,17 @@ function finish() {
 	Object.assign(ui, { done: true, fresh: t.id });
 }
 
+// Remembers a group you fold or unfold.
+$("list").addEventListener("click", ({ target }) => {
+	const fold = target.closest("summary")?.parentElement;
+
+	if (fold) {
+		ui.folds[fold.dataset.group] = !fold.open;
+	}
+});
+
 $("moment").addEventListener("change", ({ target }) => {
-	Object.assign(ui, { moment: target.value, id: null });
+	Object.assign(ui, { moment: target.value, id: null, folds: {} });
 	render();
 });
 $("theme").addEventListener("change", ({ target }) => {
