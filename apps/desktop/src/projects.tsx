@@ -34,6 +34,7 @@ export function Projects({
 	colours,
 }: Props) {
 	const section = useRef<HTMLElement>(null);
+	const shown = projects.filter((name) => !hidden.includes(name));
 	const away = projects.filter((name) => hidden.includes(name));
 
 	// The button you pressed is gone after it, so the focus goes on to what is still there.
@@ -45,33 +46,20 @@ export function Projects({
 	return (
 		// In a short window the projects scroll, so today and the status stay in view.
 		<section ref={section} className="min-h-15 flex-initial overflow-y-auto">
-			<div className="flex items-baseline justify-between px-2.5 pb-1.5 text-sm font-medium text-soft">
-				<h2 id="projects" className="text-sm font-medium">
-					Projects
-				</h2>
-				{project === null ? null : (
-					<button
-						type="button"
-						className="rounded-sm px-1 -outline-offset-2 hover:text-ink"
-						aria-label={`Hide ${projectName(project)}`}
-						onClick={() => thenFocus(() => onHide(project), "summary")}
-					>
-						Hide
-					</button>
-				)}
-			</div>
-			<Listbox
-				aria-labelledby="projects"
-				className="grid w-auto gap-0.5 border-0 bg-transparent p-0"
-				value={project ?? ALL}
-				onValueChange={(value) =>
-					onProject(typeof value === "string" && value !== ALL ? value : null)
-				}
-			>
-				<ProjectItem value={ALL} label="All projects" />
-				{projects
-					.filter((name) => !hidden.includes(name))
-					.map((name) => (
+			<h2 id="projects" className="px-2.5 pb-1.5 text-sm font-medium text-soft">
+				Projects
+			</h2>
+			<div className="relative">
+				<Listbox
+					aria-labelledby="projects"
+					className="grid w-auto auto-rows-fr gap-0.5 border-0 bg-transparent p-0"
+					value={project ?? ALL}
+					onValueChange={(value) =>
+						onProject(typeof value === "string" && value !== ALL ? value : null)
+					}
+				>
+					<ProjectItem value={ALL} label="All projects" />
+					{shown.map((name) => (
 						<ProjectItem
 							key={name}
 							value={name}
@@ -80,7 +68,24 @@ export function Projects({
 							waiting={waitingIn(name)}
 						/>
 					))}
-			</Listbox>
+				</Listbox>
+				{/* A listbox may only hold options, so these lie over its rows. An empty one is over All projects. */}
+				<ul className="absolute inset-y-0 right-0 grid auto-rows-fr gap-0.5 before:content-['']">
+					{shown.map((name) => (
+						<li key={name} className="grid">
+							<button
+								type="button"
+								className="grid w-8.5 place-items-center rounded-md text-soft -outline-offset-2 hover:text-ink"
+								aria-label={`Hide ${projectName(name)}`}
+								title={`Hide ${projectName(name)}`}
+								onClick={() => thenFocus(() => onHide(name), "summary")}
+							>
+								<CrossedEye />
+							</button>
+						</li>
+					))}
+				</ul>
+			</div>
 			{away.length === 0 ? null : (
 				<details className="mt-1.5">
 					<summary className="flex gap-2.75 rounded-md px-2.5 py-1.75 text-sm font-medium text-soft -outline-offset-2 before:w-4 before:text-center before:content-['›'] hover:bg-hover [details[open]>&]:before:rotate-90">
@@ -110,6 +115,20 @@ export function Projects({
 	);
 }
 
+function CrossedEye() {
+	return (
+		<svg
+			viewBox="0 0 16 16"
+			className="size-4 fill-none stroke-current stroke-[1.4] [stroke-linecap:round] [stroke-linejoin:round]"
+			aria-hidden="true"
+		>
+			<path d="M1.5 8S4 3.8 8 3.8 14.5 8 14.5 8 12 12.2 8 12.2 1.5 8 1.5 8Z" />
+			<circle cx="8" cy="8" r="1.9" />
+			<path d="m3 13.2 10-10.4" />
+		</svg>
+	);
+}
+
 function WaitingThere({ count }: { count: number }) {
 	return count === 0 ? null : (
 		<span className="flex-none text-xs leading-[inherit] font-normal">{count} waiting</span>
@@ -127,7 +146,7 @@ function ProjectItem({ value, label, colour, waiting = 0 }: ProjectItemProps) {
 	return (
 		<ListboxItem
 			value={value}
-			className={`${ITEM} data-selected:font-[650] data-selected:text-ink`}
+			className={`${ITEM} not-first:pr-9 data-selected:font-[650] data-selected:text-ink`}
 			aria-label={waiting === 0 ? label : `${label}, ${waiting} waiting`}
 		>
 			<span className="mx-[3.5px] flex-none">

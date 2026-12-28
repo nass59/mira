@@ -99,6 +99,13 @@ describe("a hidden project", () => {
 		}
 	});
 
+	it("leaves the project you chose alone when you hide another", () => {
+		press('aside [role="option"]', "shop");
+		press("button", "Hide web");
+
+		expect(find('[aria-selected="true"]', "shop")).toBeDefined();
+	});
+
 	it("still counts in what was spent and tried today", () => {
 		hideWeb();
 

@@ -50,7 +50,10 @@ export function Screens({ core, status, snapshot, now, hidden, onHidden }: Props
 
 	function hide(name: string) {
 		onHidden([...hidden, name]);
-		setProject(null);
+
+		if (name === project) {
+			setProject(null);
+		}
 	}
 
 	function setScreen(next: Screen) {
