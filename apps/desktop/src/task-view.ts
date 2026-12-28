@@ -72,7 +72,7 @@ export function costOn(tasks: Task[], day: number): number {
 	return sum(steps.filter((step) => step.endedAt !== null && isSameDay(step.endedAt, day)));
 }
 
-// The factory counts a day over all projects, and a task it refuses, which ends as it starts, does not count.
+// The factory counts a day's tries over all projects, and one it refuses, which ends as it starts, does not count.
 export const startedOn = (tasks: Task[], day: number) =>
 	tasks.filter((task) => task.startedAt !== task.endedAt && isSameDay(task.startedAt, day)).length;
 

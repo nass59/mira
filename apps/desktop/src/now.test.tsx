@@ -51,7 +51,7 @@ describe("Now", () => {
 		expect(screen([task({ steps })]).text).toMatch(/Model claude-opus-5-5 .*Skills opened tdd/);
 	});
 
-	it("measures the day against the latest limits, without the tasks the factory refused", () => {
+	it("measures the day against the latest limits, without the tries the factory refused", () => {
 		const { text } = screen([
 			task({ id: "old", dailyLimits: { usd: 20, tasks: 5 } }),
 			task({
@@ -63,7 +63,7 @@ describe("Now", () => {
 		]);
 
 		expect(text).toMatch(/Spent today \$4\.50 of \$30 /);
-		expect(text).toMatch(/Tasks today 2 of 10/);
+		expect(text).toMatch(/Tries today 2 of 10/);
 	});
 
 	it.each([
@@ -79,7 +79,7 @@ describe("Now", () => {
 		const { text } = screen(tasks);
 
 		expect(text).toContain("Spent today $0.00");
-		expect(text).not.toContain("Tasks today");
+		expect(text).not.toContain("Tries today");
 	});
 
 	it("lists the tasks finished today, newest first, and not older ones", () => {
