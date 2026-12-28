@@ -11,6 +11,8 @@ import { at, githubAt, passed, outsideWork, projectsOf, step, aTry } from "./tes
 function screen(tries: Try[], more: Partial<Snapshot> = {}, status: CoreStatus = "connected") {
 	const html = renderToStaticMarkup(
 		<Screens
+			hidden={[]}
+			onHidden={() => {}}
 			status={status}
 			snapshot={{
 				tries,

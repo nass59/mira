@@ -168,4 +168,16 @@ describe("alerts", () => {
 
 		expect(badges).toEqual([1, 0]);
 	});
+
+	it("neither counts nor announces what waits in a hidden project, also once you show it again", () => {
+		const { alert, badges, notes } = open(0);
+		const tries = [waiting("a", at(5)), waiting("b", at(5), { project: "acme/web" })];
+		const outside = [outsideWork({ project: "acme/web" })];
+
+		alert(tries, [], outside, ["acme/web"]);
+		alert(tries, [], outside, []);
+
+		expect(badges).toEqual([1, 3]);
+		expect(notes).toEqual(["Review the pull request: Task a, in shop"]);
+	});
 });

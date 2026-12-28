@@ -1,22 +1,25 @@
 import type { Snapshot, Try } from "@mira/contract/api";
 import type { Task } from "@mira/core/tasks";
-import { Listbox, ListboxItem } from "@ui-sdk/react/listbox";
 import logo from "../src-tauri/icons/128x128.png?no-inline";
 import { Find } from "./find.tsx";
-import { projectName, usd } from "./format.ts";
+import { usd } from "./format.ts";
 import { waitsForYou } from "./outside-view.ts";
+import { ITEM, Projects } from "./projects.tsx";
 import { type Screen, SCREEN_NAMES, ScreenIcon, SCREENS } from "./screen-icon.tsx";
 import { StatusLine } from "./status-line.tsx";
-import { Swatch } from "./swatch.tsx";
 import { costOn, dailyLimits, startedOn } from "./task-view.ts";
 
 type Props = {
 	screen: Screen;
 	onScreen: (screen: Screen) => void;
 	onTask: (task: Task) => void;
+	// These are of all projects, also the hidden ones.
 	tries: Try[];
 	tasks: Task[];
 	projects: string[];
+	hidden: string[];
+	onHide: (project: string) => void;
+	onShow: (project: string) => void;
 	// Undefined until the core answers.
 	snapshot: Pick<Snapshot, "github" | "factoryOn" | "outside"> | undefined;
 	project: string | null;
@@ -25,13 +28,6 @@ type Props = {
 	now: number;
 };
 
-// Not a project's name: those are `owner/repo`.
-const ALL = "all";
-
-// Only the screen has a filled row, so it is clear where you are. The project is a filter on it.
-const ITEM =
-	"flex min-h-8.5 items-center gap-2.75 rounded-md px-2.5 py-1 text-start font-medium text-soft hover:bg-hover hover:text-ink";
-
 export function Sidebar({
 	screen,
 	onScreen,
@@ -39,6 +35,9 @@ export function Sidebar({
 	tries,
 	tasks,
 	projects,
+	hidden,
+	onHide,
+	onShow,
 	snapshot,
 	project,
 	onProject,
@@ -50,6 +49,7 @@ export function Sidebar({
 		...tasks.filter(({ latest }) => latest.needsYou),
 		...(snapshot?.outside ?? []).filter(waitsForYou),
 	];
+	const isShown = (name: string) => !hidden.includes(name);
 	const waitingIn = (name: string) => waiting.filter((item) => item.project === name).length;
 
 	return (
@@ -64,7 +64,7 @@ export function Sidebar({
 			</p>
 			<Find
 				tasks={tasks}
-				projects={byName}
+				projects={byName.filter(isShown)}
 				colours={colours}
 				onScreen={onScreen}
 				onProject={onProject}
@@ -85,36 +85,28 @@ export function Sidebar({
 						<ScreenIcon of={name} />
 						{SCREEN_NAMES[name]}
 						{name === "home" ? (
-							<Waiting count={project === null ? waiting.length : waitingIn(project)} />
+							<Waiting
+								count={
+									project === null
+										? waiting.filter((item) => isShown(item.project)).length
+										: waitingIn(project)
+								}
+							/>
 						) : null}
 					</button>
 				))}
 			</nav>
-			{/* In a short window the projects scroll, so today and the status stay in view. */}
-			<section className="min-h-15 flex-initial overflow-y-auto">
-				<h2 id="projects" className="px-2.5 pb-1.5 text-sm font-medium text-soft">
-					Projects
-				</h2>
-				<Listbox
-					aria-labelledby="projects"
-					className="grid w-auto gap-0.5 border-0 bg-transparent p-0"
-					value={project ?? ALL}
-					onValueChange={(value) =>
-						onProject(typeof value === "string" && value !== ALL ? value : null)
-					}
-				>
-					<ProjectItem value={ALL} label="All projects" />
-					{byName.map((name) => (
-						<ProjectItem
-							key={name}
-							value={name}
-							label={projectName(name)}
-							colour={colours.get(name)}
-							waiting={waitingIn(name)}
-						/>
-					))}
-				</Listbox>
-			</section>
+			<Projects
+				projects={byName}
+				hidden={hidden}
+				onHide={onHide}
+				onShow={onShow}
+				project={project}
+				onProject={onProject}
+				waitingIn={waitingIn}
+				colours={colours}
+			/>
+			{/* The factory's limit counts the hidden ones too. */}
 			<Today tries={tries} project={project} colours={colours} now={now} />
 			{snapshot === undefined ? null : (
 				<StatusLine github={snapshot.github} factoryOn={snapshot.factoryOn} now={now} />
@@ -205,28 +197,5 @@ function Today({ tries, project, colours, now }: TodayProps) {
 				))}
 			</div>
 		</div>
-	);
-}
-
-type ProjectItemProps = {
-	value: string;
-	label: string;
-	colour?: string | undefined;
-	waiting?: number;
-};
-
-function ProjectItem({ value, label, colour, waiting = 0 }: ProjectItemProps) {
-	return (
-		<ListboxItem
-			value={value}
-			className={`${ITEM} data-selected:font-[650] data-selected:text-ink`}
-			aria-label={waiting === 0 ? label : `${label}, ${waiting} waiting`}
-		>
-			<span className="mx-[3.5px] flex-none">
-				<Swatch colour={colour} />
-			</span>
-			<span className="min-w-0 truncate">{label}</span>
-			{waiting === 0 ? null : <span className="ml-auto text-xs font-normal">{waiting}</span>}
-		</ListboxItem>
 	);
 }

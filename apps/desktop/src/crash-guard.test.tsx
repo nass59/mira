@@ -24,7 +24,17 @@ const broken = null as never;
 function open(first: Snapshot) {
 	const root = createRoot(document.body.appendChild(document.createElement("div")));
 	const show = (next: Snapshot) =>
-		act(() => root.render(<Screens status="connected" snapshot={next} now={Date.parse(at(30))} />));
+		act(() =>
+			root.render(
+				<Screens
+					hidden={[]}
+					onHidden={() => {}}
+					status="connected"
+					snapshot={next}
+					now={Date.parse(at(30))}
+				/>,
+			),
+		);
 
 	show(first);
 
