@@ -41,7 +41,7 @@ Your own pull requests are there too, marked "Outside the factory".
 
 Each room is a step and each crate is an issue. Enter a room to read what its agents do, or replay the last 24 hours.
 
-### History: what was done, and what it cost
+### History: what was done, what it cost, and if it gets better
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/history-dark.png">
@@ -49,6 +49,8 @@ Each room is a step and each crate is an issue. Enter a room to read what its ag
 </picture>
 
 Every task is here, by day. The costs of the last 14 days are split by project and by step.
+
+Results say if the factory gets better: what a merged task costs, how many were merged in one try, how often it asked you or review sent the work back, and how long you took to decide. Each number is compared with the 14 days before, and opens the list of its tasks.
 
 ## How it works with the factory
 

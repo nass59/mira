@@ -88,6 +88,8 @@ it("shows what the pull request changes, with the keyboard alone", async () => {
 	await changes.getByText("300 files").waitFor();
 	await changes.locator("summary").first().focus();
 	await page.keyboard.press("Enter");
+	// They are drawn just after it opens, and Tab would go past them before that.
+	await changes.getByRole("listitem").first().waitFor();
 	await page.keyboard.press("Tab");
 	await page.keyboard.press("Tab");
 	await page.keyboard.press("Enter");

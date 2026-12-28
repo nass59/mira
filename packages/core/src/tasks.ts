@@ -12,6 +12,8 @@ export type Task = {
 	latest: Try;
 };
 
+export const isRunning = ({ state }: Try) => state === "working" || state === "paused";
+
 export const keyOf = ({ project, issue }: Pick<Try, "project" | "issue">) => `${project}#${issue}`;
 
 // From tries that come oldest first. The task whose latest try is the oldest comes first.

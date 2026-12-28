@@ -1,5 +1,5 @@
 import type { Try, TryDetail } from "@mira/contract/api";
-import type { Task } from "@mira/core/tasks";
+import { isRunning, type Task } from "@mira/core/tasks";
 import type { Handshake } from "@mira/contract/handshake";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "@ui-sdk/react/dialog";
 import { type ComponentProps, type ReactNode, useEffect, useRef, useState } from "react";
@@ -19,7 +19,6 @@ import { titleOf } from "./task-button.tsx";
 import { CostCard, RiskCard } from "./task-cards.tsx";
 import { type Details, Tries } from "./task-steps.tsx";
 import {
-	isRunning,
 	liveOf,
 	mainActionOf,
 	outcomeOf,

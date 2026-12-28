@@ -208,6 +208,7 @@ describe("History's filters", () => {
 		act(() => document.querySelector<HTMLElement>("[data-row]")?.focus());
 		type("ArrowDown");
 		type("ArrowDown");
+		type("ArrowDown");
 
 		expect(opened()).toBe("Sort notes");
 	});
@@ -256,5 +257,68 @@ describe("the costs", () => {
 
 		expect(list()).toContain("No task yet");
 		expect(costs()).toContain("Tasks appear here once the factory starts them");
+	});
+});
+
+describe("the results", () => {
+	const results = () => textOf('[aria-label="Results"]');
+	const merged = {
+		...recent,
+		id: "merged",
+		issue: "4",
+		title: "Print notes",
+		state: "merged",
+	} as const;
+
+	it("show a dash when there is no task to count", () => {
+		show([]);
+		press("Results");
+
+		expect(results()).toMatch(/Merged in one try 0 of 0 tasks merged –/);
+		expect(results()).toMatch(/Your time to decide .* –/);
+		expect(results()).not.toContain("0%");
+	});
+
+	it("say what each counts, and its change from the days before", () => {
+		const before = {
+			...old,
+			startedAt: at(-20 * DAY),
+			decidedAt: at(-20 * DAY + 60),
+			steps: [passed("implement", -20 * DAY, -20 * DAY + 5, 9, "end")],
+		};
+
+		show([before, { ...merged, decidedAt: at(20) }]);
+		press("Results");
+
+		expect(results()).toMatch(
+			/Cost per merged task 1 task merged\. .*: \$4\.00 \$4\.00 Better , was \$9\.00 over 1 task/,
+		);
+		expect(results()).toMatch(
+			/Merged in one try 1 of 1 task merged 100% Same , was 100% over 1 task/,
+		);
+	});
+
+	it("say when a cost was never logged, and then call no cost better or worse", () => {
+		show([{ ...merged, decidedAt: at(20), steps: [...merged.steps, step("review", 5)] }]);
+		press("Results");
+
+		expect(results()).toContain("$4.00 + unknown");
+		expect(results()).toContain("The cost of 1 step was never logged");
+		expect(results()).not.toContain("Better");
+	});
+
+	it("open the list of their tasks, and a task from it", () => {
+		show([old, { ...merged, decidedAt: at(20) }]);
+		press("Results");
+
+		const row = document.querySelector<HTMLElement>('[aria-label="Results"] details button');
+
+		expect(row?.textContent).toContain("Print notes");
+
+		act(() => row?.click());
+
+		expect(document.querySelector('[aria-label="Opened task"] h1')?.textContent).toBe(
+			"Print notes",
+		);
 	});
 });

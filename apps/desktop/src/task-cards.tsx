@@ -1,7 +1,9 @@
 import type { Try, TryDetail } from "@mira/contract/api";
+import { costBy, totalCost } from "@mira/core/costs";
+import { isRunning } from "@mira/core/tasks";
 import type { ReactNode } from "react";
 import { usd } from "./format.ts";
-import { amountText, costBy, isRunning, stageName, totalCost } from "./task-view.ts";
+import { amountText, stageName } from "./task-view.ts";
 
 type CardProps = { name: string; figure?: string; note?: string; children: ReactNode };
 

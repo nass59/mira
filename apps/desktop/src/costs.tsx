@@ -1,9 +1,11 @@
 import type { Try } from "@mira/contract/api";
-import { type Day, costDays, DAYS_SHOWN, recentOf, ticksOf } from "./cost-days.ts";
+import { costBy, totalCost } from "@mira/core/costs";
+import { DAYS_SHOWN } from "@mira/core/periods";
+import { type Day, costDays, recentOf, ticksOf } from "./cost-days.ts";
 import { dayName, isSameDay, projectName, usd } from "./format.ts";
 import { Swatch } from "./swatch.tsx";
 import { Card, StepSplit } from "./task-cards.tsx";
-import { amountText, costBy, totalCost } from "./task-view.ts";
+import { amountText } from "./task-view.ts";
 
 type Props = { tries: Try[]; colours: ReadonlyMap<string, string>; now: number };
 
@@ -38,7 +40,7 @@ export function Costs({ tries, colours, now }: Props) {
 				{ever.usd === total.usd && ever.unknown === total.unknown ? null : (
 					<p className="text-soft">{amountText(ever)} since the first task</p>
 				)}
-				<Unknown steps={ever.unknown} />
+				{ever.unknown === 0 ? null : <p className="text-soft">{unloggedText(ever.unknown)}</p>}
 			</header>
 			<Card name="By day">
 				<Chart days={days} colours={colours} now={now} />
@@ -61,13 +63,8 @@ export function Costs({ tries, colours, now }: Props) {
 	);
 }
 
-function Unknown({ steps }: { steps: number }) {
-	return steps === 0 ? null : (
-		<p className="text-soft">
-			The cost of {steps === 1 ? "1 step" : `${steps} steps`} was never logged.
-		</p>
-	);
-}
+export const unloggedText = (steps: number) =>
+	`The cost of ${steps === 1 ? "1 step" : `${steps} steps`} was never logged.`;
 
 type ChartProps = { days: Day[]; colours: ReadonlyMap<string, string>; now: number };
 
