@@ -10,6 +10,8 @@ import { titleOf } from "./task-button.tsx";
 import { PageTop, TaskPage, TITLE } from "./task-story.tsx";
 
 type Props = {
+	// The key of the task to start on.
+	start?: string | undefined;
 	core: Handshake | undefined;
 	tasks: Task[];
 	snapshot: Omit<Snapshot, "tries">;
@@ -17,11 +19,11 @@ type Props = {
 	now: number;
 };
 
-export function Home({ core, tasks, snapshot, colours, now }: Props) {
+export function Home({ start, core, tasks, snapshot, colours, now }: Props) {
 	const { queue, factoryOn, github } = snapshot;
 	const groups = groupsOf(tasks, queue);
 	const isSettled = freshnessOf(github, now) !== "checking";
-	const { opened, isReading, open } = useOpened(tasks, groups, isSettled);
+	const { opened, isReading, open } = useOpened({ start, tasks, groups, isSettled });
 
 	return (
 		<Panes
@@ -53,11 +55,19 @@ export function Home({ core, tasks, snapshot, colours, now }: Props) {
 	);
 }
 
+type OpenedState = {
+	start: string | undefined;
+	tasks: Task[];
+	groups: Groups;
+	isSettled: boolean;
+};
+
 // The first of the list opens by itself, then stays open like a chosen one. Before GitHub's first answer the list is
 // a guess from the logs, so it may still change.
-function useOpened(tasks: Task[], groups: Groups, isSettled: boolean) {
+function useOpened({ start, tasks, groups, isSettled }: OpenedState) {
 	const [chosen, setChosen] = useState<{ key?: string | undefined; isReading: boolean }>({
-		isReading: false,
+		key: start,
+		isReading: start !== undefined,
 	});
 	const { waiting, running, queue, finished } = groups;
 	const queued = queue.map(keyOf);

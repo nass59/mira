@@ -1,5 +1,5 @@
 import { useShortcut } from "@ui-sdk/react/shortcuts";
-import { type ReactNode, useRef } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { flushSync } from "react-dom";
 
 type Props = {
@@ -23,6 +23,11 @@ export function Panes({ opened, isReading, onOpen, list, label = "Opened task", 
 	const back = useRef<HTMLButtonElement>(null);
 	const openedRow = () => listPane.current?.querySelector<HTMLElement>("[aria-current]");
 	const mainLink = () => openedPane.current?.querySelector<HTMLElement>("[data-main-link]");
+
+	// It may start on a row far down the list.
+	useEffect(() => {
+		openedRow()?.scrollIntoView({ block: "nearest" });
+	}, []);
 
 	function open(key: string) {
 		flushSync(() => onOpen(key, true));
