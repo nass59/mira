@@ -21,14 +21,13 @@ export function Home({ core, tasks, snapshot, colours, now }: Props) {
 	const { queue, factoryOn, github } = snapshot;
 	const groups = groupsOf(tasks, queue);
 	const isSettled = freshnessOf(github, now) !== "checking";
-	const { opened, isReading, open, goBack } = useOpened(tasks, groups, isSettled);
+	const { opened, isReading, open } = useOpened(tasks, groups, isSettled);
 
 	return (
 		<Panes
 			opened={opened}
 			isReading={isReading}
 			onOpen={open}
-			onBack={goBack}
 			list={(onOpen) => (
 				<HomeList
 					groups={groups}
@@ -75,8 +74,7 @@ function useOpened(tasks: Task[], groups: Groups, isSettled: boolean) {
 	return {
 		opened,
 		isReading: exists && chosen.isReading,
-		open: (key: string) => setChosen({ key, isReading: true }),
-		goBack: () => setChosen({ key: opened, isReading: false }),
+		open: (key: string, isReading: boolean) => setChosen({ key, isReading }),
 	};
 }
 

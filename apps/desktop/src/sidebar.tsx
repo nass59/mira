@@ -77,12 +77,15 @@ export function Sidebar({
 				Mira
 			</p>
 			<nav aria-label="Screens" className="grid flex-none gap-0.5">
-				{(["home", "world", "history"] as const).map((name) => (
+				{(["home", "world", "history"] as const).map((name, index) => (
 					<button
 						key={name}
 						type="button"
 						className={`${ITEM} aria-[current]:bg-raised aria-[current]:text-ink aria-[current]:inset-ring aria-[current]:inset-ring-line`}
 						aria-current={name === screen ? "page" : undefined}
+						// `Screens` listens to these keys.
+						aria-keyshortcuts={`Meta+${index + 1}`}
+						title={`⌘${index + 1}`}
 						onClick={() => onScreen(name)}
 					>
 						<svg viewBox="0 0 16 16" className="size-4 fill-current" aria-hidden="true">
