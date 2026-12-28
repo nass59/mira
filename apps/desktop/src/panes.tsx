@@ -134,10 +134,10 @@ export function Panes({ opened, isReading, onOpen, list, label = "Opened task", 
 				className={`${PANEL} wide:min-w-105! ${isReading ? "" : "max-wide:hidden"}`}
 				minSize="420px"
 			>
-				{/* Another item starts at its top. */}
+				{/* Another item starts at its top. `grid-cols-1` lets what is inside get narrower than its longest line. */}
 				<section
 					key={opened}
-					className="grid h-full content-start gap-3.5 overflow-y-auto rounded-2xl border border-line bg-page px-7 pt-6 pb-8"
+					className="grid h-full grid-cols-1 content-start gap-3.5 overflow-y-auto rounded-2xl border border-line bg-page px-7 pt-6 pb-8"
 					aria-label={label}
 				>
 					<button

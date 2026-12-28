@@ -172,7 +172,7 @@ function StepRow({ aTry, step, more, now }: StepRowProps) {
 						{step.costUsd === null ? "–" : usd(step.costUsd)}
 					</span>
 				</summary>
-				<div className="grid gap-2 pt-0.5 pr-2 pb-3.5 pl-9 leading-[1.6]">
+				<div className="grid grid-cols-1 gap-2 pt-0.5 pr-2 pb-3.5 pl-9 leading-[1.6]">
 					<StepSetup step={step} />
 					{more === undefined ? (
 						<p className="text-soft">Reading the log…</p>

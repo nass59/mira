@@ -109,7 +109,7 @@ export function TaskPage({ core, task, colour = "project-other", now, heading }:
 	}, [core, task]);
 
 	return (
-		<article className="mx-auto grid w-full max-w-[780px] gap-7">
+		<article className="mx-auto grid w-full max-w-[780px] grid-cols-1 gap-7">
 			<PageTop project={task.project} action={mainActionOf(task)}>
 				<Standing latest={task.latest} now={now} />
 				{heading}
@@ -234,7 +234,7 @@ function Lead({ aTry, detail }: LeadProps) {
 	const isInterrupted = aTry.state === "interrupted";
 
 	return (
-		<section className="grid gap-2 text-md leading-[1.6]" aria-label="Why it stopped">
+		<section className="grid grid-cols-1 gap-2 text-md leading-[1.6]" aria-label="Why it stopped">
 			{isInterrupted ? (
 				<>
 					<h2 className={LEAD}>The factory stopped during this task</h2>
