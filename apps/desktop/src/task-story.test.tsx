@@ -20,7 +20,7 @@ function storyOf(tries: Try[], details: ReadonlyMap<string, TryDetail> = new Map
 	return renderToStaticMarkup(
 		<>
 			{tasksOf(tries).map((task) => (
-				<Story key={task.key} task={task} details={details} now={now} />
+				<Story key={task.key} task={task} details={details} colour="project-1" now={now} />
 			))}
 		</>,
 	);
@@ -72,9 +72,9 @@ describe("the story of a task", () => {
 		expect(text).toMatch(/1 action .*Writing src\/filters\.ts/);
 		expect(text).toMatch(/Review Sent back to implement 1m \$0\.50/);
 		expect(text).toMatch(/Implement Failed: no commit 3m \$1\.00/);
-		expect(text).toContain("Ran on claude-opus-5-5, starting with tdd, ui-sdk");
+		expect(text).toContain("ran on claude-opus-5-5, starting with tdd, ui-sdk");
 		expect(text).toMatch(/Cost \$3\.50 .*Implement \$3\.00 .*Review \$0\.50/);
-		expect(text).toMatch(/Skills the agent opened tdd/);
+		expect(text).toMatch(/Skills the agent opened: tdd $/);
 	});
 
 	it("shows triage's points and risk, with their reasons", () => {
@@ -86,16 +86,14 @@ describe("the story of a task", () => {
 		};
 
 		expect(story(aTry(), { reason: null, estimate, steps: [] })).toMatch(
-			/Points 5 Two screens change\. Risk login It touches the session\./,
+			/Risk Login It touches the session\. 5 points : Two screens change\./,
 		);
 	});
 
 	it("says when triage gave no points", () => {
 		const estimate = { points: null, pointsWhy: null, risk: "none", riskWhy: null };
 
-		expect(story(aTry(), { reason: null, estimate, steps: [] })).toMatch(
-			/Points not given Risk none/,
-		);
+		expect(story(aTry(), { reason: null, estimate, steps: [] })).toMatch(/Risk None No points/);
 	});
 
 	describe("with several tries", () => {
@@ -128,7 +126,7 @@ describe("the story of a task", () => {
 
 		it("tells them oldest first, each with its start, result and cost", () => {
 			expect(text).toMatch(
-				/Try 1 \d\d:00 Handed back \$0\.00 .*: the daily limit No step has started.* Try 2 \d\d:01 Merged \$2\.00 .* Try 3 \d\d:20 Merged/,
+				/Try 1 Handed back \$0\.00 \d\d:00 .*: the daily limit No step has started.* Try 2 Merged \$2\.00 \d\d:01 .* Try 3 Merged/,
 			);
 		});
 
@@ -138,16 +136,14 @@ describe("the story of a task", () => {
 		});
 
 		it("opens the latest and folds the others", () => {
-			const folds = html.match(/<details[^>]*><summary[^>]*><strong>Try/g);
+			const folds = html.match(/<details[^>]*><summary[^>]*><strong[^>]*>Try/g);
 
 			expect(folds?.map((tag) => tag.includes('open=""'))).toEqual([false, false, true]);
 		});
 
 		it("adds up the cost and the skills of all, and keeps the last estimate given", () => {
-			expect(text).toContain("$3.00, 3 tries");
-			expect(text).toMatch(
-				/Cost \$3\.00 Implement \$3\.00 Skills the agent opened tdd, qa Points 3/,
-			);
+			expect(text).toMatch(/Cost \$3\.00 over 3 tries Implement \$3\.00 Risk None 3 points/);
+			expect(text).toContain("Skills the agent opened: tdd, qa");
 		});
 	});
 
@@ -156,7 +152,7 @@ describe("the story of a task", () => {
 	});
 
 	it("leaves points and risk out for a log without them", () => {
-		expect(story(aTry(), { reason: null, estimate: null, steps: [] })).not.toMatch(/Points|Risk/);
+		expect(story(aTry(), { reason: null, estimate: null, steps: [] })).not.toMatch(/points|Risk/);
 	});
 
 	it("shows a running step as working, and one cut short as stopped", () => {
@@ -165,9 +161,51 @@ describe("the story of a task", () => {
 		expect(story(aTry({ steps }))).toMatch(/Stopped before it ended.*Working now/);
 	});
 
+	describe("starts with", () => {
+		const report = (text: string) => stepDetail({ report: text });
+		const reviewed = [
+			passed("implement", 0, 8, 2, "review"),
+			passed("review", 8, 9, 0.5, "pr"),
+			passed("pr", 9, 10, 0.1, "end"),
+		];
+		const steps = [report("Built it."), report("Check the back button."), report("Closes #7.")];
+
+		it("the last review's report when a pull request waits", () => {
+			const shown = aTry({ state: "review", endedAt: at(10), pullRequest: 8, steps: reviewed });
+
+			expect(story(shown, { reason: null, estimate: null, steps })).toMatch(
+				/^ Review: passed to pull request Check the back button\. What happened/,
+			);
+		});
+
+		it("why the try stopped, and how to go on when the factory did", () => {
+			const shown = aTry({ state: "interrupted", steps: [step("implement", 0)] });
+
+			expect(story(shown, { reason: null, estimate: null, steps: [stepDetail()] })).toMatch(
+				/^ The factory stopped during this task Start the factory again to go on: factory dev .*No report/,
+			);
+		});
+
+		it("what the agent does now while it runs, and the steps to come after it", () => {
+			const lastAction = { at: at(29), tool: "Bash", summary: "bun run test" };
+			const text = story(aTry({ steps: [step("implement", 0, { lastAction })] }));
+
+			expect(text).toMatch(/^ Running bun run test 1m ago Implement What happened/);
+			expect(text).toMatch(/Working now .* Review Not started Pull request Not started/);
+		});
+
+		it("no live activity once GitHub says it is merged, though its log has no end", () => {
+			const shown = aTry({ state: "merged", decidedAt: at(9), steps: [step("implement", 0)] });
+
+			expect(story(shown, { reason: null, estimate: null, steps: [stepDetail()] })).not.toMatch(
+				/Silent|ago|Working|Not started/,
+			);
+		});
+	});
+
 	it("dates a task that ended on another day", () => {
 		expect(story(aTry({ state: "merged", endedAt: at(-2 * 24 * 60) }))).toMatch(
-			/Merged , ended 13 January at \d\d:\d\d/,
+			/ended 13 January at \d\d:\d\d/,
 		);
 	});
 
@@ -178,7 +216,7 @@ describe("the story of a task", () => {
 			steps: [],
 		});
 
-		expect(text).toMatch(/Handed back , ended \d\d:\d\d: the daily limit/);
+		expect(text).toMatch(/^ The daily limit What happened/);
 		expect(text).toContain("No step has started");
 	});
 });

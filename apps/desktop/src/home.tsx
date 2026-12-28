@@ -53,7 +53,6 @@ export function Home({ core, tasks, snapshot, colours, now }: Props) {
 			<section
 				key={opened}
 				className={`grid content-start gap-3.5 overflow-y-auto rounded-2xl border border-line bg-page px-7 pt-6 pb-8 ${isReading ? "" : "max-wide:hidden"}`}
-				data-beside
 				aria-label="Opened task"
 			>
 				<button
@@ -72,6 +71,7 @@ export function Home({ core, tasks, snapshot, colours, now }: Props) {
 						core={core}
 						task={tasks.find(({ key }) => key === opened)}
 						issue={queue.find((issue) => keyOf(issue) === opened)}
+						colours={colours}
 						factoryOn={factoryOn}
 						now={now}
 					/>
@@ -111,16 +111,18 @@ type OpenedProps = {
 	core: Handshake | undefined;
 	task: Task | undefined;
 	issue: QueuedIssue | undefined;
+	colours: ReadonlyMap<string, string>;
 	factoryOn: boolean;
 	now: number;
 };
 
-function Opened({ core, task, issue, factoryOn, now }: OpenedProps): ReactNode {
+function Opened({ core, task, issue, colours, factoryOn, now }: OpenedProps): ReactNode {
 	if (task !== undefined) {
 		return (
 			<TaskPage
 				core={core}
 				task={task}
+				colour={colours.get(task.project)}
 				now={now}
 				heading={<h1 className={TITLE}>{titleOf(task)}</h1>}
 			/>
@@ -135,7 +137,9 @@ function Opened({ core, task, issue, factoryOn, now }: OpenedProps): ReactNode {
 
 	return (
 		<>
-			<PageTop heading={<h1 className={TITLE}>{issue.title}</h1>} of={issue} />
+			<PageTop of={issue}>
+				<h1 className={TITLE}>{issue.title}</h1>
+			</PageTop>
 			<p className="text-soft">
 				{factoryOn
 					? "The factory starts this when it has room."

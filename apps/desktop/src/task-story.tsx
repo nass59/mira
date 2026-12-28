@@ -1,41 +1,44 @@
-import type { Action, Step, StepDetail, Try, TryDetail } from "@mira/contract/api";
+import type { Try, TryDetail } from "@mira/contract/api";
 import type { Task } from "@mira/core/tasks";
 import type { Handshake } from "@mira/contract/handshake";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "@ui-sdk/react/dialog";
 import { type ComponentProps, type ReactNode, useEffect, useState } from "react";
 import { fetchDetail } from "./core-api.ts";
 import { CopyCommand } from "./copy-command.tsx";
-import { CostBars } from "./cost-bars.tsx";
 import { CrashGuard } from "./crash-guard.tsx";
-import { clock, duration, moment, usd } from "./format.ts";
-import { MainLink } from "./github-links.tsx";
+import { duration, projectName } from "./format.ts";
+import { IssueLink, MainLink, PullRequestLink } from "./github-links.tsx";
 import { Markdown } from "./markdown.tsx";
 import { Notice } from "./notice.tsx";
+import { StateIcon } from "./state-icon.tsx";
+import { Swatch } from "./swatch.tsx";
 import { titleOf } from "./task-button.tsx";
-import { TaskCard } from "./task-card.tsx";
+import { CostCard, RiskCard } from "./task-cards.tsx";
+import { type Details, Tries } from "./task-steps.tsx";
 import {
-	costBy,
-	costText,
-	describe,
-	isChangeRound,
+	finishedAt,
+	isRunning,
+	liveOf,
+	mainActionOf,
 	outcomeOf,
 	RESULTS,
 	stageName,
+	tellingStep,
+	waitsSince,
 } from "./task-view.ts";
 import { TONES } from "./tones.ts";
-
-const CHEVRON =
-	"before:w-2 before:text-soft before:content-['›'] [details[open]>&]:before:rotate-90";
 
 type Props = {
 	core: Handshake | undefined;
 	task: Task | undefined;
+	// Its project's.
+	colour: string | undefined;
 	now: number;
 	onClose: () => void;
 };
 
 // Covers the screen rather than replacing it, so closing it leaves you at the same place.
-export function TaskStory({ core, task, now, onClose }: Props) {
+export function TaskStory({ core, task, colour, now, onClose }: Props) {
 	return (
 		<Dialog open={task !== undefined} onOpenChange={(open) => (open ? undefined : onClose())}>
 			<DialogContent
@@ -50,6 +53,7 @@ export function TaskStory({ core, task, now, onClose }: Props) {
 						<TaskPage
 							core={core}
 							task={task}
+							colour={colour}
 							now={now}
 							heading={<DialogTitle className={TITLE}>{titleOf(task)}</DialogTitle>}
 						/>
@@ -63,13 +67,15 @@ export function TaskStory({ core, task, now, onClose }: Props) {
 type PageProps = {
 	core: Handshake | undefined;
 	task: Task;
+	// Its project's.
+	colour: string | undefined;
 	now: number;
 	// Its title: a dialog needs its own kind.
 	heading: ReactNode;
 };
 
 // A task and its logs. Give it the task's key: another one starts afresh.
-export function TaskPage({ core, task, now, heading }: PageProps) {
+export function TaskPage({ core, task, colour = "project-other", now, heading }: PageProps) {
 	const [details, setDetails] = useState<Details>(new Map());
 	const [failed, setFailed] = useState(false);
 
@@ -104,281 +110,189 @@ export function TaskPage({ core, task, now, heading }: PageProps) {
 	}, [core, task]);
 
 	return (
-		<>
-			<PageTop heading={heading} of={task} />
-			{task.latest.state === "interrupted" ? <StartAgain /> : null}
+		<article className="mx-auto grid w-full max-w-[780px] gap-7">
+			<PageTop of={task}>
+				<Standing latest={task.latest} now={now} />
+				{heading}
+				<p className="flex flex-wrap gap-x-4 gap-y-0.5 text-soft">
+					<span className="inline-flex items-center gap-1.5">
+						<Swatch colour={colour} />
+						{projectName(task.project)}
+					</span>
+					<OtherLink task={task} />
+				</p>
+			</PageTop>
 			{failed ? <Notice isAlert>Mira can't read this task's log right now.</Notice> : null}
-			<Story task={task} details={details} now={now} />
-		</>
+			<Story task={task} details={details} colour={colour} now={now} />
+		</article>
 	);
 }
 
 export const TITLE =
 	"min-w-0 text-2xl leading-[1.2] font-semibold tracking-[-0.02em] wrap-anywhere text-balance";
 
-type PageTopProps = { heading: ReactNode; of: ComponentProps<typeof MainLink>["of"] };
+type PageTopProps = { of: ComponentProps<typeof MainLink>["of"]; children: ReactNode };
 
-export function PageTop({ heading, of }: PageTopProps) {
+export function PageTop({ of, children }: PageTopProps) {
 	return (
-		<header className="mb-1.5 flex items-start justify-between gap-6 in-[[role=dialog]]:mb-3.5 in-[[role=dialog]]:max-w-[1180px]">
-			{heading}
+		<header className="flex items-start justify-between gap-6">
+			<div className="grid min-w-0 gap-2">{children}</div>
 			<MainLink of={of} />
 		</header>
 	);
 }
 
-function StartAgain() {
+function Standing({ latest, now }: { latest: Try; now: number }) {
+	const { label, tone } = RESULTS[latest.state];
+
 	return (
-		<div>
-			<p>Start the factory again to go on:</p>
-			<CopyCommand command="factory dev" />
-		</div>
+		<p className="flex items-center gap-2.25">
+			<StateIcon of={latest.state} tone={tone} isSolid={latest.needsYou} />
+			<strong className={`font-semibold ${TONES[tone]}`}>{label}</strong>
+			<span className="text-soft">{sinceText(latest, now)}</span>
+		</p>
 	);
 }
 
-// By try. One is missing while it loads.
-type Details = ReadonlyMap<string, TryDetail>;
+function sinceText(latest: Try, now: number): string {
+	if (latest.needsYou) {
+		return `for ${duration(now - waitsSince(latest))}`;
+	}
 
-type StoryProps = { task: Task; details: Details; now: number };
+	return isRunning(latest)
+		? `for ${duration(now - Date.parse(latest.startedAt))}`
+		: `${duration(now - finishedAt(latest))} ago`;
+}
 
-export function Story({ task, details, now }: StoryProps) {
+// The main link already leads to the issue or to the pull request.
+function OtherLink({ task }: { task: Task }) {
+	return mainActionOf(task).path.startsWith("pull/") ? (
+		<IssueLink of={task} />
+	) : (
+		<PullRequestLink of={task.latest} />
+	);
+}
+
+type StoryProps = { task: Task; details: Details; colour: string; now: number };
+
+// What you need to decide comes first, then how it got there.
+export function Story({ task, details, colour, now }: StoryProps) {
 	const { tries, latest } = task;
 	// A try that skips triage says nothing about size or risk, so the last one that did counts.
 	const estimate = tries.flatMap(({ id }) => details.get(id)?.estimate ?? []).at(-1);
-
-	return (
-		<div className="grid grid-cols-1 gap-x-7 split:grid-cols-[minmax(0,1fr)_288px] split:grid-rows-[max-content_1fr] in-[[role=dialog]]:max-w-[1180px]">
-			<div className="grid content-start gap-3.5">
-				<TaskCard task={task} now={now} />
-				<Result aTry={latest} detail={details.get(latest.id)} now={now} />
-			</div>
-			<Facts tries={tries} estimate={estimate ?? null} />
-			<section aria-labelledby="happened">
-				<h2 id="happened" className="mt-3.5 mb-2.5">
-					What happened
-				</h2>
-				{tries.length === 1 ? (
-					<Steps aTry={latest} detail={details.get(latest.id)} now={now} />
-				) : (
-					<Tries task={task} details={details} now={now} />
-				)}
-			</section>
-		</div>
-	);
-}
-
-function Tries({ task: { tries, latest }, details, now }: StoryProps) {
-	return (
-		<ol>
-			{tries.map((aTry, index) => {
-				const { label, tone } = RESULTS[aTry.state];
-				const detail = details.get(aTry.id);
-
-				return (
-					<li key={aTry.id} className="not-first:mt-2">
-						{/* The browser keeps what you fold or unfold, until a new try starts. */}
-						<details open={aTry === latest}>
-							<summary
-								className={`flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-1.5 ${CHEVRON}`}
-							>
-								<strong>Try {index + 1}</strong>
-								<span className="text-soft">{moment(aTry.startedAt, now)}</span>
-								<span className={`text-sm font-semibold ${TONES[tone]}`}>{label}</span>
-								{isChangeRound(aTry, tries.slice(0, index)) ? (
-									<span className="text-soft">Change round on PR #{aTry.pullRequest}</span>
-								) : null}
-								<span className="ml-auto">{costText([aTry])}</span>
-							</summary>
-							{/* The latest one's is under the card. */}
-							{aTry === latest ? null : (
-								<div className="mr-4 mb-2 ml-9">
-									<Result aTry={aTry} detail={detail} now={now} />
-								</div>
-							)}
-							<Steps aTry={aTry} detail={detail} now={now} />
-						</details>
-					</li>
-				);
-			})}
-		</ol>
-	);
-}
-
-type TryProps = { aTry: Try; detail: TryDetail | undefined; now: number };
-
-function Steps({ aTry, detail, now }: TryProps) {
-	return aTry.steps.length === 0 ? (
-		<p className="rounded-lg border border-line bg-panel px-5 py-7 text-center text-soft">
-			No step has started.
-		</p>
-	) : (
-		<ol className="rounded-lg border border-line bg-panel">
-			{aTry.steps.map((step, index) => (
-				// Steps are only ever added at the end.
-				<StepRow key={step.startedAt} aTry={aTry} index={index} detail={detail} now={now} />
-			))}
-		</ol>
-	);
-}
-
-function Result({ aTry, detail, now }: TryProps) {
-	if (aTry.endedAt === null) {
-		return null;
-	}
-
-	const { label, tone } = RESULTS[aTry.state];
-
-	return (
-		<p>
-			<strong className={`text-sm font-semibold ${TONES[tone]}`}>{label}</strong>, ended{" "}
-			{moment(aTry.endedAt, now)}
-			{detail?.reason ? `: ${detail.reason}` : null}
-		</p>
-	);
-}
-
-function StepRow({ aTry, index, detail, now }: TryProps & { index: number }) {
-	const step = aTry.steps[index];
-
-	if (step === undefined) {
-		return null;
-	}
-
-	const { text, tone } = outcomeOf(step, aTry);
-	const more = detail?.steps[index];
-	const end = Date.parse(step.endedAt ?? aTry.endedAt ?? "") || now;
-
-	return (
-		<li className="border-line not-first:border-t">
-			<details>
-				<summary
-					className={`grid grid-cols-[8px_44px_100px_minmax(0,1fr)_max-content_52px] items-baseline gap-3 px-4 py-2.5 ${CHEVRON}`}
-				>
-					<span className="text-soft">{clock(step.startedAt)}</span>
-					<strong>{stageName(step.stage)}</strong>
-					<span className={`min-w-0 truncate text-sm font-semibold ${TONES[tone]}`}>
-						{more?.failure ? `${text}: ${more.failure}` : text}
-					</span>
-					<span className="text-soft">{duration(end - Date.parse(step.startedAt))}</span>
-					<span className="text-end">{step.costUsd === null ? "–" : usd(step.costUsd)}</span>
-				</summary>
-				<div className="mr-4 ml-9 *:mb-3">
-					<StepSetup step={step} />
-					{more === undefined ? (
-						<p className="text-soft">Reading the log…</p>
-					) : (
-						<StepStory step={more} ended={step.endedAt !== null} />
-					)}
-				</div>
-			</details>
-		</li>
-	);
-}
-
-// Nothing for a log from before the factory wrote it.
-function StepSetup({ step: { model, givenSkills } }: { step: Step }) {
-	const skills = givenSkills.length === 0 ? "" : `, starting with ${givenSkills.join(", ")}`;
-
-	return model === null ? null : (
-		<p className="text-soft">
-			Ran on {model}
-			{skills}
-		</p>
-	);
-}
-
-function StepStory({ step, ended }: { step: StepDetail; ended: boolean }) {
-	const failed = step.checks.filter((check) => !check.ok);
-	const passed = step.checks.filter((check) => check.ok);
+	const skills = [...new Set(tries.flatMap(({ steps }) => steps.flatMap((step) => step.skills)))];
 
 	return (
 		<>
-			{failed.length === 0 ? null : (
-				<p className="text-sm font-semibold text-bad">
-					Checks failed: {failed.map((check) => check.name).join(", ")}
-				</p>
+			{isRunning(latest) ? (
+				<Live aTry={latest} now={now} />
+			) : (
+				<Lead aTry={latest} detail={details.get(latest.id)} />
 			)}
-			{passed.length === 0 ? null : (
-				<p className="text-soft">Checks passed: {passed.map((check) => check.name).join(", ")}</p>
-			)}
-			{step.report === null ? null : <Markdown text={step.report} />}
-			{step.report === null && ended ? <p className="text-soft">No report.</p> : null}
-			<Actions actions={step.actions} />
+			<section aria-labelledby="happened">
+				<h2 id="happened" className="mb-2.5 font-normal text-soft">
+					What happened
+				</h2>
+				<Tries task={task} details={details} now={now} />
+			</section>
+			<div className="grid grid-cols-[repeat(auto-fit,minmax(250px,1fr))] gap-2.5">
+				<CostCard tries={tries} colour={colour} />
+				{estimate === undefined ? null : <RiskCard estimate={estimate} />}
+			</div>
+			<p className="text-sm text-soft">
+				Skills the agent opened: {skills.join(", ") || "none recorded"}
+			</p>
 		</>
 	);
 }
 
-function Actions({ actions }: { actions: Action[] }) {
-	if (actions.length === 0) {
-		return <p className="text-soft">No action recorded.</p>;
-	}
+function Live({ aTry, now }: { aTry: Try; now: number }) {
+	const { tone, label, detail, age } = liveOf(aTry, now);
+	const step = aTry.steps.at(-1);
 
 	return (
-		<details>
-			<summary>{actions.length === 1 ? "1 action" : `${actions.length} actions`}</summary>
-			<ol className="mt-2 max-h-80 overflow-y-auto">
-				{actions.map((action, index) => (
-					// Two actions can share a time, and none ever moves.
-					<ActionRow key={index} action={action} />
-				))}
-			</ol>
-		</details>
-	);
-}
-
-function ActionRow({ action }: { action: Action }) {
-	const { label, detail } = describe(action);
-
-	return (
-		<li className="grid grid-cols-[44px_120px_minmax(0,1fr)] gap-3 py-0.75 text-sm">
-			<span className="text-soft">{clock(action.at)}</span>
-			<span>{label}</span>
-			<code className="justify-self-start">{detail}</code>
-		</li>
-	);
-}
-
-type FactsProps = { tries: Try[]; estimate: TryDetail["estimate"] };
-
-function Facts({ tries, estimate }: FactsProps) {
-	const skills = [...new Set(tries.flatMap(({ steps }) => steps.flatMap((step) => step.skills)))];
-
-	return (
-		<div className="order-1 split:order-none split:col-start-2 split:row-span-2 split:row-start-1 split:[&>:first-child>h2]:mt-0">
-			<section aria-labelledby="cost">
-				<h2 id="cost" className="mt-3.5 mb-2.5">
-					Cost <span className="text-soft">{costText(tries)}</span>
-				</h2>
-				<CostBars costs={costBy(tries, (step) => step.stage)} nameOf={stageName} />
-			</section>
-			<section aria-labelledby="skills">
-				<h2 id="skills" className="mt-3.5 mb-2.5">
-					Skills the agent opened
-				</h2>
-				<p className={skills.length === 0 ? "text-soft" : undefined}>
-					{skills.join(", ") || "None recorded."}
+		<section
+			className={`rounded-lg px-4.5 py-3.5 ${tone === "warn" ? "bg-warn-wash" : "bg-work-wash"}`}
+			aria-label="Now"
+		>
+			<p className="flex items-baseline gap-2.5">
+				<strong className={`flex-none ${TONES[tone]}`}>{label}</strong>{" "}
+				{detail === "" ? null : (
+					<span className="min-w-0 truncate font-mono text-xs">{detail}</span>
+				)}{" "}
+				<span className="ml-auto flex-none text-xs text-soft">{age}</span>
+			</p>
+			{step === undefined ? null : (
+				<p className="mt-1 text-sm text-soft">
+					{stageName(step.stage)}
+					{step.model === null ? null : ` on ${step.model}`}
 				</p>
-			</section>
-			{/* Last, so nothing above moves when the log is read. */}
-			{estimate === null ? null : (
-				<>
-					<EstimateFact name="Points" value={estimate.points} why={estimate.pointsWhy} />
-					<EstimateFact name="Risk" value={estimate.risk} why={estimate.riskWhy} />
-				</>
 			)}
-		</div>
-	);
-}
-
-type EstimateFactProps = { name: string; value: number | string | null; why: string | null };
-
-function EstimateFact({ name, value, why }: EstimateFactProps) {
-	return (
-		<section aria-labelledby={name}>
-			<h2 id={name} className="mt-3.5 mb-2.5">
-				{name} <span className="text-soft">{value ?? "not given"}</span>
-			</h2>
-			{why === null ? null : <p>{why}</p>}
 		</section>
 	);
+}
+
+type LeadProps = { aTry: Try; detail: TryDetail | undefined };
+
+// Why it stopped, and the report that explains it.
+function Lead({ aTry, detail }: LeadProps) {
+	const isInterrupted = aTry.state === "interrupted";
+
+	return (
+		<section className="grid gap-2 text-md leading-[1.6]" aria-label="Why it stopped">
+			{isInterrupted ? (
+				<>
+					<h2 className={LEAD}>The factory stopped during this task</h2>
+					<div className="text-base">
+						<p>Start the factory again to go on:</p>
+						<CopyCommand command="factory dev" />
+					</div>
+				</>
+			) : null}
+			{detail === undefined ? (
+				<p className="text-soft">Reading the log…</p>
+			) : (
+				<>
+					{isInterrupted ? null : <h2 className={LEAD}>{leadText(aTry, detail)}</h2>}
+					<Report aTry={aTry} detail={detail} />
+				</>
+			)}
+		</section>
+	);
+}
+
+const LEAD = "text-lg font-semibold tracking-[-0.01em] wrap-anywhere";
+
+function Report({ aTry, detail }: { aTry: Try; detail: TryDetail }) {
+	if (aTry.steps.length === 0) {
+		return null;
+	}
+
+	const report = detail.steps[tellingStep(aTry)]?.report ?? null;
+
+	return report === null ? <p className="text-soft">No report.</p> : <Markdown text={report} />;
+}
+
+function leadText(aTry: Try, { reason, steps }: TryDetail): string {
+	if (reason !== null) {
+		return reason.charAt(0).toUpperCase() + reason.slice(1);
+	}
+
+	if (aTry.state === "ci_failed") {
+		return `CI failed on PR #${aTry.pullRequest}`;
+	}
+
+	const index = tellingStep(aTry);
+	const step = aTry.steps[index];
+
+	if (step === undefined) {
+		return "It ended before its first step";
+	}
+
+	const { text } = outcomeOf(step, aTry);
+	const failure = steps[index]?.failure;
+
+	return failure
+		? `${stageName(step.stage)} failed: ${failure}`
+		: `${stageName(step.stage)}: ${text.charAt(0).toLowerCase()}${text.slice(1)}`;
 }

@@ -48,7 +48,9 @@ describe("Home", () => {
 	it("shows the model and the skills of a running task", () => {
 		const steps = [step("implement", 29, { model: "claude-opus-5-5", skills: ["tdd"] })];
 
-		expect(screen([aTry({ steps })]).text).toMatch(/Model claude-opus-5-5 .*Skills opened tdd/);
+		expect(screen([aTry({ steps })]).text).toMatch(
+			/Implement on claude-opus-5-5 .*Skills the agent opened: tdd/,
+		);
 	});
 
 	it("measures the day against the latest limits, without the tries the factory refused", () => {
@@ -145,7 +147,7 @@ describe("Home", () => {
 		]);
 
 		expect(text).toContain("Running 1 ");
-		expect(text).toContain("10m, $2.00 + this step, 2 tries");
+		expect(text).toContain("Cost $2.00 so far over 2 tries");
 		expect(text).not.toContain("Recently finished");
 	});
 
@@ -210,7 +212,8 @@ describe("Home", () => {
 
 		expect(text).toMatch(/2 things need you Waiting for up to 25m Sync notes shop Needs an answer/);
 		expect(text).toMatch(/for 25m Issue #7 shop PR to review for 10m/);
-		expect(html.match(/data-solid="true"/g)).toHaveLength(2);
+		// Their two rows, and the first one opened beside them.
+		expect(html.match(/data-solid="true"/g)).toHaveLength(3);
 	});
 
 	it("shows a draft as running until its CI ends, then counts your wait from when it was ready", () => {

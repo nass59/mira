@@ -1,6 +1,7 @@
 import type { Action, Step, Try, TryState } from "@mira/contract/api";
 import type { Task } from "@mira/core/tasks";
 import { clock, duration, isSameDay, usd } from "./format.ts";
+import type { Icon } from "./state-icon.tsx";
 
 const STAGE_NAMES: Record<string, string> = {
 	triage: "Triage",
@@ -102,74 +103,50 @@ export function dailyLimits(tries: Try[], project: string | null) {
 		: undefined;
 }
 
-export type StationState = "todo" | "current" | "done" | "again" | "skipped" | "broken";
+// The stages a running try still has to go through, on the factory's usual line. None for a project's own stages, whose
+// order the log does not say.
+export function toComeOf(aTry: Try): string[] {
+	const last = aTry.steps.at(-1);
 
-export type Station = { stage: string; name: string; state: StationState; note: string };
+	if (last === undefined || !isRunning(aTry)) {
+		return [];
+	}
 
-// The factory's usual line, with the architect only for a try that had one, then any other stage a project's
-// Blueprint has.
-export function stationsOf(aTry: Try, now: number): Station[] {
-	const used = aTry.steps.map((step) => step.stage);
-	const usual = used.some((stage) => stage in STAGE_NAMES) ? Object.keys(STAGE_NAMES) : [];
-	const line = usual.filter((stage) => stage !== "architect" || used.includes(stage));
-	const stages = [...new Set([...line, ...used])];
-	const at = stages.indexOf(used.at(-1) ?? "");
-	const end = Date.parse(aTry.endedAt ?? "") || now;
+	// A step that failed while the try goes on runs again.
+	const next = last.endedAt === null ? null : (last.next ?? last.stage);
+	const line = Object.keys(STAGE_NAMES);
+	const at = line.indexOf(next ?? last.stage);
 
-	return stages.map((stage, index) => {
-		const steps = aTry.steps.filter((step) => step.stage === stage);
-		const state = stationState(aTry, steps, Math.sign(index - at));
+	if (at === -1) {
+		return [];
+	}
 
-		return { stage, name: stageName(stage), state, note: stationNote(state, steps, end) };
-	});
+	// Triage sends only some tasks to the architect.
+	return line
+		.slice(next === null ? at + 1 : at)
+		.filter((stage) => stage !== "architect" || stage === next);
 }
 
-// `side` places the station before (-1), at (0) or after (1) the try's latest step.
-function stationState(aTry: Try, steps: Step[], side: number): StationState {
-	if (steps.length === 0) {
-		return side < 0 ? "skipped" : "todo";
-	}
+// A step without an end ran until now, or until the last sign of life of a try that is over.
+export function timeOf(step: Step, aTry: Try, now: number): number {
+	const end = isRunning(aTry) ? now : Date.parse(endOf(aTry));
 
-	if (side > 0) {
-		return "again";
-	}
-
-	if (side < 0) {
-		return "done";
-	}
-
-	if (aTry.state === "working" && steps.at(-1)?.endedAt === null) {
-		return "current";
-	}
-
-	const broken: TryState[] = ["failed", "handed_back", "stopped", "interrupted"];
-
-	return broken.includes(aTry.state) ? "broken" : "done";
+	return Math.max(0, (Date.parse(step.endedAt ?? "") || end) - Date.parse(step.startedAt));
 }
 
-function stationNote(state: StationState, steps: Step[], end: number): string {
-	const fixed: Partial<Record<StationState, string>> = {
-		todo: "not started",
-		skipped: "not needed",
-		again: "runs again",
-	};
-	const note = fixed[state];
+// The step whose report explains how the try stands: the last one, or the one before it opened its pull request, since
+// that report is only the pull request's own text.
+export function tellingStep({ steps }: Try): number {
+	const last = steps.at(-1);
 
-	if (note !== undefined) {
-		return note;
+	if (last?.stage !== "pr" || last.next !== "end") {
+		return steps.length - 1;
 	}
 
-	const spent = steps.reduce(
-		(total, step) => total + (Date.parse(step.endedAt ?? "") || end) - Date.parse(step.startedAt),
-		0,
-	);
-	const cost = sum(steps);
+	const before = steps.map(({ stage }) => stage !== "pr").lastIndexOf(true);
 
-	return cost === 0 ? duration(spent) : `${duration(spent)} · ${usd(cost)}`;
+	return before === -1 ? steps.length - 1 : before;
 }
-
-export const timesSentBack = (aTry: Try) =>
-	aTry.steps.filter((step) => step.stage === "review" && step.next === "implement").length;
 
 export type Live = { tone: "work" | "warn"; label: string; detail: string; age: string };
 
@@ -220,32 +197,35 @@ export function describe({ tool, summary }: Action): { label: string; detail: st
 	return { label: VERBS[tool] ?? tool, detail: summary };
 }
 
+export type Outcome = { text: string; tone: "work" | "warn" | "bad" | "ok"; icon: Icon };
+
 // Where a step led, in words.
-export function outcomeOf(
-	step: Step,
-	aTry: Try,
-): { text: string; tone: "work" | "warn" | "bad" | "ok" } {
+export function outcomeOf(step: Step, aTry: Try): Outcome {
 	if (step.endedAt === null) {
-		return isRunning(aTry) && step === aTry.steps.at(-1)
-			? { text: "Working now", tone: "work" }
-			: { text: "Stopped before it ended", tone: "bad" };
+		return isAtWork(aTry, step)
+			? { text: "Working now", tone: "work", icon: "working" }
+			: { text: "Stopped before it ended", tone: "bad", icon: "interrupted" };
 	}
 
 	if (step.next === null) {
-		return { text: "Failed", tone: "bad" };
+		return { text: "Failed", tone: "bad", icon: "failed" };
 	}
 
 	if (step.stage === "review" && step.next === "implement") {
-		return { text: "Sent back to implement", tone: "warn" };
+		return { text: "Sent back to implement", tone: "warn", icon: "handed_back" };
 	}
 
 	if (step.next === "end") {
 		return ["triage", "architect"].includes(step.stage)
-			? { text: "Needs an answer from you", tone: "warn" }
-			: { text: "Finished", tone: "ok" };
+			? { text: "Needs an answer from you", tone: "warn", icon: "needs_info" }
+			: { text: "Finished", tone: "ok", icon: "done" };
 	}
 
-	return { text: `Passed to ${stageName(step.next).toLowerCase()}`, tone: "ok" };
+	return {
+		text: `Passed to ${stageName(step.next).toLowerCase()}`,
+		tone: "ok",
+		icon: "done",
+	};
 }
 
 function quietly({
