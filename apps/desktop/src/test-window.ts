@@ -14,6 +14,8 @@ type FakeProject = {
 	closed?: { number: number; title: string }[];
 	// The numbers of the open ones.
 	pullRequests: number[];
+	// Those of them that are drafts.
+	drafts?: number[];
 	branch?: { number: number; headRefName: string; state: "OPEN"; closedAt: null };
 };
 
@@ -99,8 +101,8 @@ function writeFakeGh(home: string, { projects, yours }: FakeGitHub): void {
 		repositories: { nodes: Object.keys(projects).map(owned) },
 		pullRequests: {
 			nodes: yours.map((work) => ({
-				number: work.number,
 				title: work.title,
+				...standing(work.number),
 				isDraft: work.isDraft ?? false,
 				createdAt: work.createdAt,
 				headRefName: work.branch,
@@ -117,7 +119,7 @@ function writeFakeGh(home: string, { projects, yours }: FakeGitHub): void {
 		},
 	};
 	const cases = Object.entries(projects).map(
-		([project, { open, closed, pullRequests, branch }]) => {
+		([project, { open, closed, pullRequests, drafts, branch }]) => {
 			const [owner = "", name = ""] = project.split("/");
 			const repository = {
 				open: {
@@ -127,7 +129,12 @@ function writeFakeGh(home: string, { projects, yours }: FakeGitHub): void {
 					})),
 				},
 				closed: { nodes: closed ?? [] },
-				pullRequests: { nodes: pullRequests.map((number) => ({ number })) },
+				pullRequests: {
+					nodes: pullRequests.map((number) => ({
+						...standing(number),
+						isDraft: drafts?.includes(number) ?? false,
+					})),
+				},
 				...(branch && { branch0: { nodes: [branch] } }),
 			};
 			const file = join(answers, `${owner}-${name}.json`);
@@ -147,6 +154,16 @@ function writeFakeGh(home: string, { projects, yours }: FakeGitHub): void {
 		{ mode: 0o755 },
 	);
 }
+
+// One that is ready for review.
+const standing = (number: number) => ({
+	number,
+	isDraft: false,
+	mergeable: "MERGEABLE",
+	reviewDecision: null,
+	headRefOid: `commit-${number}`,
+	statusCheckRollup: { state: "SUCCESS" },
+});
 
 async function handshakeLine(core: ChildProcess): Promise<string> {
 	// Safe: it was spawned with a pipe for stdout.

@@ -54,7 +54,7 @@ export const outsideWork = (more: Partial<OutsideWork> = {}): OutsideWork => ({
 	title: "Add shortcuts",
 	issues: ["41"],
 	ci: "passed",
-	isDraft: false,
+	state: "review",
 	since: at(10),
 	...more,
 });

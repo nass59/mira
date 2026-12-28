@@ -22,17 +22,19 @@ const macOS: Desktop = {
 };
 
 // Returns a function to call with each new list of tries. It counts the waiting ones on the Dock icon, and announces
-// each thing they ask of you once. Only a try that waits since Mira opened is news: that is what keeps a restart quiet, with nothing
-// to store. The others are on the badge and on the screen. A try of an `unanswered` project is only counted: what it
-// waits for is a guess until GitHub answers, and is announced then. Outside work always comes from GitHub.
+// each thing they ask of you once. Only what started to wait, or to ask something else, since Mira opened is news: that
+// is what keeps a restart quiet, with nothing to store. The others are on the badge and on the screen. A try of an
+// `unanswered` project is only counted: what it waits for is a guess until GitHub answers, and is announced then.
+// Outside work always comes from GitHub.
 // What waits in a `hidden` project is neither counted nor announced, not even once you show the project again.
 export function createAlerts(
 	desktop: Desktop = macOS,
 	openedAt = Date.now(),
 ): (tries: Try[], unanswered?: string[], outside?: OutsideWork[], hidden?: string[]) => void {
 	const announced = new Set<string>();
-	// Those that ran, or were split, while Mira was open.
-	const quiet = new Set<string>();
+	// What each one last asked while Mira was open, or null for nothing. Neither the log nor GitHub dates every change.
+	const asked = new Map<string, string | null>();
+	const hasChanged = (key: string, state: string) => asked.has(key) && asked.get(key) !== state;
 
 	return (tries, unanswered = [], outside = [], hidden = []) => {
 		const isShown = ({ project }: { project: string }) => !hidden.includes(project);
@@ -50,8 +52,7 @@ export function createAlerts(
 		desktop.setBadge(waiting.filter(isShown).length);
 
 		for (const aTry of confirmed.filter(({ needsYou }) => needsYou)) {
-			// The log does not say when a try was interrupted, but one that asked nothing while Mira was open is news.
-			const isNews = quiet.has(aTry.id) || waitsSince(aTry) >= openedAt;
+			const isNews = hasChanged(aTry.id, aTry.state) || waitsSince(aTry) >= openedAt;
 
 			if (isNews && !announced.has(askOf(aTry))) {
 				announced.add(askOf(aTry));
@@ -60,11 +61,13 @@ export function createAlerts(
 		}
 
 		for (const work of ready) {
-			const isNews = Date.parse(work.since) >= openedAt;
+			const key = outsideKey(work);
+			const ask = `${key} ${work.state}`;
+			const isNews = hasChanged(key, work.state) || Date.parse(work.since) >= openedAt;
 
-			if (isNews && !announced.has(outsideKey(work))) {
-				announced.add(outsideKey(work));
-				announce(work.project, "Review your pull request", work.title);
+			if (isNews && !announced.has(ask)) {
+				announced.add(ask);
+				announce(work.project, OUTSIDE_ASKS[work.state] ?? "Review your pull request", work.title);
 			}
 		}
 
@@ -75,17 +78,31 @@ export function createAlerts(
 			}
 		}
 
-		// The factory may ask about a split long after its try ended, once the smaller issues are closed.
-		for (const aTry of confirmed.filter(({ state }) => state === "split")) {
-			quiet.add(aTry.id);
-		}
+		// What runs is certain without GitHub.
+		const certain = tries.filter((aTry) => isRunning(aTry) || confirmed.includes(aTry));
 
-		for (const aTry of tries.filter(isRunning)) {
-			quiet.add(aTry.id);
+		for (const { key, state, waits } of [
+			...certain.map(({ id, state, needsYou }) => ({ key: id, state, waits: needsYou })),
+			...outside.map((work) => ({
+				key: outsideKey(work),
+				state: work.state,
+				waits: waitsForYou(work),
+			})),
+		]) {
+			asked.set(key, waits ? state : null);
+
+			// CI runs again, so a failure after it is a new one.
+			if (state === "ci") {
+				announced.delete(`${key} ci_failed`);
+			}
 		}
 	};
 }
 
-// A draft whose CI failed asks again when a later commit fails too, or when it is ready for review.
+const { conflict, ci_failed, changes_requested } = ASKS;
+const OUTSIDE_ASKS: Partial<Record<string, string>> = { conflict, ci_failed, changes_requested };
+
+// A draft whose CI failed asks again when a later commit fails too, or when it is ready for review. GitHub does not
+// date a failure, so `ciFailedAt` is null for one only GitHub knows.
 const askOf = ({ id, state, ciFailedAt }: Try) =>
-	state === "ci_failed" ? `${id} ${state} ${ciFailedAt}` : `${id} ${state}`;
+	state === "ci_failed" && ciFailedAt !== null ? `${id} ${state} ${ciFailedAt}` : `${id} ${state}`;

@@ -1,11 +1,12 @@
 import type { OutsideWork, QueuedIssue } from "@mira/contract/api";
-import type { MainAction } from "./task-view.ts";
+import type { Icon } from "./state-icon.tsx";
+import { type MainAction, RESULTS } from "./task-view.ts";
 import type { Tone } from "./tones.ts";
 
 // Never a task's key: GitHub numbers a project's issues and pull requests in one series.
 export const outsideKey = ({ project, pullRequest }: OutsideWork) => `${project}#${pullRequest}`;
 
-export const waitsForYou = ({ isDraft }: OutsideWork) => !isDraft;
+export const waitsForYou = ({ state }: OutsideWork) => state !== "draft" && state !== "ci";
 
 // The newest pull request of yours that already works on an issue. The factory doesn't look for one.
 export const workOn = (outside: OutsideWork[], { project, issue }: QueuedIssue) =>
@@ -13,8 +14,10 @@ export const workOn = (outside: OutsideWork[], { project, issue }: QueuedIssue) 
 
 export const OUTSIDE = "Outside the factory";
 
-export const standingOf = (work: OutsideWork): { label: string; tone: Tone } =>
-	work.isDraft ? { label: "Draft PR", tone: "work" } : { label: "PR to review", tone: "you" };
+export const standingOf = ({ state }: OutsideWork): { label: string; tone: Tone; icon: Icon } =>
+	state === "draft"
+		? { label: "Draft PR", tone: "work", icon: "ci" }
+		: { ...RESULTS[state], icon: state };
 
 export function ciOf({ ci }: OutsideWork): { label: string; tone: Tone } | null {
 	switch (ci) {
@@ -30,7 +33,7 @@ export function ciOf({ ci }: OutsideWork): { label: string; tone: Tone } | null 
 }
 
 export const outsideAction = (work: OutsideWork): MainAction => ({
-	label: `${waitsForYou(work) ? "Review" : "Open"} PR #${work.pullRequest}`,
+	label: `${work.state === "review" ? "Review" : "Open"} PR #${work.pullRequest}`,
 	path: `pull/${work.pullRequest}`,
 	isYours: waitsForYou(work),
 });

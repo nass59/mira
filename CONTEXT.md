@@ -29,7 +29,7 @@ A pull request the person opened without the factory. It has no tries, steps or 
 _Avoid_: Manual task, external task
 
 **Waiting for you**:
-Said of a task or outside work that can't go on until the person acts, such as a pull request to review, a question to answer, or a task cut short because the factory stopped.
+Said of a task or outside work that can't go on until the person acts, such as a pull request to review, a question to answer, or a task cut short because the factory stopped. A pull request does not wait for you while its CI runs.
 _Avoid_: Blocked, pending, inbox
 
 **Hidden project**:

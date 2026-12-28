@@ -6,8 +6,19 @@ const ts = (minute: number) => new Date(Date.UTC(2026, 0, 15, 10, minute)).toISO
 
 type Issue = { number: number; title: string; labels: string[] };
 
+// An open pull request, ready for review unless told otherwise.
+const openPullRequest = (number: number, more: object = {}) => ({
+	number,
+	isDraft: false,
+	mergeable: "MERGEABLE",
+	reviewDecision: null,
+	headRefOid: `commit-${number}`,
+	statusCheckRollup: null as { state: string } | null,
+	...more,
+});
+
 // GitHub's answer for one project.
-const answer = (open: Issue[], pullRequests: number[] = [], closed: object[] = []) =>
+const answer = (open: Issue[], pullRequests: (number | object)[] = [], closed: object[] = []) =>
 	JSON.stringify({
 		data: {
 			repository: {
@@ -18,7 +29,9 @@ const answer = (open: Issue[], pullRequests: number[] = [], closed: object[] = [
 					})),
 				},
 				closed: { nodes: closed },
-				pullRequests: { nodes: pullRequests.map((number) => ({ number })) },
+				pullRequests: {
+					nodes: pullRequests.map((one) => (typeof one === "number" ? openPullRequest(one) : one)),
+				},
 			},
 		},
 	});
@@ -171,6 +184,94 @@ describe("a pull request decided while the factory was off", () => {
 		const [log] = logSchema.array().parse(await response.json());
 
 		expect(log?.events.at(-1)).toMatchObject({ type: "gate.decided", decision: "approved" });
+	});
+});
+
+const CI = (state: string) => ({ statusCheckRollup: { state } });
+const CONFLICT = { mergeable: "CONFLICTING" };
+const CHANGES = { reviewDecision: "CHANGES_REQUESTED" };
+
+const STANDINGS = [
+	{ github: {}, state: "review", waits: true },
+	{ github: CI("SUCCESS"), state: "review", waits: true },
+	{ github: { ...CI("PENDING") }, state: "ci", waits: false },
+	{ github: { ...CI("FAILURE"), ...CHANGES }, state: "ci_failed", waits: true },
+	{ github: { ...CI("FAILURE"), ...CHANGES, ...CONFLICT }, state: "conflict", waits: true },
+	{ github: { ...CI("PENDING"), ...CHANGES }, state: "changes_requested", waits: true },
+	{ github: { ...CI("SUCCESS"), mergeable: "UNKNOWN" }, state: "review", waits: true },
+];
+
+describe("an open pull request of the factory", () => {
+	it.each(STANDINGS)("is in $state when GitHub says $github", async ({ github, state, waits }) => {
+		const core = startCore(async () => answer([], [openPullRequest(11, github)]));
+
+		core.write("a", ...tried(1, "done", 11));
+
+		expect((await answered(core)).tries).toMatchObject([{ state, needsYou: waits }]);
+	});
+
+	it("goes by the log while it is a draft, and by GitHub once you made it ready", async () => {
+		let github: object = { isDraft: true, ...CI("FAILURE"), ...CONFLICT };
+		const core = startCore(async () => answer([], [openPullRequest(11, github)]));
+
+		core.write(
+			"a",
+			...tried(1),
+			{ ts: ts(8), type: "pr.opened", number: 11, draft: true },
+			{ ts: ts(9), type: "delivery.finished", outcome: "done" },
+		);
+
+		expect((await answered(core)).tries).toMatchObject([{ state: "ci", needsYou: false }]);
+
+		github = CI("SUCCESS");
+		await vi.waitFor(async () => {
+			expect((await core.snapshot()).tries).toMatchObject([{ state: "review", needsYou: true }]);
+		});
+	});
+
+	it("keeps its conflict while GitHub works it out again, until a new commit", async () => {
+		let github: object = CONFLICT;
+		const ask = vi.fn(async () => answer([], [openPullRequest(11, github)]));
+		const core = startCore(ask);
+		const stateAfter = async (next: object) => {
+			github = next;
+			ask.mockClear();
+			// The third call starts once the second one's answer is in.
+			await vi.waitFor(async () => {
+				await core.snapshot();
+				expect(ask.mock.calls.length).toBeGreaterThan(2);
+			});
+
+			return (await core.snapshot()).tries[0]?.state;
+		};
+
+		core.write("a", ...tried(1, "done", 11));
+
+		expect(await stateAfter(CONFLICT)).toBe("conflict");
+		expect(await stateAfter({ mergeable: "UNKNOWN" })).toBe("conflict");
+		expect(await stateAfter({ mergeable: "UNKNOWN", headRefOid: "newer" })).toBe("review");
+	});
+
+	it("waits for CI after a change round, until GitHub answers about the new commit", async () => {
+		const core = startCore(async () => answer([], [openPullRequest(11, CHANGES)]));
+		const opener = tried(1, "done", 11);
+		const endedAt = new Date(Date.now() + 300).toISOString();
+
+		core.write("a", ...opener);
+		core.write("b", ...opener.slice(0, 1), {
+			ts: endedAt,
+			type: "delivery.finished",
+			outcome: "done",
+		});
+
+		expect((await answered(core)).tries[1]).toMatchObject({ state: "ci", needsYou: false });
+
+		await vi.waitFor(async () => {
+			expect((await core.snapshot()).tries[1]).toMatchObject({
+				state: "changes_requested",
+				needsYou: true,
+			});
+		});
 	});
 });
 
@@ -434,9 +535,8 @@ describe("your projects", () => {
 		});
 
 	const pullRequest = (more: object = {}, repository: Owned = owned("shop", 9, 1)) => ({
-		number: 44,
+		...openPullRequest(44),
 		title: "Add shortcuts",
-		isDraft: false,
 		createdAt: ts(1),
 		headRefName: "shortcuts",
 		repository: { ...repository, owner: { login: repository.nameWithOwner.split("/")[0] } },
@@ -493,11 +593,17 @@ describe("your projects", () => {
 				title: "Add shortcuts",
 				issues: ["41", "42"],
 				ci: "passed",
-				isDraft: false,
+				state: "review",
 				since: ts(9),
 			},
-			expect.objectContaining({ issues: [], ci: null, isDraft: true, since: ts(1) }),
-			expect.objectContaining({ ci: "failed", since: ts(1) }),
+			expect.objectContaining({ issues: [], ci: null, state: "draft", since: ts(1) }),
+			expect.objectContaining({ ci: "failed", state: "ci_failed", since: ts(1) }),
+		]);
+	});
+
+	it.each(STANDINGS)("show one in $state when GitHub says $github", async ({ github, state }) => {
+		expect(await outsideOf([pullRequest({ statusCheckRollup: null, ...github })])).toMatchObject([
+			{ state },
 		]);
 	});
 

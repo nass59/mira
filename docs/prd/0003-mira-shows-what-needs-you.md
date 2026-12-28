@@ -31,7 +31,7 @@ Home replaces Now. An empty section disappears.
 
 | Section | Holds |
 | --- | --- |
-| Waiting for you | Pull requests to review, failed CI, questions, tasks handed back or failed, interrupted tasks, and outside work ready for review |
+| Waiting for you | Pull requests to review, failed CI, conflicts, changes requested, questions, tasks handed back or failed, interrupted tasks, and outside work ready for review |
 | Running | Tasks at work, and outside work that is still a draft |
 | Up next | Labelled issues that have not started |
 | Recently finished | The last 10 finished tasks, whatever the day |

@@ -57,17 +57,17 @@ export function WaitingRow({ task, now, ...rest }: WaitingRowProps) {
 
 type OutsideRowProps = RowProps & { work: OutsideWork; colour: string | undefined; now: number };
 
-// One ready for review.
+// One that waits for you.
 export function OutsideRow({ work, now, ...rest }: OutsideRowProps) {
-	const ci = ciOf(work);
+	const { label, tone, icon } = standingOf(work);
 
 	return (
 		<TallRow
-			icon="review"
-			tone={standingOf(work).tone}
+			icon={icon}
+			tone={tone}
 			title={work.title}
 			project={work.project}
-			notes={[OUTSIDE, ...(ci === null ? [] : [ci.label])]}
+			notes={[label, OUTSIDE]}
 			age={duration(now - Date.parse(work.since))}
 			{...rest}
 		/>
@@ -76,14 +76,14 @@ export function OutsideRow({ work, now, ...rest }: OutsideRowProps) {
 
 type OutsideLineProps = RowProps & { work: OutsideWork; now: number };
 
-// A draft.
+// A draft, or one that waits for CI.
 export function OutsideLine({ work, now, ...rest }: OutsideLineProps) {
-	const { label, tone } = standingOf(work);
+	const { label, tone, icon } = standingOf(work);
 	const said = [label, ciOf(work)?.label, OUTSIDE, projectName(work.project)];
 
 	return (
 		<Line
-			icon="ci"
+			icon={icon}
 			tone={tone}
 			title={work.title}
 			spoken={said.filter(Boolean).join(", ")}
