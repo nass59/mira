@@ -374,6 +374,7 @@ export const madeUpGitHub = (now: number): FakeGitHub => ({
 			closed: [{ number: 84, title: "Empty basket page says what to do next" }, ...mergedIn(SHOP)],
 			pullRequests: [93, 97, 98],
 			drafts: [97, 98],
+			previews: { 93: "https://atlas-shop-93.example.com" },
 			files: {
 				93: [
 					{

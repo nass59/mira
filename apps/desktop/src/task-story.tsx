@@ -12,6 +12,7 @@ import { duration, projectName } from "./format.ts";
 import { IssueLink, MainLink, PullRequestLink } from "./github-links.tsx";
 import { Markdown } from "./markdown.tsx";
 import { Notice } from "./notice.tsx";
+import { Previews } from "./previews.tsx";
 import { PartOf, SplitInto } from "./split.tsx";
 import { StateIcon } from "./state-icon.tsx";
 import { Swatch } from "./swatch.tsx";
@@ -137,7 +138,13 @@ export function TaskPage({
 
 	return (
 		<article className="mx-auto grid w-full max-w-[780px] grid-cols-1 gap-7">
-			<PageTop project={task.project} action={mainActionOf(task)}>
+			<PageTop
+				project={task.project}
+				action={mainActionOf(task)}
+				previews={
+					<Previews core={core} project={task.project} pullRequest={task.latest.pullRequest} />
+				}
+			>
 				<Standing latest={task.latest} now={now} />
 				{heading}
 				<p className="flex flex-wrap gap-x-4 gap-y-0.5 text-soft">
@@ -167,13 +174,20 @@ export function TaskPage({
 export const TITLE =
 	"min-w-0 text-2xl leading-[1.2] font-semibold tracking-[-0.02em] wrap-anywhere text-balance";
 
-type PageTopProps = ComponentProps<typeof MainLink> & { children: ReactNode };
+type PageTopProps = ComponentProps<typeof MainLink> & {
+	children: ReactNode;
+	// Below the main link, which stays the one to press.
+	previews?: ReactNode;
+};
 
-export function PageTop({ children, ...link }: PageTopProps) {
+export function PageTop({ children, previews, ...link }: PageTopProps) {
 	return (
 		<header className="flex items-start justify-between gap-6">
 			<div className="grid min-w-0 gap-2">{children}</div>
-			<MainLink {...link} />
+			<div className="grid max-w-1/2 flex-none justify-items-end gap-2 text-end wrap-anywhere">
+				<MainLink {...link} />
+				{previews}
+			</div>
 		</header>
 	);
 }

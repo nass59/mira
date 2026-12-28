@@ -1,12 +1,14 @@
 import { timingSafeEqual } from "node:crypto";
 import type { ChangesOf } from "./changes.ts";
 import type { FactoryLogs } from "./factory-logs.ts";
+import type { PreviewsOf } from "./github.ts";
 
 type Options = {
 	token: string;
 	allowedOrigins: ReadonlySet<string>;
 	logs: FactoryLogs;
 	changes: ChangesOf;
+	previews: PreviewsOf;
 	heartbeatMs?: number;
 };
 
@@ -18,6 +20,7 @@ export function createHandler({
 	allowedOrigins,
 	logs,
 	changes,
+	previews,
 	heartbeatMs = 5_000,
 }: Options): Handler {
 	const expected = Buffer.from(token);
@@ -55,11 +58,16 @@ export function createHandler({
 			return new Response("Unauthorized", { status: 401, headers: cors });
 		}
 
-		const asked = request.method === "GET" ? CHANGES.exec(new URL(request.url).pathname) : null;
+		const asked =
+			request.method === "GET" ? PULL_REQUEST.exec(new URL(request.url).pathname) : null;
 		const response =
 			asked === null
 				? route(request, logs, heartbeatMs)
-				: await changesResponse(changes, asked[1] ?? "", Number(asked[2]));
+				: await gitHubResponse(
+						asked[1] === "previews" ? previews : changes,
+						asked[2] ?? "",
+						Number(asked[3]),
+					);
 
 		for (const [name, value] of Object.entries(cors)) {
 			response.headers.set(name, value);
@@ -71,16 +79,16 @@ export function createHandler({
 
 const TRY = "/tries/";
 
-// `/changes/owner/repo/12`. The name goes into a path of GitHub's API, so only its own characters pass.
-const CHANGES = /^\/changes\/([\w.-]+\/[\w.-]+)\/(\d+)$/;
+// `/changes/owner/repo/12` or `/previews/owner/repo/12`. The name goes into a path of GitHub's API, so only its own characters pass.
+const PULL_REQUEST = /^\/(changes|previews)\/([\w.-]+\/[\w.-]+)\/(\d+)$/;
 
-async function changesResponse(
-	changes: ChangesOf,
+async function gitHubResponse(
+	ask: ChangesOf | PreviewsOf,
 	project: string,
 	pullRequest: number,
 ): Promise<Response> {
 	try {
-		return Response.json(await changes(project, pullRequest));
+		return Response.json(await ask(project, pullRequest));
 	} catch (error) {
 		console.error(error instanceof Error ? error.message : error);
 

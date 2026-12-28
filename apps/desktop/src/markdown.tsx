@@ -13,7 +13,8 @@ export function Markdown({ text }: { text: string }) {
 	);
 }
 
-// The shell opens github.com only (capabilities/default.json), so another address is shown, not linked.
+// The shell opens any https address, for previews. An agent may only send you to github.com, so another address is
+// shown, not linked.
 function Link({ href = "", children }: ComponentProps<"a">) {
 	if (href.startsWith("https://github.com/")) {
 		return (

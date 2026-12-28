@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { formatHandshake } from "@mira/contract/handshake";
 import { openChanges } from "./changes.ts";
 import { openFactoryLogs } from "./factory-logs.ts";
-import { callGitHub, openGitHub } from "./github.ts";
+import { callGitHub, openGitHub, openPreviews } from "./github.ts";
 import { createHandler } from "./server.ts";
 
 // The packaged app's WebView, and the Vite dev server that `tauri dev` loads.
@@ -20,6 +20,7 @@ const handler = createHandler({
 	allowedOrigins: ALLOWED_ORIGINS,
 	logs,
 	changes: openChanges((path) => callGitHub([path])),
+	previews: openPreviews(),
 });
 
 const server = Bun.serve({

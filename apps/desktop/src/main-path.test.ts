@@ -46,6 +46,7 @@ beforeAll(async () => {
 				],
 				pullRequests: [11],
 				files: { 11: FILES },
+				previews: { 11: "https://shop-11.example.com/" },
 				branch: { number: 11, headRefName: BRANCH, state: "OPEN", closedAt: null },
 			},
 			"acme/notes": { open: [], pullRequests: [] },
@@ -71,6 +72,10 @@ it("opens a waiting task, whose main link leads to its pull request", async () =
 	const link = task.getByRole("link", { name: "Review PR #11" });
 
 	expect(await link.getAttribute("href")).toBe("https://github.com/acme/shop/pull/11");
+
+	const preview = task.getByRole("link", { name: "Open preview" });
+
+	expect(await preview.getAttribute("href")).toBe("https://shop-11.example.com/");
 
 	// The one the factory opened shows as its task only.
 	await waiting.getByRole("button", { name: "Pull request 12" }).waitFor();

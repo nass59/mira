@@ -5,6 +5,7 @@ import { Changes } from "./changes.tsx";
 import { duration, projectName } from "./format.ts";
 import { IssueLink } from "./github-links.tsx";
 import { ciOf, OUTSIDE, outsideAction, standingOf, waitsForYou } from "./outside-view.ts";
+import { Previews } from "./previews.tsx";
 import { StateIcon } from "./state-icon.tsx";
 import { Swatch } from "./swatch.tsx";
 import { PageTop, TITLE } from "./task-story.tsx";
@@ -25,7 +26,11 @@ export function OutsidePage({ core, work, colour = "project-other", now }: Props
 
 	return (
 		<article className="mx-auto grid w-full max-w-[780px] grid-cols-1 gap-7">
-			<PageTop project={project} action={outsideAction(work)}>
+			<PageTop
+				project={project}
+				action={outsideAction(work)}
+				previews={<Previews core={core} project={project} pullRequest={work.pullRequest} />}
+			>
 				<p className="flex items-center gap-2.25">
 					<StateIcon of={icon} tone={tone} isSolid={waitsForYou(work)} />
 					<strong className={`font-semibold ${TONES[tone]}`}>{label}</strong>

@@ -1,9 +1,10 @@
 import type { ChangedFile, Changes as AllChanges } from "@mira/contract/api";
 import type { Handshake } from "@mira/contract/handshake";
-import { memo, type ReactNode, useEffect, useState } from "react";
+import { memo, type ReactNode, useState } from "react";
 import { fetchChanges } from "./core-api.ts";
 import { type DiffLine, type Hunk, hunksOf } from "./diff-lines.ts";
 import { Notice } from "./notice.tsx";
+import { useGitHub } from "./use-github.ts";
 
 type Props = { core: Handshake | undefined; project: string; pullRequest: number | null };
 
@@ -22,14 +23,10 @@ export const Changes = memo(function Changes({ core, project, pullRequest }: Pro
 	);
 });
 
-// Arrow keys pass many tasks on the way to one, and each would ask GitHub.
-const SETTLE_MS = 250;
-const REFRESH_MS = 30_000;
-
 type AskedProps = Props & { pullRequest: number };
 
 function Asked({ core, project, pullRequest }: AskedProps) {
-	const { changes, failed } = useChanges(core, project, pullRequest);
+	const { answer: changes, failed } = useGitHub(fetchChanges, core, project, pullRequest);
 	const url = `https://github.com/${project}/pull/${pullRequest}/files`;
 
 	return (
@@ -50,54 +47,6 @@ function Asked({ core, project, pullRequest }: AskedProps) {
 			)}
 		</>
 	);
-}
-
-function useChanges(core: Handshake | undefined, project: string, pullRequest: number) {
-	const [changes, setChanges] = useState<AllChanges>();
-	const [failed, setFailed] = useState(false);
-
-	useEffect(() => {
-		let stale = false;
-		let timer: ReturnType<typeof setTimeout>;
-
-		if (core === undefined) {
-			return;
-		}
-
-		// One at a time, and none while Mira is hidden.
-		async function ask(to: Handshake) {
-			try {
-				if (!document.hidden) {
-					const next = await fetchChanges(to, project, pullRequest);
-
-					if (!stale) {
-						// The same answer draws nothing again.
-						setChanges((last) => (JSON.stringify(last) === JSON.stringify(next) ? last : next));
-						setFailed(false);
-					}
-				}
-			} catch (error) {
-				console.error(error);
-
-				if (!stale) {
-					setFailed(true);
-				}
-			}
-
-			if (!stale) {
-				timer = setTimeout(() => void ask(to), REFRESH_MS);
-			}
-		}
-
-		timer = setTimeout(() => void ask(core), SETTLE_MS);
-
-		return () => {
-			stale = true;
-			clearTimeout(timer);
-		};
-	}, [core, project, pullRequest]);
-
-	return { changes, failed };
 }
 
 const SUMMARY =

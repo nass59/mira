@@ -26,6 +26,8 @@ type FakeProject = {
 	drafts?: number[];
 	// The files of each, as GitHub's REST API gives them. Without them, it does not answer.
 	files?: Record<number, FakeFile[]>;
+	// The address of the preview of each. Without one, GitHub does not answer about it.
+	previews?: Record<number, string>;
 	branch?: { number: number; headRefName: string; state: "OPEN"; closedAt: null };
 };
 
@@ -160,13 +162,33 @@ function writeFakeGh(home: string, { projects, yours }: FakeGitHub): void {
 		Object.entries(files).flatMap(([number, all]) => writeChanges(answers, project, number, all)),
 	);
 
+	// They name the project too, so they go before its own.
+	const previewCases = Object.entries(projects).flatMap(([project, { previews = {} }]) =>
+		Object.entries(previews).map(([number, url]) => writePreview(answers, project, number, url)),
+	);
+
 	mkdirSync(join(home, "bin"));
 	writeFileSync(join(answers, "yours.json"), JSON.stringify({ data: { viewer } }));
 	writeFileSync(
 		join(home, "bin/gh"),
-		`#!/bin/sh\ncase "$*" in *viewer*) cat "${answers}/yours.json";; ${cases.join(" ")} ${changes.join(" ")} *) exit 1;; esac\n`,
+		`#!/bin/sh\ncase "$*" in *viewer*) cat "${answers}/yours.json";; ${previewCases.join(" ")} ${cases.join(" ")} ${changes.join(" ")} *) exit 1;; esac\n`,
 		{ mode: 0o755 },
 	);
+}
+
+function writePreview(answers: string, project: string, number: string, url: string): string {
+	const [owner = "", name = ""] = project.split("/");
+	const file = join(answers, `${owner}-${name}-${number}-preview.json`);
+	const preview = {
+		environment: "Preview",
+		state: "ACTIVE",
+		latestStatus: { environmentUrl: url },
+	};
+	const commits = { nodes: [{ commit: { deployments: { nodes: [preview] } } }] };
+
+	writeFileSync(file, JSON.stringify({ data: { repository: { pullRequest: { commits } } } }));
+
+	return `*"pullRequest(number: ${number})"*"owner=${owner} --raw-field name=${name}") cat "${file}";;`;
 }
 
 // The answers about one pull request, and the cases of the fake gh that print them.

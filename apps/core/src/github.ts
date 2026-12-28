@@ -1,10 +1,12 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import type { GitHubStatus } from "@mira/contract/api";
+import type { GitHubStatus, Previews } from "@mira/contract/api";
 import {
 	type Conflicts,
+	parsePreviews,
 	parseRepository,
 	parseYours,
+	previewsQuery,
 	projectQuery,
 	type PullRequest,
 	type Repository,
@@ -207,10 +209,23 @@ export async function callGitHub(args: string[]): Promise<string> {
 const queryWithGh = (fields: string[]) =>
 	callGitHub(["graphql", ...fields.flatMap((field) => ["--raw-field", field])]);
 
-function askWithGh(project: string, branches: string[]): Promise<string> {
+function askAbout(project: string, query: string): Promise<string> {
 	const [owner = "", name = ""] = project.split("/");
 
-	return queryWithGh([`query=${projectQuery(branches)}`, `owner=${owner}`, `name=${name}`]);
+	return queryWithGh([`query=${query}`, `owner=${owner}`, `name=${name}`]);
 }
 
+const askWithGh = (project: string, branches: string[]) =>
+	askAbout(project, projectQuery(branches));
+
 const askYoursWithGh = () => queryWithGh([`query=${YOURS_QUERY}`]);
+
+export type PreviewsOf = (project: string, pullRequest: number) => Promise<Previews>;
+
+// `ask` resolves with GitHub's JSON answer.
+export const openPreviews =
+	(
+		ask = (project: string, pullRequest: number) => askAbout(project, previewsQuery(pullRequest)),
+	): PreviewsOf =>
+	async (project, pullRequest) =>
+		parsePreviews(await ask(project, pullRequest));
