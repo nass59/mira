@@ -1,22 +1,61 @@
+// @vitest-environment happy-dom
 import type { Try } from "@mira/contract/api";
-import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vite-plus/test";
+import { tasksOf } from "@mira/core/tasks";
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { History } from "./history.tsx";
 import { at, passed, step, aTry } from "./test-tries.ts";
 
 const DAY = 24 * 60;
 
-function history(tries: Try[]) {
-	const html = renderToStaticMarkup(
-		<History tries={tries} now={Date.parse(at(30))} onOpen={() => {}} />,
+let root: Root;
+
+beforeEach(() => {
+	vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+	root = createRoot(document.body.appendChild(document.createElement("div")));
+});
+
+afterEach(() => {
+	act(() => root.unmount());
+	document.body.replaceChildren();
+	vi.unstubAllGlobals();
+});
+
+function show(tries: Try[]) {
+	act(() =>
+		root.render(
+			<History
+				core={undefined}
+				tries={tries}
+				tasks={tasksOf(tries)}
+				colours={new Map()}
+				now={Date.parse(at(30))}
+			/>,
+		),
+	);
+}
+
+function press(title: string) {
+	const row = [...document.querySelectorAll("button")].find((button) =>
+		button.textContent.includes(title),
 	);
 
-	return html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+	expect(row, title).toBeDefined();
+	act(() => row?.click());
 }
+
+const textOf = (selector: string) =>
+	(document.querySelector(selector)?.innerHTML ?? "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+const list = () => textOf('[aria-label="Tasks"]');
+const costs = () => textOf('[aria-label="Costs"]');
+const days = () =>
+	[...document.querySelectorAll('[role="img"]')].map((day) => day.getAttribute("aria-label"));
 
 const old = aTry({
 	id: "old",
 	issue: "1",
+	title: "Export notes",
 	project: "acme/notes",
 	state: "merged",
 	startedAt: at(-2 * DAY),
@@ -30,80 +69,87 @@ const old = aTry({
 const recent = aTry({
 	id: "recent",
 	issue: "2",
+	title: "Sort notes",
 	state: "review",
+	needsYou: true,
 	endedAt: at(5),
 	steps: [passed("implement", 0, 5, 4, "end")],
 });
 
-describe("History", () => {
-	it("adds up the same steps by project, by step and by day", () => {
-		const text = history([old, recent]);
+describe("History's list", () => {
+	it("starts with the costs, then the tasks by day, newest first", () => {
+		show([old, recent]);
 
-		expect(text).toContain("2 tasks, $6.50");
-		expect(text).toMatch(/Cost by project shop \$4\.00 notes \$2\.50/);
-		expect(text).toMatch(/Cost by step Implement \$6\.00 Review \$0\.50/);
-		expect(text).toMatch(/Cost by day Today \$4\.00 Tue,? 13 January \$2\.50/);
-	});
-
-	it("lists every task under the day it started, newest first", () => {
-		expect(history([old, recent])).toMatch(
-			/Today 1 PR to review Issue #2 .*\$4\.00 5m, started .*13 January 1 Merged Issue #1 .*\$2\.50 9m, started/,
+		expect(list()).toMatch(
+			/History Costs in the last 14 days \$6\.50 .*Today 1 Sort notes shop PR to review .*13 January 1 Export notes Merged, notes/,
 		);
 	});
 
-	it("shows an issue once, on the day of its latest try, with the cost of all its tries", () => {
-		const again = { ...recent, issue: old.issue, project: old.project };
-		const text = history([old, again]);
+	it("shows an issue once, on the day of its latest try", () => {
+		show([old, { ...recent, issue: old.issue, project: old.project }]);
 
-		expect(text).toContain("1 task, $6.50");
-		expect(text).toMatch(/Today 1 PR to review Issue #1 .*\$6\.50, 2 tries 5m, started/);
-		expect(text).not.toContain("Merged");
-		// The money was still spent on both days.
-		expect(text).toMatch(/Cost by day Today \$4\.00 Tue,? 13 January \$2\.50/);
+		expect(list()).toContain("Today 1 Sort notes");
+		expect(list()).not.toContain("13 January");
 	});
 
-	it("says when a cost was never logged, wherever it adds up", () => {
-		const cut = aTry({
-			id: "cut",
-			issue: "3",
-			state: "stopped",
-			endedAt: at(9),
-			steps: [step("review", 5)],
-		});
-		const text = history([recent, cut]);
+	it("opens the costs first, then the task you choose, and the costs again when it leaves", () => {
+		show([old, recent]);
 
-		expect(text).toContain("2 tasks, $4.00 + unknown");
-		expect(text).toContain("The cost of 1 step was never logged");
-		expect(text).toMatch(/Cost by step Implement \$4\.00 Review cost unknown/);
-		expect(text).toMatch(/Cost by day Today \$4\.00 \+ unknown/);
+		expect(costs()).toContain("Spent in the last 14 days $6.50");
+
+		press("Export notes");
+
+		expect(document.querySelector('[aria-label="Opened task"] h1')?.textContent).toBe(
+			"Export notes",
+		);
+
+		show([recent]);
+
+		expect(costs()).toContain("$4.00");
+	});
+});
+
+describe("the costs", () => {
+	it("are the same numbers by day, by project, by step and as a table", () => {
+		show([old, recent]);
+
+		expect(days()).toHaveLength(14);
+		expect(days().at(-1)).toBe("Today: $4.00, shop $4.00");
+		expect(days().at(-3)).toMatch(/^Tue,? 13 January: \$2\.50, notes \$2\.50$/);
+		expect(costs()).toMatch(/notes \$2\.50 .*shop \$4\.00 .*By step/);
+		expect(costs()).toMatch(/By step Implement \$6\.00 Review \$0\.50/);
+		expect(costs()).toMatch(/Day notes shop Total Today – \$4\.00 \$4\.00/);
 	});
 
-	it("does not call the cost of a step that still runs unknown", () => {
-		const text = history([
-			aTry({ steps: [passed("triage", 0, 1, 0.25, "implement"), step("implement", 1)] }),
-		]);
+	it("say when a cost was never logged, wherever it adds up", () => {
+		const cut = aTry({ id: "cut", issue: "3", state: "stopped", endedAt: at(9) });
 
-		expect(text).toContain("1 task, $0.25 ");
-		expect(text).toContain("$0.25 + this step");
-		expect(text).not.toContain("unknown");
+		show([recent, { ...cut, steps: [step("review", 5)] }]);
+
+		expect(costs()).toContain("$4.00 + unknown");
+		expect(costs()).toContain("The cost of 1 step was never logged");
+		expect(costs()).toMatch(/By step Implement \$4\.00 Review cost unknown/);
+		expect(days().at(-1)).toBe("Today: $4.00 + unknown, shop $4.00 + unknown");
 	});
 
-	it("shows the cost of the latest 14 days, and still counts older ones in the total", () => {
-		const days = Array.from({ length: 16 }, (_, index) => {
-			const start = (index - 15) * DAY;
-			const steps = [passed("implement", start, start + 1, 1, "end")];
+	it("do not call the cost of a step that still runs unknown", () => {
+		show([aTry({ steps: [passed("triage", 0, 1, 0.25, "implement"), step("implement", 1)] })]);
 
-			return aTry({ issue: `${index}`, startedAt: at(start), endedAt: at(start + 1), steps });
-		});
-		const text = history(days);
-		const byDay = text.slice(text.indexOf("Cost by day"), text.indexOf("Today 1"));
-
-		expect(text).toContain("16 tasks, $16.00");
-		expect(byDay).toContain("latest 14");
-		expect(byDay.match(/\$1\.00/g)).toHaveLength(14);
+		expect(costs()).toContain("$0.25");
+		expect(costs()).not.toContain("unknown");
 	});
 
-	it("says so when there is no task", () => {
-		expect(history([])).toContain("No task yet");
+	it("still give the total since the first task when some of it is older", () => {
+		const start = -20 * DAY;
+
+		show([aTry({ id: "a", steps: [passed("implement", start, start + 1, 3, "end")] }), recent]);
+
+		expect(costs()).toMatch(/last 14 days \$4\.00 \$7\.00 since the first task/);
+	});
+
+	it("say so when there is no task", () => {
+		show([]);
+
+		expect(costs()).toContain("Tasks appear here once the factory starts them");
 	});
 });

@@ -16,15 +16,14 @@ import { titleOf } from "./task-button.tsx";
 import { CostCard, RiskCard } from "./task-cards.tsx";
 import { type Details, Tries } from "./task-steps.tsx";
 import {
-	finishedAt,
 	isRunning,
 	liveOf,
 	mainActionOf,
 	outcomeOf,
 	RESULTS,
+	sinceOf,
 	stageName,
 	tellingStep,
-	waitsSince,
 } from "./task-view.ts";
 import { TONES } from "./tones.ts";
 
@@ -155,13 +154,9 @@ function Standing({ latest, now }: { latest: Try; now: number }) {
 }
 
 function sinceText(latest: Try, now: number): string {
-	if (latest.needsYou) {
-		return `for ${duration(now - waitsSince(latest))}`;
-	}
+	const age = duration(now - sinceOf(latest));
 
-	return isRunning(latest)
-		? `for ${duration(now - Date.parse(latest.startedAt))}`
-		: `${duration(now - finishedAt(latest))} ago`;
+	return latest.needsYou || isRunning(latest) ? `for ${age}` : `${age} ago`;
 }
 
 // The main link already leads to the issue or to the pull request.
