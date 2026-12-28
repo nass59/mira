@@ -6,7 +6,7 @@ import { UpNext, WaitingForYou } from "./needs-you.tsx";
 import { TaskButton } from "./task-button.tsx";
 import { TaskCard } from "./task-card.tsx";
 import { TaskRow } from "./task-row.tsx";
-import { isRunning, spentOn } from "./task-view.ts";
+import { isRunning } from "./task-view.ts";
 
 type Props = { snapshot: Snapshot; now: number; onOpen: (key: string) => void };
 
@@ -70,8 +70,7 @@ function Open({ tasks, now, onOpen }: ListProps) {
 				open.map((task) => (
 					<TaskCard
 						key={task.key}
-						aTry={task.latest}
-						spent={spentOn(task)}
+						task={task}
 						now={now}
 						heading={
 							<h2>

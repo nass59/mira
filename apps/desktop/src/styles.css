@@ -746,6 +746,34 @@ section > h2 {
 	}
 }
 
+.tries > li + li {
+	margin-block-start: 8px;
+}
+
+.tries > li > details > summary {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 12px;
+	align-items: baseline;
+	padding: 6px 16px;
+	cursor: pointer;
+}
+
+/* A flex box has no marker of its own. */
+.tries > li > details > summary::before {
+	content: "›";
+	inline-size: 8px;
+	color: var(--ui-muted-foreground);
+}
+
+.tries > li > details[open] > summary::before {
+	rotate: 90deg;
+}
+
+.tries > li > details > p:not(.panel) {
+	margin: 0 16px 8px 36px;
+}
+
 .steps > li + li {
 	border-block-start: 1px solid var(--ui-border);
 }
