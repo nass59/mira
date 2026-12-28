@@ -1,5 +1,8 @@
 import { z } from "zod";
-import type { OutsideWork } from "./api.ts";
+import type { OutsideWork, PullRequestState } from "./api.ts";
+
+// What decides how an open pull request stands.
+const STANDING = "isDraft mergeable reviewDecision headRefOid statusCheckRollup { state }";
 
 // What Mira asks GitHub about one project, in a single call.
 // ponytail: the 100 newest open issues and pull requests, and the titles of the 100 closed issues that changed last.
@@ -14,7 +17,7 @@ export const projectQuery = (branches: string[]) => `query ($owner: String!, $na
 			nodes { number title }
 		}
 		pullRequests(states: OPEN, first: 100, orderBy: { field: CREATED_AT, direction: DESC }) {
-			nodes { number }
+			nodes { number ${STANDING} }
 		}
 		${branches.map(branchField).join("\n\t\t")}
 	}
@@ -36,9 +39,8 @@ export const YOURS_QUERY = `query {
 		}
 		pullRequests(states: OPEN, first: 100, orderBy: { field: CREATED_AT, direction: DESC }) {
 			nodes {
-				number title isDraft createdAt headRefName
+				number title createdAt headRefName ${STANDING}
 				repository { nameWithOwner createdAt pushedAt owner { login } }
-				statusCheckRollup { state }
 				closingIssuesReferences(first: 20) { nodes { number repository { nameWithOwner } } }
 				timelineItems(itemTypes: READY_FOR_REVIEW_EVENT, last: 1) {
 					nodes { ... on ReadyForReviewEvent { createdAt } }
@@ -60,6 +62,19 @@ const branchSchema = nodes(
 	}),
 );
 
+const standingSchema = z.object({
+	isDraft: z.boolean(),
+	// Unknown while GitHub works it out, after a push to either branch.
+	mergeable: z.enum(["MERGEABLE", "CONFLICTING", "UNKNOWN"]),
+	// Null when nobody reviewed it and the project asks for no review.
+	reviewDecision: z.enum(["APPROVED", "CHANGES_REQUESTED", "REVIEW_REQUIRED"]).nullable(),
+	headRefOid: z.string(),
+	// Null for one without any check.
+	statusCheckRollup: z
+		.object({ state: z.enum(["SUCCESS", "FAILURE", "ERROR", "PENDING", "EXPECTED"]) })
+		.nullable(),
+});
+
 const answerSchema = z.object({
 	data: z.object({
 		repository: z
@@ -73,7 +88,7 @@ const answerSchema = z.object({
 					}),
 				),
 				closed: nodes(z.object({ number, title: z.string() })),
-				pullRequests: nodes(z.object({ number })),
+				pullRequests: nodes(standingSchema.extend({ number })),
 			})
 			// `branch0`, `branch1` and so on.
 			.catchall(branchSchema),
@@ -87,17 +102,12 @@ const ownedSchema = z.object({
 	pushedAt: z.iso.datetime().nullable(),
 });
 
-const pullRequestSchema = z.object({
+const pullRequestSchema = standingSchema.extend({
 	number,
 	title: z.string(),
-	isDraft: z.boolean(),
 	createdAt: z.iso.datetime(),
 	headRefName: z.string(),
 	repository: ownedSchema.extend({ owner: z.object({ login: z.string() }) }),
-	// Null for one without any check.
-	statusCheckRollup: z
-		.object({ state: z.enum(["SUCCESS", "FAILURE", "ERROR", "PENDING", "EXPECTED"]) })
-		.nullable(),
 	closingIssuesReferences: nodes(
 		z.object({ number, repository: z.object({ nameWithOwner: z.string() }) }),
 	),
@@ -132,7 +142,11 @@ export type Yours = {
 	pullRequests: PullRequest[];
 };
 
-export function parseYours(json: string): Yours {
+// Whether the pull request at each head commit had a conflict when GitHub last knew. The parsers fill it.
+// ponytail: grows by one small entry per commit seen, and two pull requests from one commit share it.
+export type Conflicts = Map<string, boolean>;
+
+export function parseYours(json: string, conflicts: Conflicts): Yours {
 	const { login, repositories, pullRequests } = yoursSchema.parse(JSON.parse(json)).data.viewer;
 	const inOwned = pullRequests.nodes.filter(({ repository }) => repository.owner.login === login);
 
@@ -141,7 +155,7 @@ export function parseYours(json: string): Yours {
 			...repositories.nodes.map((owned) => ownedProject(owned, false)),
 			...inOwned.map(({ repository }) => ownedProject(repository, true)),
 		],
-		pullRequests: pullRequests.nodes.map(pullRequestOf),
+		pullRequests: pullRequests.nodes.map((found) => pullRequestOf(found, conflicts)),
 	};
 }
 
@@ -153,7 +167,48 @@ const CI_RESULTS = {
 	EXPECTED: "running",
 } as const;
 
-function pullRequestOf(found: z.infer<typeof pullRequestSchema>): PullRequest {
+type Standing = z.infer<typeof standingSchema>;
+
+const ciOf = ({ statusCheckRollup }: Standing) =>
+	statusCheckRollup === null ? null : CI_RESULTS[statusCheckRollup.state];
+
+// What needs you most comes first.
+function stateOf(found: Standing, conflicts: Conflicts): PullRequestState {
+	const hasConflict = conflictOf(found, conflicts);
+	const ci = ciOf(found);
+
+	if (found.isDraft) {
+		return "draft";
+	}
+
+	if (hasConflict) {
+		return "conflict";
+	}
+
+	if (ci === "failed") {
+		return "ci_failed";
+	}
+
+	if (found.reviewDecision === "CHANGES_REQUESTED") {
+		return "changes_requested";
+	}
+
+	return ci === "running" ? "ci" : "review";
+}
+
+// While GitHub works it out, its last answer about the same commit stands. A new commit may have solved the conflict.
+function conflictOf({ mergeable, headRefOid }: Standing, conflicts: Conflicts): boolean {
+	if (mergeable !== "UNKNOWN") {
+		conflicts.set(headRefOid, mergeable === "CONFLICTING");
+	}
+
+	return conflicts.get(headRefOid) ?? false;
+}
+
+function pullRequestOf(
+	found: z.infer<typeof pullRequestSchema>,
+	conflicts: Conflicts,
+): PullRequest {
 	const project = found.repository.nameWithOwner;
 	const readyAt = found.timelineItems.nodes[0]?.createdAt;
 
@@ -167,8 +222,8 @@ function pullRequestOf(found: z.infer<typeof pullRequestSchema>): PullRequest {
 			issues: found.closingIssuesReferences.nodes
 				.filter(({ repository }) => repository.nameWithOwner === project)
 				.map((issue) => String(issue.number)),
-			ci: found.statusCheckRollup === null ? null : CI_RESULTS[found.statusCheckRollup.state],
-			isDraft: found.isDraft,
+			ci: ciOf(found),
+			state: stateOf(found, conflicts),
 			since: found.isDraft ? found.createdAt : (readyAt ?? found.createdAt),
 		},
 	};
@@ -186,12 +241,19 @@ export type Repository = {
 	openIssues: { issue: string; title: string; labels: string[] }[];
 	// By issue number, closed ones included.
 	titles: ReadonlyMap<string, string>;
-	openPullRequests: ReadonlySet<number>;
+	openPullRequests: ReadonlyMap<number, PullRequestState>;
 	// By branch, for the ones asked about whose pull request was merged or closed.
 	decisions: ReadonlyMap<string, Decision>;
+	// When Mira asked for this answer, in milliseconds.
+	askedAt: number;
+	// GitHub did not answer since.
+	isSilent: boolean;
 };
 
-export function parseRepository(json: string): Repository {
+export function parseRepository(
+	json: string,
+	conflicts: Conflicts,
+): Omit<Repository, "askedAt" | "isSilent"> {
 	const { repository } = answerSchema.parse(JSON.parse(json)).data;
 	const { open, closed, pullRequests, ...branches } = repository;
 
@@ -204,7 +266,9 @@ export function parseRepository(json: string): Repository {
 		titles: new Map(
 			[...open.nodes, ...closed.nodes].map((issue) => [String(issue.number), issue.title]),
 		),
-		openPullRequests: new Set(pullRequests.nodes.map((pullRequest) => pullRequest.number)),
+		openPullRequests: new Map(
+			pullRequests.nodes.map((found) => [found.number, stateOf(found, conflicts)]),
+		),
 		decisions: new Map(
 			Object.values(branches).flatMap(({ nodes: found }) => found.flatMap(decisionOf)),
 		),

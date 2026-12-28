@@ -30,6 +30,13 @@ const ICONS: Record<Icon, ReactNode> = {
 	interrupted: <path d="M8 2.2a5.8 5.8 0 1 1-5.2 3.3M6.5 6v4M9.5 6v4" />,
 	ci: <circle cx="8" cy="8" r="5.8" strokeDasharray="2.6 2" />,
 	ci_failed: CROSS,
+	conflict: (
+		<>
+			{RING}
+			<path d="m6 5 2.4 3L6 11M10 5 7.6 8l2.4 3" />
+		</>
+	),
+	changes_requested: <path d="M10.6 2.9 13.1 5.4 5.6 12.9 2.5 13.5l.6-3.1zM9 4.5 11.5 7" />,
 	review: (
 		<>
 			<circle cx="4" cy="4" r="1.8" />

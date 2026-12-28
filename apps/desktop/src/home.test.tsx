@@ -253,7 +253,7 @@ describe("Home", () => {
 		const { html, text } = screen([failed], { outside: [outsideWork()] });
 
 		expect(text).toMatch(
-			/2 things need you Waiting for up to 20m Add shortcuts shop Outside the factory CI passed for 20m Issue #7/,
+			/2 things need you Waiting for up to 20m Add shortcuts shop PR to review Outside the factory for 20m Issue #7/,
 		);
 		expect(text).toContain("Home 2 waiting");
 		expect(html).toContain('aria-label="shop, 2 waiting"');
@@ -262,10 +262,30 @@ describe("Home", () => {
 		expect(text).toContain("Review PR #44");
 	});
 
+	it.each([
+		{ state: "conflict", ci: "passed", said: "Has a conflict Outside the factory" },
+		{ state: "ci_failed", ci: "failed", said: "CI failed Outside the factory" },
+		{ state: "changes_requested", ci: null, said: "Changes requested Outside the factory" },
+	] as const)("says what a pull request in $state needs", ({ state, ci, said }) => {
+		const task = aTry({ state, needsYou: true, pullRequest: 8, endedAt: at(20) });
+		const { text } = screen([task], { outside: [outsideWork({ state, ci })] });
+
+		expect(text).toContain("2 things need you");
+		expect(text).toContain(`Add shortcuts shop ${said} for 20m`);
+		expect(text).toMatch(new RegExp(`Issue #7 shop ${said.split(" Outside")[0]} for 10m`));
+		expect(text).toContain("Open PR #44");
+	});
+
+	it("shows your pull request as running while it waits for CI", () => {
+		const { text } = screen([], { outside: [outsideWork({ state: "ci", ci: "running" })] });
+
+		expect(text).toMatch(/All clear Nothing needs you\. Running 1 Add shortcuts Waiting for CI/);
+	});
+
 	it("shows your own draft as running, even when its CI failed", () => {
 		const { text } = screen([], {
 			projects: ["acme/shop"],
-			outside: [outsideWork({ isDraft: true, ci: "failed", issues: [] })],
+			outside: [outsideWork({ state: "draft", ci: "failed", issues: [] })],
 		});
 
 		expect(text).toMatch(
@@ -290,7 +310,7 @@ describe("Home", () => {
 		];
 		// Its earlier try opens in place of the issue.
 		const stopped = aTry({ issue: "41", state: "stopped", endedAt: at(5) });
-		const outside = [outsideWork({ isDraft: true, issues: ["40", "41"] })];
+		const outside = [outsideWork({ state: "draft", issues: ["40", "41"] })];
 
 		for (const tries of [[], [stopped]]) {
 			const { html, text } = screen(tries, { queue, outside: [] });

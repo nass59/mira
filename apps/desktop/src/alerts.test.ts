@@ -165,7 +165,7 @@ describe("alerts", () => {
 
 	it("counts and announces your own pull request once it is ready for review, and only once", () => {
 		const { alert, badges, notes } = open(6);
-		const draft = outsideWork({ isDraft: true, since: at(7) });
+		const draft = outsideWork({ state: "draft", since: at(7) });
 		const ready = outsideWork({ since: at(8) });
 		const older = outsideWork({ pullRequest: 40, since: at(5) });
 
@@ -175,6 +175,45 @@ describe("alerts", () => {
 
 		expect(badges).toEqual([0, 3, 1]);
 		expect(notes).toEqual(["Review your pull request: Add shortcuts, in shop"]);
+	});
+
+	it("announces a pull request once its CI passed, though it was ready before Mira opened", () => {
+		const { alert, badges, notes } = open(10);
+		const inCi = aTry({ id: "a", state: "ci", endedAt: at(5), title: "Task a" });
+		const work = outsideWork({ since: at(5) });
+
+		alert([inCi], [], [{ ...work, state: "ci" }]);
+		alert([waiting("a", at(5))], [], [work]);
+		// A later commit.
+		alert([inCi], [], [{ ...work, state: "ci" }]);
+		alert([waiting("a", at(5))], [], [work]);
+
+		expect(badges).toEqual([0, 2, 0, 2]);
+		expect(notes).toEqual([
+			"Review the pull request: Task a, in shop",
+			"Review your pull request: Add shortcuts, in shop",
+		]);
+	});
+
+	it("announces a conflict and each new CI failure that only GitHub knows", () => {
+		const { alert, notes } = open(10);
+		const states = ["review", "conflict", "ci_failed", "ci_failed", "ci", "ci_failed"] as const;
+
+		for (const state of states) {
+			const needsYou = state !== "ci";
+
+			alert([waiting("a", at(5), { state, needsYou })], [], [outsideWork({ state, since: at(5) })]);
+		}
+
+		const conflict = "Fix the pull request: it has a conflict";
+		const ciFailed = "Fix the pull request: CI failed";
+
+		expect(notes).toEqual(
+			[conflict, ciFailed, ciFailed].flatMap((ask) => [
+				`${ask}: Task a, in shop`,
+				`${ask}: Add shortcuts, in shop`,
+			]),
+		);
 	});
 
 	it("takes the count down once you have acted", () => {

@@ -22,15 +22,28 @@ export const stepSchema = z.object({
 	givenSkills: z.array(z.string()),
 });
 
+// How an open pull request stands on GitHub.
+export const pullRequestStates = [
+	"draft",
+	"conflict",
+	"ci_failed",
+	"changes_requested",
+	"ci",
+	"review",
+] as const;
+
 export const tryStates = [
 	"working",
 	"paused",
 	// Its log has no end, and the factory process that ran it is gone.
 	"interrupted",
-	// It ended with a draft pull request, which waits for CI.
+	// Its pull request waits for CI.
 	"ci",
-	// CI still fails on that draft after a rerun.
+	// CI failed on its pull request: for a draft, still after a rerun.
 	"ci_failed",
+	// Its pull request conflicts with the branch it goes into.
+	"conflict",
+	"changes_requested",
 	"review",
 	"done",
 	"needs_info",
@@ -94,8 +107,7 @@ export const outsideWorkSchema = z.object({
 	issues: z.array(z.string()),
 	// Null when it has no checks.
 	ci: z.enum(["running", "passed", "failed"]).nullable(),
-	// One that is not a draft waits for you.
-	isDraft: z.boolean(),
+	state: z.enum(pullRequestStates),
 	// When it became ready for review, or was opened.
 	since: at,
 });
@@ -162,6 +174,7 @@ export type Step = z.infer<typeof stepSchema>;
 export type Try = z.infer<typeof trySchema>;
 export type QueuedIssue = z.infer<typeof queuedIssueSchema>;
 export type OutsideWork = z.infer<typeof outsideWorkSchema>;
+export type PullRequestState = OutsideWork["state"];
 export type GitHubStatus = z.infer<typeof githubStatusSchema>;
 export type TryState = Try["state"];
 export type Snapshot = z.infer<typeof snapshotSchema>;

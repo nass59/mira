@@ -2,6 +2,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import type { GitHubStatus } from "@mira/contract/api";
 import {
+	type Conflicts,
 	parseRepository,
 	parseYours,
 	projectQuery,
@@ -33,11 +34,15 @@ type Options = {
 	maxAgeMs?: number;
 };
 
+type Answer = ReturnType<typeof parseRepository>;
+
 // One question, and what GitHub last said.
 type Entry<T> = {
 	askedAt: number;
 	asking: boolean;
 	answer?: T;
+	// When Mira asked for that answer.
+	answerAskedAt: number;
 	// When GitHub last answered, or when Mira first asked.
 	silentSince: number;
 	hasAnswer: boolean;
@@ -51,7 +56,8 @@ export function openGitHub({
 	askYours = askYoursWithGh,
 	maxAgeMs = 30_000,
 }: Options = {}): GitHub {
-	const entries = new Map<string, Entry<Repository>>();
+	const entries = new Map<string, Entry<Answer>>();
+	const conflicts: Conflicts = new Map();
 	const yours = newEntry<Yours>();
 
 	function refreshOld<T>(entry: Entry<T>, fetch: () => Promise<T>): void {
@@ -66,6 +72,7 @@ export function openGitHub({
 
 		try {
 			entry.answer = await fetch();
+			entry.answerAskedAt = entry.askedAt;
 			answered(entry);
 		} catch (error) {
 			// Keeps the last answer: old titles beat none.
@@ -81,25 +88,29 @@ export function openGitHub({
 
 	function read(branches: ReadonlyMap<string, string[]>) {
 		const repositories = new Map<string, Repository>();
-		const seen: [string, Entry<Repository>][] = [];
+		const seen: [string, Entry<Answer>][] = [];
 
-		refreshOld(yours, async () => parseYours(await askYours()));
+		refreshOld(yours, async () => parseYours(await askYours(), conflicts));
 
 		const { projects: owned, pullRequests } = yours.answer ?? { projects: [], pullRequests: [] };
 		const projects = projectsToShow([...branches.keys()], owned, Date.now());
 
 		for (const project of projects) {
-			const entry = entries.get(project) ?? newEntry<Repository>();
+			const entry = entries.get(project) ?? newEntry<Answer>();
 
 			entries.set(project, entry);
 			seen.push([project, entry]);
 
 			refreshOld(entry, async () =>
-				parseRepository(await ask(project, branches.get(project) ?? [])),
+				parseRepository(await ask(project, branches.get(project) ?? []), conflicts),
 			);
 
 			if (entry.answer !== undefined) {
-				repositories.set(project, entry.answer);
+				repositories.set(project, {
+					...entry.answer,
+					askedAt: entry.answerAskedAt,
+					isSilent: entry.problem !== null,
+				});
 			}
 		}
 
@@ -111,6 +122,7 @@ export function openGitHub({
 
 const newEntry = <T>(): Entry<T> => ({
 	askedAt: Number.NEGATIVE_INFINITY,
+	answerAskedAt: Number.NEGATIVE_INFINITY,
 	asking: false,
 	silentSince: Date.now(),
 	hasAnswer: false,

@@ -137,7 +137,7 @@ describe("the opened task", () => {
 	it("can be your own pull request, until it is merged", () => {
 		const own = () => document.querySelector('[aria-label="Opened pull request"] h1')?.textContent;
 
-		show([review], { outside: [outsideWork({ isDraft: true })] });
+		show([review], { outside: [outsideWork({ state: "draft" })] });
 		press("Add shortcuts");
 
 		expect(own()).toBe("Add shortcuts");

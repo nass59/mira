@@ -15,15 +15,15 @@ type Props = {
 };
 
 export function OutsidePage({ work, colour = "project-other", now }: Props) {
-	const { project, title, issues, isDraft, since } = work;
-	const { label, tone } = standingOf(work);
+	const { project, title, issues, since } = work;
+	const { label, tone, icon } = standingOf(work);
 	const ci = ciOf(work);
 
 	return (
 		<article className="mx-auto grid w-full max-w-[780px] grid-cols-1 gap-7">
 			<PageTop project={project} action={outsideAction(work)}>
 				<p className="flex items-center gap-2.25">
-					<StateIcon of={isDraft ? "ci" : "review"} tone={tone} isSolid={waitsForYou(work)} />
+					<StateIcon of={icon} tone={tone} isSolid={waitsForYou(work)} />
 					<strong className={`font-semibold ${TONES[tone]}`}>{label}</strong>
 					<span className="text-soft">for {duration(now - Date.parse(since))}</span>
 				</p>

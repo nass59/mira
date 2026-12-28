@@ -34,11 +34,37 @@ export function withGitHub(
 const labelsOf = ({ issue }: Try, repository: Repository | undefined) =>
 	repository?.openIssues.find((open) => open.issue === issue)?.labels;
 
-// The factory asks about a split that went wrong, or whose smaller issues were not all done, with a label only.
-const stateNow = (aTry: Try, repository: Repository | undefined): Try["state"] =>
-	aTry.state === "split" && labelsOf(aTry, repository)?.includes("needs-info") === true
-		? "needs_info"
-		: aTry.state;
+function stateNow(aTry: Try, repository: Repository | undefined): Try["state"] {
+	switch (aTry.state) {
+		// The factory asks about a split that went wrong, or whose smaller issues were not all done, with a label only.
+		case "split":
+			return labelsOf(aTry, repository)?.includes("needs-info") === true ? "needs_info" : "split";
+		case "ci":
+		case "ci_failed":
+		case "review":
+			return repository === undefined ? aTry.state : pullRequestStateNow(aTry, repository);
+		default:
+			return aTry.state;
+	}
+}
+
+// The log knows more about a draft: the factory runs a failed CI again before it asks you.
+function pullRequestStateNow(aTry: Try, repository: Repository): Try["state"] {
+	if (aTry.state === "review" && isOutdated(aTry, repository)) {
+		return repository.isSilent ? "review" : "ci";
+	}
+
+	const state = repository.openPullRequests.get(aTry.pullRequest ?? 0) ?? "draft";
+
+	return state === "draft" ? aTry.state : state;
+}
+
+// The try pushed a commit, and GitHub's answer is from before it. One made ready after the try ended passed CI since.
+function isOutdated({ endedAt, readyAt }: Try, { askedAt }: Repository): boolean {
+	const pushedBy = Date.parse(endedAt ?? "");
+
+	return askedAt < pushedBy && !(Date.parse(readyAt ?? "") >= pushedBy);
+}
 
 function smallerIssue(issue: string, repository: Repository | undefined): Try["splitInto"][number] {
 	const title = repository?.titles.get(issue) ?? null;
@@ -55,6 +81,8 @@ function needsYou(aTry: Try, repository: Repository | undefined): boolean {
 	switch (aTry.state) {
 		case "review":
 		case "ci_failed":
+		case "conflict":
+		case "changes_requested":
 			return holds(
 				aTry.pullRequest !== null && repository?.openPullRequests.has(aTry.pullRequest) === true,
 			);
