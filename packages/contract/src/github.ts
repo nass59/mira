@@ -449,3 +449,37 @@ function previewOf(
 
 	return url ? [{ name, state, url }] : [];
 }
+
+// How an issue stands right now, to act on it.
+export const issueQuery = (issue: number) => `query ($owner: String!, $name: String!) {
+	repository(owner: $owner, name: $name) {
+		issue(number: ${issue}) {
+			state
+			labels(first: 100) { nodes { name } }
+			comments(last: 50) { nodes { body } }
+		}
+	}
+}`;
+
+const issueSchema = z.object({
+	data: z.object({
+		repository: z.object({
+			issue: z.object({
+				state: z.enum(["OPEN", "CLOSED"]),
+				labels: nodes(z.object({ name: z.string() })),
+				comments: nodes(z.object({ body: z.string() })),
+			}),
+		}),
+	}),
+});
+
+export function parseIssue(json: string) {
+	const { state, labels, comments } = issueSchema.parse(JSON.parse(json)).data.repository.issue;
+
+	return {
+		isOpen: state === "OPEN",
+		labels: labels.nodes.map(({ name }) => name),
+		// The latest ones, oldest first.
+		comments: comments.nodes.map(({ body }) => body),
+	};
+}

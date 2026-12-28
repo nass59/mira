@@ -2,6 +2,7 @@ import { appendFileSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type Snapshot, snapshotSchema } from "@mira/contract/api";
+import { openAnswers } from "./answers.ts";
 import { openChanges } from "./changes.ts";
 import { openFactoryLogs } from "./factory-logs.ts";
 import { openGitHub, openPreviews } from "./github.ts";
@@ -31,13 +32,14 @@ const nothingYours = async () => {
 	});
 };
 
-// The core over a fresh factory home. `alive` holds the factory processes that run. `ask`, `askYours`, `call`
-// and `askPreviews` answer as GitHub.
+// The core over a fresh factory home. `alive` holds the factory processes that run. `ask`, `askYours`, `call`,
+// `askPreviews` and `act` answer as GitHub.
 export function startCore(
 	ask: (project: string, branches: string[]) => Promise<string> = nothing,
 	askYours: () => Promise<string> = nothingYours,
 	call: (path: string) => Promise<string> = nothing,
 	askPreviews: (project: string, pullRequest: number) => Promise<string> = nothing,
+	act: (args: string[]) => Promise<string> = nothing,
 ) {
 	const home = mkdtempSync(join(tmpdir(), "mira-factory-"));
 	const alive = new Set([PID]);
@@ -49,6 +51,7 @@ export function startCore(
 		logs,
 		changes: openChanges(call),
 		previews: openPreviews(askPreviews),
+		answer: openAnswers({ call: act, onSent: github.refresh }),
 	});
 
 	async function snapshot(): Promise<Snapshot> {

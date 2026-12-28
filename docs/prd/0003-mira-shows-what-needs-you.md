@@ -42,6 +42,7 @@ When nothing waits or runs, one line says "All clear. Nothing needs you."
 
 - Home and History show the list on the left and the chosen task on the right. The first waiting task is already open.
 - One main button opens the right GitHub page, such as "Review PR #391".
+- Below the factory's question, a text box sends your answer to the issue and lets the factory start it again.
 - A task shows all its tries on one timeline, with their total cost.
 - In a narrow window, the task takes the full width, as today. World opens a task over the island, as today.
 - The window first opens 1360 px wide instead of 1200, to give reports room.
@@ -95,9 +96,9 @@ History also gets four filters: All, Merged, Waiting and Failed. Everything work
 
 ## How it works
 
-Note that every arrow to the factory's files or GitHub is still a read or a link. Only the Preferences box is new storage.
+Note that Mira only reads the factory's files. On GitHub it also sends your answer to a question ([ADR-0023](../adr/0023-act-on-github-with-three-actions.md)). Only the Preferences box is new storage.
 
-<img src="../images/mira-needs-you/data-flow.svg" alt="The factory runs the agents and appends events to ~/.factory, which holds one log per try and one marker per factory process. The Mira core reads those files, and reads pull requests, titles and the queue from GitHub. It never writes to either. The core sends updates to the Mira window. The window remembers small preferences on this Mac: screen, project, hidden projects and window size. The window opens links to GitHub, where you act. Your labels on GitHub start tasks in the factory." width="100%">
+<img src="../images/mira-needs-you/data-flow.svg" alt="The factory runs the agents and appends events to ~/.factory, which holds one log per try and one marker per factory process. The Mira core reads those files, and reads pull requests, titles and the queue from GitHub. It never writes to the files. On GitHub it writes only your answer to a question, when you click. The core sends updates to the Mira window. The window remembers small preferences on this Mac: screen, project, hidden projects and window size. The window opens links to GitHub, where you act. Your labels on GitHub start tasks in the factory." width="100%">
 
 > **Decision:** Mira may remember small preferences: the screen, the project, hidden projects, and the window and list sizes. It never keeps a copy of factory or GitHub data on disk ([ADR-0021](../adr/0021-mira-is-a-read-only-view-of-the-factory.md)).
 

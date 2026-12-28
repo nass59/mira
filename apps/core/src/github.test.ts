@@ -365,7 +365,9 @@ describe("tries with GitHub", () => {
 			return [start!, { ts: ts(5), type: "slices.created", tickets: ["8", "9"] }, end!];
 		};
 
-		core.write("a", ...split(1));
+		const justNow = new Date(Date.now() + 60_000).toISOString();
+
+		core.write("a", ...split(1).slice(0, 2), { ...split(1)[2], ts: justNow });
 		core.write("b", ...split(2));
 
 		const snapshot = await answered(core);
@@ -377,6 +379,18 @@ describe("tries with GitHub", () => {
 			{ issue: "8", title: "Title 8", isClosed: true },
 			{ issue: "9", title: "Title 9", isClosed: false },
 		]);
+	});
+
+	it("queues a split issue again once you gave it the labels back", async () => {
+		const core = startCore(async () => answer([issue(1, "ready-for-agent", "factory")]));
+		const [start, end] = tried(1, "needs_info");
+
+		core.write("a", start!, { ts: ts(5), type: "slices.created", tickets: ["8"] }, end!);
+
+		const snapshot = await answered(core);
+
+		expect(waiting(snapshot)).toEqual([]);
+		expect(snapshot.queue.map((queued) => queued.issue)).toEqual(["1"]);
 	});
 
 	it("stops waiting on a try once a new one of the same issue started", async () => {
