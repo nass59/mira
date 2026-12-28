@@ -3,7 +3,7 @@ import type { Snapshot, Try } from "@mira/contract/api";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { Screens } from "./screens.tsx";
+import { Mira } from "./test-mira.tsx";
 import { at, aTry, githubAt, outsideWork, projectsOf } from "./test-tries.ts";
 
 let root: Root;
@@ -31,9 +31,7 @@ function show(tries: Try[], more: Partial<Snapshot> = {}) {
 
 	act(() =>
 		root.render(
-			<Screens
-				hidden={[]}
-				onHidden={() => {}}
+			<Mira
 				status="connected"
 				snapshot={{ tries, projects: projectsOf(tries), ...rest, ...more }}
 				now={Date.parse(at(30))}

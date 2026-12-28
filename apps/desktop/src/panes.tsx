@@ -1,3 +1,4 @@
+import { Resizable, ResizableHandle, ResizablePanel } from "@ui-sdk/react/resizable";
 import { useShortcut } from "@ui-sdk/react/shortcuts";
 import { type ReactNode, useEffect, useRef } from "react";
 import { flushSync } from "react-dom";
@@ -16,10 +17,14 @@ type Props = {
 	children: ReactNode;
 };
 
-// A list, and beside it what you chose there. A narrow window shows one of the two.
+// Alone in a narrow window, whatever its size beside the other: that one is an inline style.
+const PANEL = "p-0 max-wide:flex-1!";
+
+// A list, and beside it what you chose there. You can move the line between them, and Mira remembers where it was. A
+// narrow window shows one of the two.
 export function Panes({ opened, isReading, onOpen, list, label = "Opened task", children }: Props) {
-	const listPane = useRef<HTMLElement>(null);
-	const openedPane = useRef<HTMLElement>(null);
+	const listPane = useRef<HTMLDivElement>(null);
+	const openedPane = useRef<HTMLDivElement>(null);
 	const back = useRef<HTMLButtonElement>(null);
 	const openedRow = () => listPane.current?.querySelector<HTMLElement>("[aria-current]");
 	const mainLink = () => openedPane.current?.querySelector<HTMLElement>("[data-main-link]");
@@ -89,35 +94,64 @@ export function Panes({ opened, isReading, onOpen, list, label = "Opened task", 
 	}
 
 	return (
-		<div
-			className="grid min-h-0 flex-1 grid-cols-1 gap-2 wide:grid-cols-[396px_minmax(0,1fr)]"
+		<Resizable
+			className="min-h-0 flex-1 rounded-none border-0"
 			data-full="panes"
+			// Home and History share one size.
+			autoSaveId="list"
+			// The size you chose comes back with a wide window. Until then CSS keeps both sides usable.
+			onLayoutChange={(_, details) => {
+				if (details.reason === "resize") {
+					details.cancel();
+				}
+			}}
 		>
-			<section
+			<ResizablePanel
+				id="list"
 				ref={listPane}
-				className={`overflow-y-auto rounded-2xl border border-line bg-page px-2 pt-2 pb-5 **:focus-visible:-outline-offset-2 ${isReading ? "max-wide:hidden" : ""}`}
-				aria-label="Tasks"
+				className={`${PANEL} wide:max-w-160! wide:min-w-75! ${isReading ? "max-wide:hidden" : ""}`}
+				defaultSize="396px"
+				minSize="300px"
+				maxSize="640px"
 			>
-				{list(open)}
-			</section>
-			{/* Another item starts at its top. */}
-			<section
-				key={opened}
-				ref={openedPane}
-				className={`grid content-start gap-3.5 overflow-y-auto rounded-2xl border border-line bg-page px-7 pt-6 pb-8 ${isReading ? "" : "max-wide:hidden"}`}
-				aria-label={label}
-			>
-				<button
-					ref={back}
-					type="button"
-					className="w-max py-1 text-work wide:hidden"
-					onClick={goBack}
+				<section
+					className="h-full overflow-y-auto rounded-2xl border border-line bg-page px-2 pt-2 pb-5 **:focus-visible:-outline-offset-2"
+					aria-label="Tasks"
 				>
-					← Back to the list
-				</button>
-				{children}
-			</section>
-		</div>
+					{list(open)}
+				</section>
+			</ResizablePanel>
+			<ResizableHandle
+				className="group grid w-2 place-items-center bg-transparent shadow-none outline-none max-wide:hidden"
+				aria-label="Resize the list"
+				title="Drag to resize the list"
+			>
+				<span className="h-8 w-1 rounded-full bg-soft group-hover:bg-ink group-focus-visible:h-16 group-focus-visible:bg-work" />
+			</ResizableHandle>
+			<ResizablePanel
+				id="opened"
+				ref={openedPane}
+				className={`${PANEL} wide:min-w-105! ${isReading ? "" : "max-wide:hidden"}`}
+				minSize="420px"
+			>
+				{/* Another item starts at its top. */}
+				<section
+					key={opened}
+					className="grid h-full content-start gap-3.5 overflow-y-auto rounded-2xl border border-line bg-page px-7 pt-6 pb-8"
+					aria-label={label}
+				>
+					<button
+						ref={back}
+						type="button"
+						className="w-max py-1 text-work wide:hidden"
+						onClick={goBack}
+					>
+						← Back to the list
+					</button>
+					{children}
+				</section>
+			</ResizablePanel>
+		</Resizable>
 	);
 }
 

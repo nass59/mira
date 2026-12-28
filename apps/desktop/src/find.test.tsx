@@ -2,7 +2,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { Screens } from "./screens.tsx";
+import { Mira } from "./test-mira.tsx";
 import { at, aTry, githubAt, projectsOf } from "./test-tries.ts";
 
 let root: Root;
@@ -30,9 +30,7 @@ beforeEach(() => {
 
 	act(() =>
 		root.render(
-			<Screens
-				hidden={[]}
-				onHidden={() => {}}
+			<Mira
 				status="connected"
 				snapshot={{ tries, projects: projectsOf(tries), ...rest }}
 				now={Date.parse(at(30))}

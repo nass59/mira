@@ -3,7 +3,7 @@ import type { Snapshot } from "@mira/contract/api";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { Screens } from "./screens.tsx";
+import { Mira } from "./test-mira.tsx";
 import { at, githubAt, passed, aTry } from "./test-tries.ts";
 
 const snapshot = (more: Partial<Snapshot> = {}): Snapshot => ({
@@ -24,17 +24,7 @@ const broken = null as never;
 function open(first: Snapshot) {
 	const root = createRoot(document.body.appendChild(document.createElement("div")));
 	const show = (next: Snapshot) =>
-		act(() =>
-			root.render(
-				<Screens
-					hidden={[]}
-					onHidden={() => {}}
-					status="connected"
-					snapshot={next}
-					now={Date.parse(at(30))}
-				/>,
-			),
-		);
+		act(() => root.render(<Mira status="connected" snapshot={next} now={Date.parse(at(30))} />));
 
 	show(first);
 

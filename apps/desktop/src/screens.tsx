@@ -9,6 +9,7 @@ import { History } from "./history.tsx";
 import { Home } from "./home.tsx";
 import { isOnHome } from "./home-list.tsx";
 import { Notice } from "./notice.tsx";
+import type { Preferences } from "./preferences.ts";
 import type { Screen } from "./screen-icon.tsx";
 import { Sidebar } from "./sidebar.tsx";
 import { TaskStory } from "./task-story.tsx";
@@ -21,8 +22,8 @@ type Props = {
 	status: CoreStatus;
 	snapshot: Snapshot | undefined;
 	now: number;
-	hidden: string[];
-	onHidden: (projects: string[]) => void;
+	preferences: Preferences;
+	onRemember: (change: Partial<Preferences>) => void;
 };
 
 // One panel that scrolls. Home and World fill it instead, and Home brings its own two panels.
@@ -34,11 +35,11 @@ const MAIN = [
 ].join(" ");
 
 // `task` is the key of the one to start on, and `visit` counts the times you went somewhere.
-type Place = { screen: Screen; task?: string; visit: number };
+type Place = { task?: string; visit: number };
 
-export function Screens({ core, status, snapshot, now, hidden, onHidden }: Props) {
-	const [{ screen, task: start, visit }, setPlace] = useState<Place>({ screen: "home", visit: 0 });
-	const [chosen, setProject] = useState<string | null>(null);
+export function Screens({ core, status, snapshot, now, preferences, onRemember }: Props) {
+	const { screen, project: chosen, hidden } = preferences;
+	const [{ task: start, visit }, setPlace] = useState<Place>({ visit: 0 });
 	const [opened, setOpened] = useState<string | null>(null);
 	const tries = snapshot?.tries ?? [];
 	// Kept between ticks of the clock: an opened task reads its logs again when its object changes.
@@ -49,15 +50,14 @@ export function Screens({ core, status, snapshot, now, hidden, onHidden }: Props
 	const project = chosen !== null && projects.includes(chosen) ? chosen : null;
 
 	function hide(name: string) {
-		onHidden([...hidden, name]);
-
-		if (name === project) {
-			setProject(null);
-		}
+		onRemember({ hidden: [...hidden, name], project: name === project ? null : project });
 	}
 
 	function setScreen(next: Screen) {
-		setPlace((place) => (place.screen === next ? place : { screen: next, visit: place.visit + 1 }));
+		if (next !== screen) {
+			onRemember({ screen: next });
+			setPlace({ visit: visit + 1 });
+		}
 	}
 
 	// Beside its list, whatever this screen and its filters showed.
@@ -69,15 +69,11 @@ export function Screens({ core, status, snapshot, now, hidden, onHidden }: Props
 			return;
 		}
 
-		if (project !== null && project !== task.project) {
-			setProject(null);
-		}
-
-		setPlace((place) => ({
+		onRemember({
 			screen: isOnHome(task) ? "home" : "history",
-			task: task.key,
-			visit: place.visit + 1,
-		}));
+			project: project === task.project ? project : null,
+		});
+		setPlace({ task: task.key, visit: visit + 1 });
 	}
 
 	useShortcut("mod+1", () => setScreen("home"));
@@ -101,10 +97,10 @@ export function Screens({ core, status, snapshot, now, hidden, onHidden }: Props
 				projects={projects}
 				hidden={hidden}
 				onHide={hide}
-				onShow={(name) => onHidden(hidden.filter((other) => other !== name))}
+				onShow={(name) => onRemember({ hidden: hidden.filter((other) => other !== name) })}
 				snapshot={snapshot}
 				project={project}
-				onProject={setProject}
+				onProject={(next) => onRemember({ project: next })}
 				colours={colours}
 				now={now}
 			/>
