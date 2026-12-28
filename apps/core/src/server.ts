@@ -1,4 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
+import { answerSchema } from "@mira/contract/api";
+import type { AnswerTo } from "./answers.ts";
 import type { ChangesOf } from "./changes.ts";
 import type { FactoryLogs } from "./factory-logs.ts";
 import type { PreviewsOf } from "./github.ts";
@@ -9,6 +11,7 @@ type Options = {
 	logs: FactoryLogs;
 	changes: ChangesOf;
 	previews: PreviewsOf;
+	answer: AnswerTo;
 	heartbeatMs?: number;
 };
 
@@ -21,6 +24,7 @@ export function createHandler({
 	logs,
 	changes,
 	previews,
+	answer,
 	heartbeatMs = 5_000,
 }: Options): Handler {
 	const expected = Buffer.from(token);
@@ -30,6 +34,27 @@ export function createHandler({
 		const given = Buffer.from(header || new URL(request.url).searchParams.get("token") || "");
 
 		return given.length === expected.length && timingSafeEqual(given, expected);
+	}
+
+	async function respond(request: Request): Promise<Response> {
+		const { pathname } = new URL(request.url);
+
+		// The only thing Mira can be told to do (ADR-0023).
+		if (request.method === "POST") {
+			const [, project, issue] = ANSWER.exec(pathname) ?? [];
+
+			return project === undefined ? notFound() : answerResponse(request, answer, project, issue);
+		}
+
+		const asked = request.method === "GET" ? PULL_REQUEST.exec(pathname) : null;
+
+		return asked === null
+			? route(request, logs, heartbeatMs)
+			: gitHubResponse(
+					asked[1] === "previews" ? previews : changes,
+					asked[2] ?? "",
+					Number(asked[3]),
+				);
 	}
 
 	return async (request, port) => {
@@ -58,16 +83,7 @@ export function createHandler({
 			return new Response("Unauthorized", { status: 401, headers: cors });
 		}
 
-		const asked =
-			request.method === "GET" ? PULL_REQUEST.exec(new URL(request.url).pathname) : null;
-		const response =
-			asked === null
-				? route(request, logs, heartbeatMs)
-				: await gitHubResponse(
-						asked[1] === "previews" ? previews : changes,
-						asked[2] ?? "",
-						Number(asked[3]),
-					);
+		const response = await respond(request);
 
 		for (const [name, value] of Object.entries(cors)) {
 			response.headers.set(name, value);
@@ -81,6 +97,22 @@ const TRY = "/tries/";
 
 // `/changes/owner/repo/12` or `/previews/owner/repo/12`. The name goes into a path of GitHub's API, so only its own characters pass.
 const PULL_REQUEST = /^\/(changes|previews)\/([\w.-]+\/[\w.-]+)\/(\d+)$/;
+
+// `/answers/owner/repo/7`
+const ANSWER = /^\/answers\/([\w.-]+\/[\w.-]+)\/(\d+)$/;
+
+async function answerResponse(
+	request: Request,
+	answer: AnswerTo,
+	project: string,
+	issue: string | undefined,
+): Promise<Response> {
+	const given = answerSchema.safeParse(await request.json().catch(() => undefined));
+
+	return given.success
+		? Response.json(await answer(project, Number(issue), given.data))
+		: new Response("Not an answer", { status: 400 });
+}
 
 async function gitHubResponse(
 	ask: ChangesOf | PreviewsOf,

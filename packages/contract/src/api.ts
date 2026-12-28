@@ -211,3 +211,31 @@ export type PullRequestState = OutsideWork["state"];
 export type GitHubStatus = z.infer<typeof githubStatusSchema>;
 export type TryState = Try["state"];
 export type Snapshot = z.infer<typeof snapshotSchema>;
+
+// GitHub's own limit is 65,536 characters.
+export const ANSWER_LIMIT = 60_000;
+
+// What you answer to the factory's question on an issue.
+export const answerSchema = z.object({
+	// The same for each try to send it, so it is never posted twice.
+	id: z.uuid(),
+	text: z.string().trim().min(1).max(ANSWER_LIMIT),
+});
+
+export const sentSchema = z.object({
+	outcome: z.enum([
+		// The comment is there, and the factory can start the issue again.
+		"sent",
+		// Nothing was sent: the issue is closed, or has no question any more.
+		"not_waiting",
+		// GitHub did not say how the issue stands, so nothing was sent.
+		"not_sent",
+		// GitHub did not confirm the comment, which may have arrived. The labels are as they were.
+		"unconfirmed",
+		// The comment is there, but GitHub did not confirm the labels.
+		"only_commented",
+	]),
+});
+
+export type Answer = z.infer<typeof answerSchema>;
+export type Sent = z.infer<typeof sentSchema>;

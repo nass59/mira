@@ -1,6 +1,6 @@
 # Mira
 
-Mira shows one person what their factory is doing in every project, what it costs and what waits for them. It only reads: the factory does the work, and the person acts on GitHub.
+Mira shows one person what their factory is doing in every project, what it costs and what waits for them. The factory does the work, and the person decides, on GitHub or from Mira.
 
 ## Language
 

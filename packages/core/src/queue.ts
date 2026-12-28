@@ -3,7 +3,9 @@ import type { Repository } from "@mira/contract/github";
 import { keyOf, tasksOf } from "./tasks.ts";
 
 // ponytail: the labels turborepo-nextjs starts a task with. Read each project's factory.yaml once one uses others.
-const TRIGGER_LABELS = ["ready-for-agent", "factory"];
+export const TRIGGER_LABELS = ["ready-for-agent", "factory"];
+// The factory puts it on an issue it asks something about.
+export const QUESTION_LABEL = "needs-info";
 
 type Repositories = ReadonlyMap<string, Repository>;
 
@@ -38,7 +40,7 @@ function stateNow(aTry: Try, repository: Repository | undefined): Try["state"] {
 	switch (aTry.state) {
 		// The factory asks about a split that went wrong, or whose smaller issues were not all done, with a label only.
 		case "split":
-			return labelsOf(aTry, repository)?.includes("needs-info") === true ? "needs_info" : "split";
+			return labelsOf(aTry, repository)?.includes(QUESTION_LABEL) === true ? "needs_info" : "split";
 		case "ci":
 		case "ci_failed":
 		case "review":
@@ -88,7 +90,7 @@ function needsYou(aTry: Try, repository: Repository | undefined): boolean {
 			);
 		// The factory sets these two labels; you remove them, or close the issue, once you have acted.
 		case "needs_info":
-			return holds(labels?.includes("needs-info") === true);
+			return holds(labels?.includes(QUESTION_LABEL) === true);
 		case "handed_back":
 			return holds(labels?.includes("ready-for-human") === true);
 		case "failed":
@@ -101,11 +103,19 @@ function needsYou(aTry: Try, repository: Repository | undefined): boolean {
 }
 
 // The factory starts an issue again after these, once it carries the labels.
-const canStartAgain = ({ state, needsYou: waits }: Try) =>
-	!waits && ["needs_info", "handed_back", "failed", "stopped"].includes(state);
+function canStartAgain(aTry: Try, repository: Repository | undefined): boolean {
+	// Just after the split, GitHub's answer may still have the labels it started with.
+	if (aTry.state === "split") {
+		return repository !== undefined && repository.askedAt >= Date.parse(aTry.endedAt ?? "");
+	}
+
+	return !aTry.needsYou && ["needs_info", "handed_back", "failed", "stopped"].includes(aTry.state);
+}
 
 function queueOf(tries: Try[], repositories: Repositories): QueuedIssue[] {
-	const taken = new Set(tries.filter((aTry) => !canStartAgain(aTry)).map(keyOf));
+	const taken = new Set(
+		tries.filter((aTry) => !canStartAgain(aTry, repositories.get(aTry.project))).map(keyOf),
+	);
 
 	return [...repositories].flatMap(([project, { openIssues }]) =>
 		openIssues

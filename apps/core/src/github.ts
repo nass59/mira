@@ -26,6 +26,8 @@ export type GitHub = {
 		pullRequests: PullRequest[];
 		status: GitHubStatus;
 	};
+	// Its last answer about the project is out of date: the next read asks again.
+	refresh(project: string): void;
 };
 
 type Options = {
@@ -64,11 +66,11 @@ export function openGitHub({
 
 	function refreshOld<T>(entry: Entry<T>, fetch: () => Promise<T>): void {
 		if (!entry.asking && Date.now() - entry.askedAt >= maxAgeMs) {
-			void refresh(entry, fetch);
+			void askAgain(entry, fetch);
 		}
 	}
 
-	async function refresh<T>(entry: Entry<T>, fetch: () => Promise<T>): Promise<void> {
+	async function askAgain<T>(entry: Entry<T>, fetch: () => Promise<T>): Promise<void> {
 		entry.asking = true;
 		entry.askedAt = Date.now();
 
@@ -119,7 +121,16 @@ export function openGitHub({
 		return { projects, repositories, pullRequests, status: statusOf(yours, seen) };
 	}
 
-	return { read };
+	return {
+		read,
+		refresh(project) {
+			const entry = entries.get(project);
+
+			if (entry !== undefined) {
+				entry.askedAt = Number.NEGATIVE_INFINITY;
+			}
+		},
+	};
 }
 
 const newEntry = <T>(): Entry<T> => ({
@@ -194,10 +205,10 @@ const run = promisify(execFile);
 const PATH = [process.env["PATH"], "/opt/homebrew/bin", "/usr/local/bin"].filter(Boolean).join(":");
 
 // `gh` is already signed in on this Mac, so Mira holds no token (PRD-0002).
-export async function callGitHub(args: string[]): Promise<string> {
+// Two in a row must end before the core's own 30 seconds without a byte.
+export async function callGitHub(args: string[], timeout = 14_000): Promise<string> {
 	const { stdout } = await run("gh", ["api", ...args], {
-		// Two in a row must end before the core's own 30 seconds without a byte.
-		timeout: 14_000,
+		timeout,
 		// Node stops at 1 MB, which the diffs of 100 files can pass.
 		maxBuffer: 64 * 1024 * 1024,
 		env: { ...process.env, GH_PROMPT_DISABLED: "1", PATH },

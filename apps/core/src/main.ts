@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { formatHandshake } from "@mira/contract/handshake";
+import { openAnswers } from "./answers.ts";
 import { openChanges } from "./changes.ts";
 import { openFactoryLogs } from "./factory-logs.ts";
 import { callGitHub, openGitHub, openPreviews } from "./github.ts";
@@ -14,13 +15,16 @@ const ALLOWED_ORIGINS = new Set(["tauri://localhost", "http://localhost:1420"]);
 const FACTORY_HOME = process.env["FACTORY_HOME"] ?? join(homedir(), ".factory");
 
 const token = randomBytes(32).toString("base64url");
-const logs = openFactoryLogs({ home: FACTORY_HOME, github: openGitHub() });
+const github = openGitHub();
+const logs = openFactoryLogs({ home: FACTORY_HOME, github });
 const handler = createHandler({
 	token,
 	allowedOrigins: ALLOWED_ORIGINS,
 	logs,
 	changes: openChanges((path) => callGitHub([path])),
 	previews: openPreviews(),
+	// Three calls in a row must end before the server's 30 seconds without a byte.
+	answer: openAnswers({ call: (args) => callGitHub(args, 9_000), onSent: github.refresh }),
 });
 
 const server = Bun.serve({

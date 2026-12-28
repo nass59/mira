@@ -4,6 +4,7 @@ import type { Handshake } from "@mira/contract/handshake";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "@ui-sdk/react/dialog";
 import { type ComponentProps, type ReactNode, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { Answer } from "./answer.tsx";
 import { Changes } from "./changes.tsx";
 import { fetchDetail } from "./core-api.ts";
 import { CopyCommand } from "./copy-command.tsx";
@@ -163,6 +164,7 @@ export function TaskPage({
 				details={details}
 				colour={colour}
 				now={now}
+				answer={<Answer core={core} aTry={task.latest} />}
 				changes={
 					<Changes core={core} project={task.project} pullRequest={task.latest.pullRequest} />
 				}
@@ -224,12 +226,14 @@ type StoryProps = {
 	details: Details;
 	colour: string;
 	now: number;
+	// Where you answer its question.
+	answer?: ReactNode;
 	// What its pull request changes.
 	changes?: ReactNode;
 };
 
 // What you need to decide comes first, then how it got there.
-export function Story({ task, details, colour, now, changes }: StoryProps) {
+export function Story({ task, details, colour, now, answer, changes }: StoryProps) {
 	const { tries, latest } = task;
 	// A try that skips triage says nothing about size or risk, so the last one that did counts.
 	const estimate = tries.flatMap(({ id }) => details.get(id)?.estimate ?? []).at(-1);
@@ -242,6 +246,7 @@ export function Story({ task, details, colour, now, changes }: StoryProps) {
 			) : (
 				<Lead aTry={latest} detail={details.get(latest.id)} />
 			)}
+			{answer}
 			{changes}
 			<section aria-labelledby="happened">
 				<h2 id="happened" className="mb-2.5 font-normal text-soft">

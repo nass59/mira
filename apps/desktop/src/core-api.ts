@@ -1,8 +1,11 @@
 import {
+	type Answer,
 	type Changes,
 	changesSchema,
 	type Previews,
 	previewsSchema,
+	type Sent,
+	sentSchema,
 	type Snapshot,
 	snapshotSchema,
 	type TryDetail,
@@ -40,8 +43,25 @@ export async function fetchRecent(core: Handshake): Promise<Log[]> {
 	return logSchema.array().parse(await get(core, "/recent"));
 }
 
-async function get({ port, token }: Handshake, path: string): Promise<unknown> {
+// Comments on the issue, and lets the factory start it again.
+export async function sendAnswer(
+	core: Handshake,
+	project: string,
+	issue: string,
+	answer: Answer,
+): Promise<Sent> {
+	const init = { method: "POST", body: JSON.stringify(answer) };
+
+	return sentSchema.parse(await get(core, `/answers/${project}/${issue}`, init));
+}
+
+async function get(
+	{ port, token }: Handshake,
+	path: string,
+	init: RequestInit = {},
+): Promise<unknown> {
 	const response = await fetch(`http://127.0.0.1:${port}${path}`, {
+		...init,
 		headers: { authorization: `Bearer ${token}` },
 	});
 

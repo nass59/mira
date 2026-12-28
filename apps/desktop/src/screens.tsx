@@ -4,6 +4,7 @@ import { type Task, tasksOf } from "@mira/core/tasks";
 import { useShortcut } from "@ui-sdk/react/shortcuts";
 import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import type { Announced } from "./alerts.ts";
+import { KeepDrafts } from "./answers.tsx";
 import type { CoreStatus } from "./core-connection.ts";
 import { CrashGuard } from "./crash-guard.tsx";
 import { History } from "./history.tsx";
@@ -104,60 +105,62 @@ export function Screens({ core, status, snapshot, now, clicked, preferences, onR
 	const openedTask = tasks.find((task) => task.key === opened);
 
 	return (
-		// The window has no title bar of its own, so its empty edges move it.
-		<div
-			className="grid h-dvh grid-cols-[220px_minmax(0,1fr)] gap-2 py-2 pr-2"
-			data-tauri-drag-region
-		>
-			<Sidebar
-				screen={screen}
-				onScreen={setScreen}
-				onTask={goToTask}
-				tries={tries}
-				tasks={tasks}
-				projects={projects}
-				hidden={hidden}
-				onHide={hide}
-				onShow={(name) => onRemember({ hidden: hidden.filter((other) => other !== name) })}
-				snapshot={snapshot}
-				project={project}
-				onProject={(next) => onRemember({ project: next })}
-				colours={colours}
-				now={now}
-			/>
-			{/* A new visit starts at the top. */}
-			<main key={visit} className={MAIN}>
-				<Notices status={status} problems={snapshot?.problems ?? []} />
-				{snapshot === undefined ? (
-					<h1>Reading the factory's logs…</h1>
-				) : (
-					<CrashGuard heading={<h1>This screen hit a problem</h1>}>
-						<Shown
-							screen={screen}
-							start={start}
-							announced={announced}
-							core={core}
-							colours={colours}
-							tasks={tasks}
-							snapshot={snapshot}
-							project={project}
-							hidden={hidden}
-							now={now}
-							onOpen={setOpened}
-						/>
-					</CrashGuard>
-				)}
-			</main>
-			<TaskStory
-				core={core}
-				task={openedTask}
-				tasks={tasks}
-				onOpen={setOpened}
-				colour={openedTask && colours.get(openedTask.project)}
-				now={now}
-				onClose={() => setOpened(null)}
-			/>
-		</div>
+		<KeepDrafts>
+			{/* The window has no title bar of its own, so its empty edges move it. */}
+			<div
+				className="grid h-dvh grid-cols-[220px_minmax(0,1fr)] gap-2 py-2 pr-2"
+				data-tauri-drag-region
+			>
+				<Sidebar
+					screen={screen}
+					onScreen={setScreen}
+					onTask={goToTask}
+					tries={tries}
+					tasks={tasks}
+					projects={projects}
+					hidden={hidden}
+					onHide={hide}
+					onShow={(name) => onRemember({ hidden: hidden.filter((other) => other !== name) })}
+					snapshot={snapshot}
+					project={project}
+					onProject={(next) => onRemember({ project: next })}
+					colours={colours}
+					now={now}
+				/>
+				{/* A new visit starts at the top. */}
+				<main key={visit} className={MAIN}>
+					<Notices status={status} problems={snapshot?.problems ?? []} />
+					{snapshot === undefined ? (
+						<h1>Reading the factory's logs…</h1>
+					) : (
+						<CrashGuard heading={<h1>This screen hit a problem</h1>}>
+							<Shown
+								screen={screen}
+								start={start}
+								announced={announced}
+								core={core}
+								colours={colours}
+								tasks={tasks}
+								snapshot={snapshot}
+								project={project}
+								hidden={hidden}
+								now={now}
+								onOpen={setOpened}
+							/>
+						</CrashGuard>
+					)}
+				</main>
+				<TaskStory
+					core={core}
+					task={openedTask}
+					tasks={tasks}
+					onOpen={setOpened}
+					colour={openedTask && colours.get(openedTask.project)}
+					now={now}
+					onClose={() => setOpened(null)}
+				/>
+			</div>
+		</KeepDrafts>
 	);
 }
 
