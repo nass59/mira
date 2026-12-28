@@ -22,7 +22,7 @@ export function App() {
 
 	useEffect(() => {
 		if (snapshot !== undefined) {
-			alert(snapshot.tries, snapshot.github.unanswered);
+			alert(snapshot.tries, snapshot.github.unanswered, snapshot.outside);
 		}
 	}, [alert, snapshot]);
 

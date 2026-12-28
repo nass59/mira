@@ -59,6 +59,10 @@ it("opens a waiting task, whose main link leads to its pull request", async () =
 
 	expect(await link.getAttribute("href")).toBe("https://github.com/acme/shop/pull/11");
 
+	// The one the factory opened shows as its task only.
+	await waiting.getByRole("button", { name: "Pull request 12" }).waitFor();
+	expect(await waiting.getByRole("button").count()).toBe(2);
+
 	// The factory never ran in this one.
 	await page.getByRole("option", { name: "notes" }).waitFor();
 }, 15_000);
@@ -91,10 +95,14 @@ function writeFakeGh(): void {
 	};
 
 	const owned = { nameWithOwner: "acme/notes", createdAt: now, pushedAt: now };
-	const projects = { viewer: { repositories: { nodes: [owned] } }, search: { nodes: [] } };
+	const viewer = {
+		login: "acme",
+		repositories: { nodes: [owned] },
+		pullRequests: { nodes: [ownPullRequest(11, BRANCH), ownPullRequest(12, "shortcuts")] },
+	};
 
 	mkdirSync(join(temp, "bin"));
-	writeFileSync(join(temp, "projects.json"), JSON.stringify({ data: projects }));
+	writeFileSync(join(temp, "projects.json"), JSON.stringify({ data: { viewer } }));
 	writeFileSync(join(temp, "answer.json"), JSON.stringify({ data: { repository } }));
 	writeFileSync(
 		join(temp, "bin/gh"),
@@ -102,6 +110,24 @@ function writeFakeGh(): void {
 		{ mode: 0o755 },
 	);
 }
+
+// The factory's have your name too.
+const ownPullRequest = (number: number, headRefName: string) => ({
+	number,
+	title: `Pull request ${number}`,
+	isDraft: false,
+	createdAt: new Date().toISOString(),
+	headRefName,
+	repository: {
+		nameWithOwner: "acme/shop",
+		createdAt: new Date().toISOString(),
+		pushedAt: null,
+		owner: { login: "acme" },
+	},
+	statusCheckRollup: { state: "SUCCESS" },
+	closingIssuesReferences: { nodes: [] },
+	timelineItems: { nodes: [] },
+});
 
 async function handshakeLine(): Promise<string> {
 	// Safe: it was spawned with a pipe for stdout.

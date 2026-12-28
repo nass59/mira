@@ -73,6 +73,21 @@ export const queuedIssueSchema = z.object({
 	title: z.string(),
 });
 
+// A pull request you opened without the factory, still open.
+export const outsideWorkSchema = z.object({
+	project: z.string(),
+	pullRequest: z.number(),
+	title: z.string(),
+	// The one it closes. Null when GitHub knows of none in the same project.
+	issue: z.string().nullable(),
+	// Null when it has no checks.
+	ci: z.enum(["running", "passed", "failed"]).nullable(),
+	// One that is not a draft waits for you.
+	isDraft: z.boolean(),
+	// When it became ready for review, or was opened.
+	since: at,
+});
+
 // How fresh the answers from GitHub are. An answer that it does not know a project counts as one.
 export const githubStatusSchema = z.object({
 	// When all projects, and the list of them, had their latest answer: the oldest of them. Null while one never had any.
@@ -89,6 +104,7 @@ export const snapshotSchema = z.object({
 	// Oldest first.
 	tries: z.array(trySchema),
 	queue: z.array(queuedIssueSchema),
+	outside: z.array(outsideWorkSchema),
 	// Those the factory worked on, oldest first, then the others you work on. The order gives them their colours.
 	projects: z.array(z.string()),
 	// Projects without an answer from GitHub: not asked yet, unreachable, or unknown there.
@@ -133,6 +149,7 @@ export type StepDetail = TryDetail["steps"][number];
 export type Step = z.infer<typeof stepSchema>;
 export type Try = z.infer<typeof trySchema>;
 export type QueuedIssue = z.infer<typeof queuedIssueSchema>;
+export type OutsideWork = z.infer<typeof outsideWorkSchema>;
 export type GitHubStatus = z.infer<typeof githubStatusSchema>;
 export type TryState = Try["state"];
 export type Snapshot = z.infer<typeof snapshotSchema>;

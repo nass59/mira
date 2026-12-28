@@ -365,6 +365,7 @@ describe("the World", () => {
 		const snapshot = {
 			tries: [],
 			queue: [],
+			outside: [],
 			projects: ["acme/shop"],
 			unread: [],
 			github: githubAt(30),

@@ -123,6 +123,7 @@ const ofProject = (snapshot: Snapshot, project: string): Snapshot => ({
 	...snapshot,
 	tries: snapshot.tries.filter((aTry) => aTry.project === project),
 	queue: snapshot.queue.filter((issue) => issue.project === project),
+	outside: snapshot.outside.filter((work) => work.project === project),
 	projects: [project],
 	unread: snapshot.unread.filter((name) => name === project),
 });

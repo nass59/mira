@@ -4,6 +4,7 @@ import { Listbox, ListboxItem } from "@ui-sdk/react/listbox";
 import logo from "../src-tauri/icons/128x128.png?no-inline";
 import { Find } from "./find.tsx";
 import { projectName, usd } from "./format.ts";
+import { waitsForYou } from "./outside-view.ts";
 import { type Screen, SCREEN_NAMES, ScreenIcon, SCREENS } from "./screen-icon.tsx";
 import { StatusLine } from "./status-line.tsx";
 import { Swatch } from "./swatch.tsx";
@@ -17,7 +18,7 @@ type Props = {
 	tasks: Task[];
 	projects: string[];
 	// Undefined until the core answers.
-	snapshot: Pick<Snapshot, "github" | "factoryOn"> | undefined;
+	snapshot: Pick<Snapshot, "github" | "factoryOn" | "outside"> | undefined;
 	project: string | null;
 	onProject: (project: string | null) => void;
 	colours: ReadonlyMap<string, string>;
@@ -45,8 +46,11 @@ export function Sidebar({
 	now,
 }: Props) {
 	const byName = [...projects].sort();
-	const waiting = tasks.filter(({ latest }) => latest.needsYou);
-	const waitingIn = (name: string) => waiting.filter((task) => task.project === name).length;
+	const waiting = [
+		...tasks.filter(({ latest }) => latest.needsYou),
+		...(snapshot?.outside ?? []).filter(waitsForYou),
+	];
+	const waitingIn = (name: string) => waiting.filter((item) => item.project === name).length;
 
 	return (
 		// The window's own buttons are above the logo.

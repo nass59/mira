@@ -396,13 +396,95 @@ describe("your projects", () => {
 
 	type Owned = ReturnType<typeof owned>;
 
-	const projectsAnswer = (repositories: Owned[], withPullRequest: Owned[] = []) =>
+	const projectsAnswer = (repositories: Owned[], pullRequests: object[] = []) =>
 		JSON.stringify({
 			data: {
-				viewer: { repositories: { nodes: repositories } },
-				search: { nodes: withPullRequest.map((repository) => ({ repository })) },
+				viewer: {
+					login: "acme",
+					repositories: { nodes: repositories },
+					pullRequests: { nodes: pullRequests },
+				},
 			},
 		});
+
+	const pullRequest = (more: object = {}, repository: Owned = owned("shop", 9, 1)) => ({
+		number: 44,
+		title: "Add shortcuts",
+		isDraft: false,
+		createdAt: ts(1),
+		headRefName: "shortcuts",
+		repository: { ...repository, owner: { login: repository.nameWithOwner.split("/")[0] } },
+		statusCheckRollup: { state: "SUCCESS" },
+		closingIssuesReferences: { nodes: [] },
+		timelineItems: { nodes: [] },
+		...more,
+	});
+
+	// What Mira shows of these pull requests, over the log of one try.
+	async function outsideOf(pullRequests: object[], log = tried(1)) {
+		const core = startCore(
+			async () => answer([]),
+			async () => projectsAnswer([owned("shop", 9, 1)], pullRequests),
+		);
+
+		core.write("a", ...log);
+
+		return vi.waitFor(async () => {
+			const { github, outside } = await core.snapshot();
+
+			expect(github.answeredAt).not.toBeNull();
+
+			return outside;
+		});
+	}
+
+	it("show your own pull requests, with the issue they close and their CI", async () => {
+		const closes = (number: number, nameWithOwner: string) => ({
+			closingIssuesReferences: { nodes: [{ number, repository: { nameWithOwner } }] },
+		});
+		const found = await outsideOf([
+			pullRequest({ ...closes(41, "acme/shop"), timelineItems: { nodes: [{ createdAt: ts(9) }] } }),
+			pullRequest({
+				...closes(5, "acme/other"),
+				number: 45,
+				isDraft: true,
+				statusCheckRollup: null,
+				// It was ready before it became a draft again.
+				timelineItems: { nodes: [{ createdAt: ts(9) }] },
+			}),
+			pullRequest({ number: 46, statusCheckRollup: { state: "ERROR" } }),
+		]);
+
+		expect(found).toEqual([
+			{
+				project: "acme/shop",
+				pullRequest: 44,
+				title: "Add shortcuts",
+				issue: "41",
+				ci: "passed",
+				isDraft: false,
+				since: ts(9),
+			},
+			expect.objectContaining({ issue: null, ci: null, isDraft: true, since: ts(1) }),
+			expect.objectContaining({ ci: "failed", since: ts(1) }),
+		]);
+	});
+
+	it("leave out the factory's pull requests, also one its log does not have yet", async () => {
+		const log = tried(1);
+		const [started] = log;
+
+		// Safe: `tried` starts each log with a branch.
+		const { branch } = started as { branch: string };
+
+		expect(await outsideOf([pullRequest({ headRefName: branch })], log)).toEqual([]);
+	});
+
+	it("leave out your pull requests to projects of others", async () => {
+		const other = { ...owned("site", 9, 1), nameWithOwner: "someone/site" };
+
+		expect(await outsideOf([pullRequest({}, other)])).toEqual([]);
+	});
 
 	it("are those the factory worked on, those with a recent push, and those with your pull request", async () => {
 		const old = owned("old", 900, 400);
@@ -418,7 +500,7 @@ describe("your projects", () => {
 						owned("empty", 2, null),
 						owned("shop", 999, 0),
 					],
-					[old],
+					[pullRequest({}, old)],
 				),
 		);
 

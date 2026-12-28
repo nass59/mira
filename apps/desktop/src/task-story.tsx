@@ -110,7 +110,7 @@ export function TaskPage({ core, task, colour = "project-other", now, heading }:
 
 	return (
 		<article className="mx-auto grid w-full max-w-[780px] gap-7">
-			<PageTop of={task}>
+			<PageTop project={task.project} action={mainActionOf(task)}>
 				<Standing latest={task.latest} now={now} />
 				{heading}
 				<p className="flex flex-wrap gap-x-4 gap-y-0.5 text-soft">
@@ -130,13 +130,13 @@ export function TaskPage({ core, task, colour = "project-other", now, heading }:
 export const TITLE =
 	"min-w-0 text-2xl leading-[1.2] font-semibold tracking-[-0.02em] wrap-anywhere text-balance";
 
-type PageTopProps = { of: ComponentProps<typeof MainLink>["of"]; children: ReactNode };
+type PageTopProps = ComponentProps<typeof MainLink> & { children: ReactNode };
 
-export function PageTop({ of, children }: PageTopProps) {
+export function PageTop({ children, ...link }: PageTopProps) {
 	return (
 		<header className="flex items-start justify-between gap-6">
 			<div className="grid min-w-0 gap-2">{children}</div>
-			<MainLink of={of} />
+			<MainLink {...link} />
 		</header>
 	);
 }

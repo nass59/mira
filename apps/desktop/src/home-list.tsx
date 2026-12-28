@@ -1,12 +1,19 @@
-import type { QueuedIssue, Snapshot } from "@mira/contract/api";
+import type { OutsideWork, QueuedIssue, Snapshot } from "@mira/contract/api";
 import { keyOf, type Task } from "@mira/core/tasks";
 import { CopyCommand } from "./copy-command.tsx";
 import { duration, projectName } from "./format.ts";
 import { freshnessOf, lastChecked } from "./status-line.tsx";
-import { Group, Line, TaskLine, WaitingRow } from "./list-rows.tsx";
+import { Group, Line, OutsideLine, OutsideRow, TaskLine, WaitingRow } from "./list-rows.tsx";
+import { outsideKey, waitsForYou } from "./outside-view.ts";
 import { finishedAt, isRunning, waitsSince } from "./task-view.ts";
 
-export type Groups = { waiting: Task[]; running: Task[]; queue: QueuedIssue[]; finished: Task[] };
+// `since` is when it started to wait or to run.
+type Item = { key: string; since: number } & (
+	| { task: Task; work?: undefined }
+	| { work: OutsideWork; task?: undefined }
+);
+
+export type Groups = { waiting: Item[]; running: Item[]; queue: QueuedIssue[]; finished: Task[] };
 
 const FINISHED_SHOWN = 10;
 
@@ -16,14 +23,24 @@ const isGoing = ({ latest }: Task) => isRunning(latest) || latest.state === "ci"
 export const isOnHome = (task: Task) => task.latest.needsYou || isGoing(task);
 
 // Every task is in one group at most: a finished one that starts again is only in Up next.
-export function groupsOf(tasks: Task[], queue: QueuedIssue[]): Groups {
+export function groupsOf(tasks: Task[], queue: QueuedIssue[], outside: OutsideWork[]): Groups {
 	const queued = new Set(queue.map(keyOf));
 	const waiting = tasks.filter(({ latest }) => latest.needsYou);
 	const others = tasks.filter(({ latest }) => !latest.needsYou);
 
 	return {
-		waiting: waiting.sort((a, b) => waitsSince(a.latest) - waitsSince(b.latest)),
-		running: others.filter(isGoing),
+		waiting: [
+			...waiting.map((task) => ({ key: task.key, since: waitsSince(task.latest), task })),
+			...outside.filter(waitsForYou).map(outsideItem),
+		].sort((a, b) => a.since - b.since),
+		running: [
+			...others.filter(isGoing).map((task) => ({
+				key: task.key,
+				since: Date.parse(task.latest.startedAt),
+				task,
+			})),
+			...outside.filter((work) => !waitsForYou(work)).map(outsideItem),
+		],
 		queue,
 		finished: others
 			.filter((task) => !isGoing(task) && !queued.has(task.key))
@@ -31,6 +48,12 @@ export function groupsOf(tasks: Task[], queue: QueuedIssue[]): Groups {
 			.slice(0, FINISHED_SHOWN),
 	};
 }
+
+const outsideItem = (work: OutsideWork) => ({
+	key: outsideKey(work),
+	since: Date.parse(work.since),
+	work,
+});
 
 type Props = {
 	groups: Groups;
@@ -58,28 +81,36 @@ export function HomeList({ groups, snapshot, colours, now, opened, onOpen }: Pro
 			{isClear ? null : (
 				<section aria-label="Waiting for you">
 					<ul>
-						{waiting.map((task) => (
-							<WaitingRow
-								key={task.key}
-								task={task}
-								colour={colours.get(task.project)}
-								now={now}
-								{...rowOf(task.key)}
-							/>
-						))}
+						{waiting.map(({ key, task, work }) =>
+							task === undefined ? (
+								<OutsideRow
+									key={key}
+									work={work}
+									colour={colours.get(work.project)}
+									now={now}
+									{...rowOf(key)}
+								/>
+							) : (
+								<WaitingRow
+									key={key}
+									task={task}
+									colour={colours.get(task.project)}
+									now={now}
+									{...rowOf(key)}
+								/>
+							),
+						)}
 					</ul>
 				</section>
 			)}
 			<Group name="Running" count={running.length} isOpen>
-				{running.map((task) => (
-					<TaskLine
-						key={task.key}
-						task={task}
-						since={Date.parse(task.latest.startedAt)}
-						now={now}
-						{...rowOf(task.key)}
-					/>
-				))}
+				{running.map(({ key, since, task, work }) =>
+					task === undefined ? (
+						<OutsideLine key={key} work={work} now={now} {...rowOf(key)} />
+					) : (
+						<TaskLine key={key} task={task} since={since} now={now} {...rowOf(key)} />
+					),
+				)}
 			</Group>
 			<Group
 				name="Up next"
@@ -125,7 +156,7 @@ const HERO =
 	"mb-2 rounded-lg bg-unsure px-4.5 pt-3.5 pb-4 inset-ring inset-ring-line data-tone:bg-rings data-tone:text-on-you data-tone:inset-ring-0 data-[tone=ok]:bg-ok-fill data-[tone=you]:bg-you";
 const HERO_TITLE = "text-2xl leading-[1.25] font-semibold tracking-[-0.02em]";
 
-type HeroProps = { waiting: Task[]; github: Snapshot["github"]; now: number };
+type HeroProps = { waiting: Item[]; github: Snapshot["github"]; now: number };
 
 // Whether anything needs you, readable from across the room. It has a colour only while that is certain.
 function Hero({ waiting, github, now }: HeroProps) {
@@ -145,7 +176,7 @@ function Hero({ waiting, github, now }: HeroProps) {
 				<p className="mt-1 text-sm">
 					{isSilent
 						? `Can't check GitHub. ${lastChecked(github, now)}`
-						: `Waiting for up to ${duration(now - waitsSince(first.latest))}`}
+						: `Waiting for up to ${duration(now - first.since)}`}
 				</p>
 			</header>
 		);

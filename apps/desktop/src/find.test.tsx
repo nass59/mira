@@ -19,7 +19,14 @@ beforeEach(() => {
 		aTry({ id: "d", issue: "8", title: "Print notes", state: "review", needsYou: true }),
 		aTry({ id: "e", issue: "9", title: "Share notes", project: "acme/web" }),
 	];
-	const rest = { queue: [], unread: [], factoryOn: true, problems: [], github: githubAt(30) };
+	const rest = {
+		queue: [],
+		outside: [],
+		unread: [],
+		factoryOn: true,
+		problems: [],
+		github: githubAt(30),
+	};
 
 	act(() =>
 		root.render(
