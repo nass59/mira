@@ -1,5 +1,6 @@
 import type { OutsideWork } from "@mira/contract/api";
 import type { Handshake } from "@mira/contract/handshake";
+import type { Announced } from "./alerts.ts";
 import { Changes } from "./changes.tsx";
 import { duration, projectName } from "./format.ts";
 import { IssueLink } from "./github-links.tsx";
@@ -51,6 +52,47 @@ export function OutsidePage({ core, work, colour = "project-other", now }: Props
 				</p>
 			</div>
 			<Changes core={core} project={project} pullRequest={work.pullRequest} />
+		</article>
+	);
+}
+
+type GoneProps = {
+	of: Announced;
+	colour: string | undefined;
+	// Whether GitHub answered, so that it is known to have closed.
+	isSure: boolean;
+};
+
+// One that a notification was about, and that is no longer among your open pull requests.
+export function GonePage({ of, colour = "project-other", isSure }: GoneProps) {
+	const { key, project, title } = of;
+	const number = key.slice(project.length + 1);
+
+	return (
+		<article className="mx-auto grid w-full max-w-[780px] grid-cols-1 gap-7">
+			<PageTop
+				project={project}
+				action={{ label: `Open PR #${number}`, path: `pull/${number}`, isYours: false }}
+			>
+				<p>
+					<strong className="font-semibold">
+						{isSure ? "Merged or closed" : "Waiting for GitHub"}
+					</strong>
+				</p>
+				<h1 className={TITLE}>{title}</h1>
+				<p className="flex flex-wrap gap-x-4 gap-y-0.5 text-soft">
+					<span className="inline-flex items-center gap-1.5">
+						<Swatch colour={colour} />
+						{projectName(project)}
+					</span>
+					<span>{OUTSIDE}</span>
+				</p>
+			</PageTop>
+			<p className="text-soft">
+				{isSure
+					? "It is no longer open, so it doesn't need you."
+					: "Mira can't tell yet how it stands now."}
+			</p>
 		</article>
 	);
 }

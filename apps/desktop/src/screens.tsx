@@ -2,13 +2,15 @@ import type { Snapshot } from "@mira/contract/api";
 import type { Handshake } from "@mira/contract/handshake";
 import { type Task, tasksOf } from "@mira/core/tasks";
 import { useShortcut } from "@ui-sdk/react/shortcuts";
-import { useMemo, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useState } from "react";
+import type { Announced } from "./alerts.ts";
 import type { CoreStatus } from "./core-connection.ts";
 import { CrashGuard } from "./crash-guard.tsx";
 import { History } from "./history.tsx";
-import { Home } from "./home.tsx";
+import { type AnnouncedWork, Home } from "./home.tsx";
 import { isOnHome } from "./home-list.tsx";
 import { Notice } from "./notice.tsx";
+import { outsideKey } from "./outside-view.ts";
 import type { Preferences } from "./preferences.ts";
 import type { Screen } from "./screen-icon.tsx";
 import { Sidebar } from "./sidebar.tsx";
@@ -22,6 +24,8 @@ type Props = {
 	status: CoreStatus;
 	snapshot: Snapshot | undefined;
 	now: number;
+	// What the last notification you clicked is about: a new object for each click.
+	clicked?: Announced | undefined;
 	preferences: Preferences;
 	onRemember: (change: Partial<Preferences>) => void;
 };
@@ -34,12 +38,13 @@ const MAIN = [
 	"panes:gap-2 panes:overflow-hidden panes:rounded-none panes:border-0 panes:bg-transparent panes:p-0",
 ].join(" ");
 
-// `task` is the key of the one to start on, and `visit` counts the times you went somewhere.
-type Place = { task?: string; visit: number };
+// `task` is the key of the one to start on, `announced` what a notification took you to, and `visit` counts the times
+// you went somewhere.
+type Place = { task?: string; announced?: Announced; visit: number };
 
-export function Screens({ core, status, snapshot, now, preferences, onRemember }: Props) {
+export function Screens({ core, status, snapshot, now, clicked, preferences, onRemember }: Props) {
 	const { screen, project: chosen, hidden } = preferences;
-	const [{ task: start, visit }, setPlace] = useState<Place>({ visit: 0 });
+	const [{ task: start, announced, visit }, setPlace] = useState<Place>({ visit: 0 });
 	const [opened, setOpened] = useState<string | null>(null);
 	const tries = snapshot?.tries ?? [];
 	// Kept between ticks of the clock: an opened task reads its logs again when its object changes.
@@ -75,6 +80,22 @@ export function Screens({ core, status, snapshot, now, preferences, onRemember }
 		});
 		setPlace({ task: task.key, visit: visit + 1 });
 	}
+
+	const goToAnnounced = useEffectEvent((about: Announced) => {
+		const isTask = tasks.some(({ key }) => key === about.key);
+		const isHidden = hidden.includes(about.project);
+
+		// A task of a hidden project is in no list, so it covers Home.
+		setOpened(isTask && isHidden ? about.key : null);
+		onRemember({ screen: "home", project: project === about.project ? project : null });
+		setPlace({ task: about.key, announced: about, visit: visit + 1 });
+	});
+
+	useEffect(() => {
+		if (clicked !== undefined) {
+			goToAnnounced(clicked);
+		}
+	}, [clicked]);
 
 	useShortcut("mod+1", () => setScreen("home"));
 	useShortcut("mod+2", () => setScreen("world"));
@@ -114,6 +135,7 @@ export function Screens({ core, status, snapshot, now, preferences, onRemember }
 						<Shown
 							screen={screen}
 							start={start}
+							announced={announced}
 							core={core}
 							colours={colours}
 							tasks={tasks}
@@ -155,6 +177,7 @@ const onlyOf = (snapshot: Snapshot, isShown: (project: string) => boolean): Snap
 type ShownProps = {
 	screen: Screen;
 	start: string | undefined;
+	announced: Announced | undefined;
 	core: Handshake | undefined;
 	colours: ReadonlyMap<string, string>;
 	// These two are of all projects.
@@ -166,7 +189,18 @@ type ShownProps = {
 	onOpen: (key: string) => void;
 };
 
-function Shown({ screen, project, hidden, start, core, colours, now, onOpen, ...all }: ShownProps) {
+function Shown({
+	screen,
+	project,
+	hidden,
+	start,
+	announced,
+	core,
+	colours,
+	now,
+	onOpen,
+	...all
+}: ShownProps) {
 	// Kept between ticks of the clock: World reads the last day's logs again when this object changes.
 	const snapshot = useMemo(
 		() =>
@@ -182,6 +216,7 @@ function Shown({ screen, project, hidden, start, core, colours, now, onOpen, ...
 			return (
 				<Home
 					start={start}
+					announced={outsideAnnounced(announced, all)}
 					core={core}
 					tasks={tasks}
 					snapshot={snapshot}
@@ -203,6 +238,16 @@ function Shown({ screen, project, hidden, start, core, colours, now, onOpen, ...
 				/>
 			);
 	}
+}
+
+// Outside work is asked for by its notification, so it shows even if its project is hidden or it was merged since.
+function outsideAnnounced(
+	announced: Announced | undefined,
+	{ tasks, snapshot }: Pick<ShownProps, "tasks" | "snapshot">,
+): AnnouncedWork | undefined {
+	return announced === undefined || tasks.some(({ key }) => key === announced.key)
+		? undefined
+		: { ...announced, work: snapshot.outside.find((work) => outsideKey(work) === announced.key) };
 }
 
 function Notices({ status, problems }: { status: CoreStatus; problems: string[] }) {

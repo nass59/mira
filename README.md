@@ -60,7 +60,7 @@ Mira only reads. The factory works the same whether Mira is open or not, and you
 
 1. You put the labels `factory` and `ready-for-agent` on an issue. It appears in Up next.
 2. The factory picks it up, and Mira shows each step as it happens.
-3. When the task needs you, Mira sends a notification and counts it on its Dock icon.
+3. When the task needs you, Mira sends a notification and counts it on its Dock icon. Click the notification to open the task.
 
 ### Without the factory
 

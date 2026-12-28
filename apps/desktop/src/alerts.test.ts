@@ -1,6 +1,6 @@
 import type { Try } from "@mira/contract/api";
 import { describe, expect, it } from "vite-plus/test";
-import { createAlerts } from "./alerts.ts";
+import { type Announced, createAlerts } from "./alerts.ts";
 import { at, aTry, outsideWork } from "./test-tries.ts";
 
 const waiting = (id: string, endedAt: string, more: Partial<Try> = {}) =>
@@ -18,6 +18,21 @@ function open(minute: number) {
 }
 
 describe("alerts", () => {
+	it("says which task or outside work each notification is about", () => {
+		const about: Announced[] = [];
+		const desktop = {
+			setBadge: () => {},
+			notify: ({ extra }: { extra: Announced }) => about.push(extra),
+		};
+
+		createAlerts(desktop, Date.parse(at(0)))([waiting("a", at(5))], [], [outsideWork()]);
+
+		expect(about).toEqual([
+			{ key: "acme/shop#7", project: "acme/shop", title: "Task a" },
+			{ key: "acme/shop#44", project: "acme/shop", title: "Add shortcuts" },
+		]);
+	});
+
 	it("announces a task once when it starts to wait, whatever changes after", () => {
 		const { alert, notes } = open(0);
 

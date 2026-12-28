@@ -1,15 +1,19 @@
 import type { OutsideWork, Try } from "@mira/contract/api";
-import { isRunning } from "@mira/core/tasks";
+import { isRunning, keyOf } from "@mira/core/tasks";
+import { show } from "@tauri-apps/api/app";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { sendNotification } from "@tauri-apps/plugin-notification";
+import { onAction, sendNotification } from "@tauri-apps/plugin-notification";
 import { projectName } from "./format.ts";
 import { outsideKey, waitsForYou } from "./outside-view.ts";
 import { titleOf } from "./task-button.tsx";
 import { ASKS, waitsSince } from "./task-view.ts";
 
+// The task or the outside work a notification is about.
+export type Announced = { key: string; project: string; title: string };
+
 type Desktop = {
 	setBadge(count: number): void;
-	notify(notification: { title: string; body: string }): void;
+	notify(notification: { title: string; body: string; extra: Announced }): void;
 };
 
 const macOS: Desktop = {
@@ -21,6 +25,27 @@ const macOS: Desktop = {
 	},
 	notify: sendNotification,
 };
+
+// A click on a notification brings Mira to the front and hands over what it is about. macOS reports only those shown
+// after this, by the Mira that still runs.
+export async function onAlertClick(onOpen: (announced: Announced) => void): Promise<void> {
+	await onAction(({ notification }) => {
+		comeForward().catch(console.error);
+
+		if (notification !== null) {
+			// Safe: `notify` sent it, and the shell hands it back as it was.
+			onOpen(notification.extra as Announced);
+		}
+	});
+}
+
+async function comeForward(): Promise<void> {
+	const window = getCurrentWindow();
+
+	await show();
+	await window.unminimize();
+	await window.setFocus();
+}
 
 // Returns a function to call with each new list of tries. It counts the waiting ones on the Dock icon, and announces
 // each thing they ask of you once. Only what started to wait, or to ask something else, since Mira opened is news: that
@@ -44,9 +69,11 @@ export function createAlerts(
 		const ready = outside.filter(waitsForYou);
 		const waiting = [...tries.filter(({ needsYou }) => needsYou), ...ready];
 
-		function announce(project: string, title: string, text: string) {
-			if (isShown({ project })) {
-				desktop.notify({ title, body: `${text}, in ${projectName(project)}` });
+		function announce(ask: string, about: Announced) {
+			if (isShown(about)) {
+				const body = `${about.title}, in ${projectName(about.project)}`;
+
+				desktop.notify({ title: ask, body, extra: about });
 			}
 		}
 
@@ -57,7 +84,11 @@ export function createAlerts(
 
 			if (isNews && !announced.has(askOf(aTry))) {
 				announced.add(askOf(aTry));
-				announce(aTry.project, ASKS[aTry.state] ?? "A task needs you", titleOf(aTry));
+				announce(ASKS[aTry.state] ?? "A task needs you", {
+					key: keyOf(aTry),
+					project: aTry.project,
+					title: titleOf(aTry),
+				});
 			}
 		}
 
@@ -68,7 +99,11 @@ export function createAlerts(
 
 			if (isNews && !announced.has(ask)) {
 				announced.add(ask);
-				announce(work.project, OUTSIDE_ASKS[work.state] ?? "Review your pull request", work.title);
+				announce(OUTSIDE_ASKS[work.state] ?? "Review your pull request", {
+					key,
+					project: work.project,
+					title: work.title,
+				});
 			}
 		}
 
