@@ -438,14 +438,19 @@ describe("your projects", () => {
 		});
 	}
 
-	it("show your own pull requests, with the issue they close and their CI", async () => {
-		const closes = (number: number, nameWithOwner: string) => ({
-			closingIssuesReferences: { nodes: [{ number, repository: { nameWithOwner } }] },
+	it("show your own pull requests, with the issues they close and their CI", async () => {
+		const closes = (...issues: [number, string][]) => ({
+			closingIssuesReferences: {
+				nodes: issues.map(([number, nameWithOwner]) => ({ number, repository: { nameWithOwner } })),
+			},
 		});
 		const found = await outsideOf([
-			pullRequest({ ...closes(41, "acme/shop"), timelineItems: { nodes: [{ createdAt: ts(9) }] } }),
 			pullRequest({
-				...closes(5, "acme/other"),
+				...closes([41, "acme/shop"], [5, "acme/other"], [42, "acme/shop"]),
+				timelineItems: { nodes: [{ createdAt: ts(9) }] },
+			}),
+			pullRequest({
+				...closes([5, "acme/other"]),
 				number: 45,
 				isDraft: true,
 				statusCheckRollup: null,
@@ -460,12 +465,12 @@ describe("your projects", () => {
 				project: "acme/shop",
 				pullRequest: 44,
 				title: "Add shortcuts",
-				issue: "41",
+				issues: ["41", "42"],
 				ci: "passed",
 				isDraft: false,
 				since: ts(9),
 			},
-			expect.objectContaining({ issue: null, ci: null, isDraft: true, since: ts(1) }),
+			expect.objectContaining({ issues: [], ci: null, isDraft: true, since: ts(1) }),
 			expect.objectContaining({ ci: "failed", since: ts(1) }),
 		]);
 	});

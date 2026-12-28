@@ -62,7 +62,7 @@ export function History({ start, core, tries, tasks, colours, now }: Props) {
 							icon="costs"
 							title="Costs"
 							spoken={`in the last ${DAYS_SHOWN} days`}
-							age={amountText(totalCost(recentOf(tries, now)))}
+							aside={amountText(totalCost(recentOf(tries, now)))}
 							row={COSTS}
 							isOpened={opened === COSTS}
 							onOpen={() => onOpen(COSTS)}

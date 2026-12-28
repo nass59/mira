@@ -87,7 +87,7 @@ export function OutsideLine({ work, now, ...rest }: OutsideLineProps) {
 			tone={tone}
 			title={work.title}
 			spoken={said.filter(Boolean).join(", ")}
-			age={duration(now - Date.parse(work.since))}
+			aside={duration(now - Date.parse(work.since))}
 			{...rest}
 		/>
 	);
@@ -156,7 +156,7 @@ export function TaskLine({ task, since, now, ...rest }: TaskLineProps) {
 			tone={tone}
 			title={titleOf(task)}
 			spoken={`${label}, ${projectName(task.project)}`}
-			age={duration(now - since)}
+			aside={duration(now - since)}
 			{...rest}
 		/>
 	);
@@ -168,10 +168,11 @@ type LineProps = RowProps & {
 	title: string;
 	// What the icon and the group only show.
 	spoken: string;
-	age?: string;
+	// Its age, or what else sets it apart.
+	aside?: string | undefined;
 };
 
-export function Line({ icon, tone, title, spoken, age, row, isOpened, onOpen }: LineProps) {
+export function Line({ icon, tone, title, spoken, aside, row, isOpened, onOpen }: LineProps) {
 	return (
 		<li>
 			<button
@@ -185,7 +186,7 @@ export function Line({ icon, tone, title, spoken, age, row, isOpened, onOpen }: 
 				<span className="min-w-0 truncate text-soft group-aria-[current]:text-ink">
 					{title}
 				</span>{" "}
-				<span className="sr-only">{spoken}</span> <span className={AGE}>{age}</span>
+				<span className="sr-only">{spoken}</span> <span className={AGE}>{aside}</span>
 			</button>
 		</li>
 	);

@@ -51,7 +51,7 @@ export const outsideWork = (more: Partial<OutsideWork> = {}): OutsideWork => ({
 	project: "acme/shop",
 	pullRequest: 44,
 	title: "Add shortcuts",
-	issue: "41",
+	issues: ["41"],
 	ci: "passed",
 	isDraft: false,
 	since: at(10),

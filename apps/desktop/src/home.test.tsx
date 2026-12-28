@@ -265,7 +265,7 @@ describe("Home", () => {
 	it("shows your own draft as running, even when its CI failed", () => {
 		const { text } = screen([], {
 			projects: ["acme/shop"],
-			outside: [outsideWork({ isDraft: true, ci: "failed", issue: null })],
+			outside: [outsideWork({ isDraft: true, ci: "failed", issues: [] })],
 		});
 
 		expect(text).toMatch(
@@ -281,6 +281,28 @@ describe("Home", () => {
 		const { text } = screen([aTry()], { queue });
 
 		expect(text).toMatch(/Up next 1 Sort notes by last edit/);
+	});
+
+	it("says when an issue up next already has a pull request of yours, with a link", () => {
+		const queue = [
+			{ project: "acme/shop", issue: "41", title: "Shortcuts" },
+			{ project: "acme/notes", issue: "41", title: "Sort notes" },
+		];
+		// Its earlier try opens in place of the issue.
+		const stopped = aTry({ issue: "41", state: "stopped", endedAt: at(5) });
+		const outside = [outsideWork({ isDraft: true, issues: ["40", "41"] })];
+
+		for (const tries of [[], [stopped]]) {
+			const { html, text } = screen(tries, { queue, outside: [] });
+
+			expect(text).not.toContain("Has PR");
+			expect(html).not.toContain("/pull/44");
+		}
+
+		const { text } = screen([stopped], { queue, outside });
+
+		expect(text).toMatch(/Up next 2 Shortcuts shop Has PR #44 Sort notes notes /);
+		expect(text.match(/Has PR/g)).toHaveLength(1);
 	});
 
 	it("says the queue won't start while the factory is off, with the command to copy", () => {

@@ -1,4 +1,4 @@
-import type { OutsideWork } from "@mira/contract/api";
+import type { OutsideWork, QueuedIssue } from "@mira/contract/api";
 import type { MainAction } from "./task-view.ts";
 import type { Tone } from "./tones.ts";
 
@@ -6,6 +6,10 @@ import type { Tone } from "./tones.ts";
 export const outsideKey = ({ project, pullRequest }: OutsideWork) => `${project}#${pullRequest}`;
 
 export const waitsForYou = ({ isDraft }: OutsideWork) => !isDraft;
+
+// The newest pull request of yours that already works on an issue. The factory doesn't look for one.
+export const workOn = (outside: OutsideWork[], { project, issue }: QueuedIssue) =>
+	outside.find((work) => work.project === project && work.issues.includes(issue));
 
 export const OUTSIDE = "Outside the factory";
 

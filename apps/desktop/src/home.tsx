@@ -5,10 +5,12 @@ import { type ReactNode, useState } from "react";
 import { CrashGuard } from "./crash-guard.tsx";
 import { type Groups, groupsOf, HomeList } from "./home-list.tsx";
 import { OutsidePage } from "./outside-page.tsx";
-import { outsideKey } from "./outside-view.ts";
+import { outsideKey, workOn } from "./outside-view.ts";
 import { Panes } from "./panes.tsx";
 import { freshnessOf } from "./status-line.tsx";
 import { titleOf } from "./task-button.tsx";
+import { PullRequestLink } from "./github-links.tsx";
+import { Notice } from "./notice.tsx";
 import { PageTop, TaskPage, TITLE } from "./task-story.tsx";
 import { mainActionOf } from "./task-view.ts";
 
@@ -56,6 +58,7 @@ export function Home({ start, core, tasks, snapshot, colours, now }: Props) {
 					task={tasks.find(({ key }) => key === opened)}
 					issue={queue.find((issue) => keyOf(issue) === opened)}
 					work={work}
+					outside={outside}
 					colours={colours}
 					factoryOn={factoryOn}
 					now={now}
@@ -105,21 +108,37 @@ type OpenedProps = {
 	task: Task | undefined;
 	issue: QueuedIssue | undefined;
 	work: OutsideWork | undefined;
+	outside: OutsideWork[];
 	colours: ReadonlyMap<string, string>;
 	factoryOn: boolean;
 	now: number;
 };
 
-function Opened({ core, task, issue, work, colours, factoryOn, now }: OpenedProps): ReactNode {
+function Opened({
+	core,
+	task,
+	issue,
+	work,
+	outside,
+	colours,
+	factoryOn,
+	now,
+}: OpenedProps): ReactNode {
+	const already = issue && workOn(outside, issue);
+	const warning = already === undefined ? null : <AlreadyHas work={already} />;
+
 	if (task !== undefined) {
 		return (
-			<TaskPage
-				core={core}
-				task={task}
-				colour={colours.get(task.project)}
-				now={now}
-				heading={<h1 className={TITLE}>{titleOf(task)}</h1>}
-			/>
+			<>
+				{warning}
+				<TaskPage
+					core={core}
+					task={task}
+					colour={colours.get(task.project)}
+					now={now}
+					heading={<h1 className={TITLE}>{titleOf(task)}</h1>}
+				/>
+			</>
 		);
 	}
 
@@ -138,11 +157,21 @@ function Opened({ core, task, issue, work, colours, factoryOn, now }: OpenedProp
 			<PageTop project={issue.project} action={mainActionOf(issue)}>
 				<h1 className={TITLE}>{issue.title}</h1>
 			</PageTop>
+			{warning}
 			<p className="text-soft">
 				{factoryOn
 					? "The factory starts this when it has room."
 					: "The factory is off, so this won't start."}
 			</p>
 		</>
+	);
+}
+
+function AlreadyHas({ work }: { work: OutsideWork }) {
+	return (
+		<Notice>
+			Already has <PullRequestLink of={work} />. The factory doesn't check, so it could do the same
+			work twice. To prevent that, remove the issue's label on GitHub.
+		</Notice>
 	);
 }
