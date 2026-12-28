@@ -9,6 +9,7 @@ import { at, githubAt, passed, aTry } from "./test-tries.ts";
 const snapshot = (more: Partial<Snapshot> = {}): Snapshot => ({
 	tries: [aTry({ title: "Sort notes", state: "merged", endedAt: at(9) })],
 	queue: [],
+	outside: [],
 	projects: ["acme/shop"],
 	unread: [],
 	github: githubAt(30),

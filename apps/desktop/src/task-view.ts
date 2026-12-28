@@ -298,8 +298,11 @@ const ON_PULL_REQUEST: ReadonlySet<TryState> = new Set([
 	"closed",
 ]);
 
-// `path` is within the project on GitHub. A labelled issue has no try yet.
-export function mainActionOf({ issue, latest }: { issue: string; latest?: Try }) {
+// `path` is within the project on GitHub.
+export type MainAction = { label: string; path: string; isYours: boolean };
+
+// A labelled issue has no try yet.
+export function mainActionOf({ issue, latest }: { issue: string; latest?: Try }): MainAction {
 	const isYours = latest?.needsYou ?? false;
 
 	if (latest && latest.pullRequest !== null && ON_PULL_REQUEST.has(latest.state)) {

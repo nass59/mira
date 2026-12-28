@@ -1,6 +1,8 @@
+import type { OutsideWork } from "@mira/contract/api";
 import type { Task } from "@mira/core/tasks";
 import type { ReactNode } from "react";
 import { duration, projectName } from "./format.ts";
+import { ciOf, OUTSIDE, standingOf } from "./outside-view.ts";
 import { type Icon, StateIcon } from "./state-icon.tsx";
 import { Swatch } from "./swatch.tsx";
 import { titleOf } from "./task-button.tsx";
@@ -37,16 +39,83 @@ type RowProps = { row: string; isOpened: boolean; onOpen: () => void };
 
 type WaitingRowProps = RowProps & { task: Task; colour: string | undefined; now: number };
 
-export function WaitingRow({
-	task,
+export function WaitingRow({ task, now, ...rest }: WaitingRowProps) {
+	const { label, tone } = RESULTS[task.latest.state];
+
+	return (
+		<TallRow
+			icon={task.latest.state}
+			tone={tone}
+			title={titleOf(task)}
+			project={task.project}
+			notes={[label]}
+			age={duration(now - waitsSince(task.latest))}
+			{...rest}
+		/>
+	);
+}
+
+type OutsideRowProps = RowProps & { work: OutsideWork; colour: string | undefined; now: number };
+
+// One ready for review.
+export function OutsideRow({ work, now, ...rest }: OutsideRowProps) {
+	const ci = ciOf(work);
+
+	return (
+		<TallRow
+			icon="review"
+			tone={standingOf(work).tone}
+			title={work.title}
+			project={work.project}
+			notes={[OUTSIDE, ...(ci === null ? [] : [ci.label])]}
+			age={duration(now - Date.parse(work.since))}
+			{...rest}
+		/>
+	);
+}
+
+type OutsideLineProps = RowProps & { work: OutsideWork; now: number };
+
+// A draft.
+export function OutsideLine({ work, now, ...rest }: OutsideLineProps) {
+	const { label, tone } = standingOf(work);
+	const said = [label, ciOf(work)?.label, OUTSIDE, projectName(work.project)];
+
+	return (
+		<Line
+			icon="ci"
+			tone={tone}
+			title={work.title}
+			spoken={said.filter(Boolean).join(", ")}
+			age={duration(now - Date.parse(work.since))}
+			{...rest}
+		/>
+	);
+}
+
+type TallRowProps = RowProps & {
+	icon: Icon;
+	tone: Tone;
+	title: string;
+	project: string;
+	// Its project's.
+	colour: string | undefined;
+	notes: string[];
+	age: string;
+};
+
+function TallRow({
+	icon,
+	tone,
+	title,
+	project,
 	colour = "project-other",
-	now,
+	notes,
+	age,
 	row,
 	isOpened,
 	onOpen,
-}: WaitingRowProps) {
-	const { label, tone } = RESULTS[task.latest.state];
-
+}: TallRowProps) {
 	return (
 		<li>
 			<button
@@ -56,18 +125,20 @@ export function WaitingRow({
 				aria-current={isOpened || undefined}
 				onClick={onOpen}
 			>
-				<StateIcon of={task.latest.state} tone={tone} isSolid />
-				<span className="font-[550] wrap-anywhere text-pretty">{titleOf(task)}</span>{" "}
-				<span className="col-[2/-1] flex gap-3 text-sm text-soft">
+				<StateIcon of={icon} tone={tone} isSolid />
+				<span className="font-[550] wrap-anywhere text-pretty">{title}</span>{" "}
+				<span className="col-[2/-1] flex flex-wrap gap-x-3 text-sm text-soft">
 					<span className="inline-flex items-center gap-1.5">
 						<Swatch colour={colour} />
-						{projectName(task.project)}
+						{projectName(project)}
 					</span>{" "}
-					<span>{label}</span>
+					{notes.map((note) => (
+						<span key={note}>{note} </span>
+					))}
 				</span>{" "}
 				<span className={AGE}>
 					<span className="sr-only">for </span>
-					{duration(now - waitsSince(task.latest))}
+					{age}
 				</span>
 			</button>
 		</li>

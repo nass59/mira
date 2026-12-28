@@ -10,6 +10,7 @@ import {
 import { branchesToAsk, withDecisions } from "@mira/core/decisions";
 import { detailFrom } from "@mira/core/detail";
 import { recentLogs } from "@mira/core/moment";
+import { outsideOf } from "@mira/core/outside";
 import { withGitHub } from "@mira/core/queue";
 import { triesFrom } from "@mira/core/tries";
 import type { GitHub } from "./github.ts";
@@ -78,11 +79,12 @@ export function openFactoryLogs({
 	function snapshot(): Snapshot {
 		const { ids, problem } = listLogs(dir);
 		const logs = ids.map((id) => ({ id, ...read(id) }));
-		const { projects, repositories, status } = github.read(branchesToAsk(logs));
+		const { projects, repositories, pullRequests, status } = github.read(branchesToAsk(logs));
 		const tries = triesFrom(withDecisions(logs, repositories), isAlive);
 
 		return {
 			...withGitHub(tries, repositories),
+			outside: outsideOf(pullRequests, projects, logs),
 			projects,
 			unread: projects.filter((project) => !repositories.has(project)),
 			github: status,

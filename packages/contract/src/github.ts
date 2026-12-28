@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { OutsideWork } from "./api.ts";
 
 // What Mira asks GitHub about one project, in a single call.
 // ponytail: the 100 newest open issues and pull requests, and the titles of the 100 closed issues that changed last.
@@ -25,16 +26,25 @@ const branchField = (branch: string, index: number) =>
 			nodes { number headRefName state closedAt }
 		}`;
 
-// The projects you own. The search finds those with an open pull request of yours, however old their last push.
-// ponytail: the 100 you pushed to last, and 100 pull requests; page through once someone has more.
-export const PROJECTS_QUERY = `query {
+// The projects you own, and your open pull requests in any project, however old its last push.
+// ponytail: the 100 you pushed to last, and your 100 newest pull requests; page through once someone has more.
+export const YOURS_QUERY = `query {
 	viewer {
+		login
 		repositories(ownerAffiliations: OWNER, first: 100, orderBy: { field: PUSHED_AT, direction: DESC }) {
 			nodes { nameWithOwner createdAt pushedAt }
 		}
-	}
-	search(query: "is:pr is:open author:@me user:@me", type: ISSUE, first: 100) {
-		nodes { ... on PullRequest { repository { nameWithOwner createdAt pushedAt } } }
+		pullRequests(states: OPEN, first: 100, orderBy: { field: CREATED_AT, direction: DESC }) {
+			nodes {
+				number title isDraft createdAt headRefName
+				repository { nameWithOwner createdAt pushedAt owner { login } }
+				statusCheckRollup { state }
+				closingIssuesReferences(first: 1) { nodes { number repository { nameWithOwner } } }
+				timelineItems(itemTypes: READY_FOR_REVIEW_EVENT, last: 1) {
+					nodes { ... on ReadyForReviewEvent { createdAt } }
+				}
+			}
+		}
 	}
 }`;
 
@@ -77,10 +87,30 @@ const ownedSchema = z.object({
 	pushedAt: z.iso.datetime().nullable(),
 });
 
-const projectsAnswerSchema = z.object({
+const pullRequestSchema = z.object({
+	number,
+	title: z.string(),
+	isDraft: z.boolean(),
+	createdAt: z.iso.datetime(),
+	headRefName: z.string(),
+	repository: ownedSchema.extend({ owner: z.object({ login: z.string() }) }),
+	// Null for one without any check.
+	statusCheckRollup: z
+		.object({ state: z.enum(["SUCCESS", "FAILURE", "ERROR", "PENDING", "EXPECTED"]) })
+		.nullable(),
+	closingIssuesReferences: nodes(
+		z.object({ number, repository: z.object({ nameWithOwner: z.string() }) }),
+	),
+	timelineItems: nodes(z.object({ createdAt: z.iso.datetime() })),
+});
+
+const yoursSchema = z.object({
 	data: z.object({
-		viewer: z.object({ repositories: nodes(ownedSchema) }),
-		search: nodes(z.object({ repository: ownedSchema })),
+		viewer: z.object({
+			login: z.string(),
+			repositories: nodes(ownedSchema),
+			pullRequests: nodes(pullRequestSchema),
+		}),
 	}),
 });
 
@@ -92,14 +122,55 @@ export type OwnedProject = {
 	hasPullRequest: boolean;
 };
 
-// One with a pull request may be in it twice.
-export function parseProjects(json: string): OwnedProject[] {
-	const { viewer, search } = projectsAnswerSchema.parse(JSON.parse(json)).data;
+// An open one of yours. The factory signs its own with your name too, so only the branch tells them apart.
+export type PullRequest = { branch: string; work: OutsideWork };
 
-	return [
-		...viewer.repositories.nodes.map((owned) => ownedProject(owned, false)),
-		...search.nodes.map(({ repository }) => ownedProject(repository, true)),
-	];
+export type Yours = {
+	// One with a pull request may be in it twice.
+	projects: OwnedProject[];
+	// Newest first, in any project.
+	pullRequests: PullRequest[];
+};
+
+export function parseYours(json: string): Yours {
+	const { login, repositories, pullRequests } = yoursSchema.parse(JSON.parse(json)).data.viewer;
+	const inOwned = pullRequests.nodes.filter(({ repository }) => repository.owner.login === login);
+
+	return {
+		projects: [
+			...repositories.nodes.map((owned) => ownedProject(owned, false)),
+			...inOwned.map(({ repository }) => ownedProject(repository, true)),
+		],
+		pullRequests: pullRequests.nodes.map(pullRequestOf),
+	};
+}
+
+const CI_RESULTS = {
+	SUCCESS: "passed",
+	FAILURE: "failed",
+	ERROR: "failed",
+	PENDING: "running",
+	EXPECTED: "running",
+} as const;
+
+function pullRequestOf(found: z.infer<typeof pullRequestSchema>): PullRequest {
+	const project = found.repository.nameWithOwner;
+	const [closes] = found.closingIssuesReferences.nodes;
+	const readyAt = found.timelineItems.nodes[0]?.createdAt;
+
+	return {
+		branch: found.headRefName,
+		work: {
+			project,
+			pullRequest: found.number,
+			title: found.title,
+			// One of another project has a number that means nothing here.
+			issue: closes?.repository.nameWithOwner === project ? String(closes.number) : null,
+			ci: found.statusCheckRollup === null ? null : CI_RESULTS[found.statusCheckRollup.state],
+			isDraft: found.isDraft,
+			since: found.isDraft ? found.createdAt : (readyAt ?? found.createdAt),
+		},
+	};
 }
 
 const ownedProject = (

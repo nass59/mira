@@ -38,7 +38,14 @@ beforeEach(() => {
 	const running = aTry({ id: "5", issue: "5", title: "Task 5" });
 	const done = aTry({ id: "4", issue: "4", title: "Task 4", state: "merged", endedAt: at(9) });
 	const tries = [waiting("1", 1), waiting("2", 2), waiting("3", 3), done, running];
-	const rest = { queue: [], unread: [], factoryOn: true, problems: [], github: githubAt(30) };
+	const rest = {
+		queue: [],
+		outside: [],
+		unread: [],
+		factoryOn: true,
+		problems: [],
+		github: githubAt(30),
+	};
 
 	act(() =>
 		root.render(

@@ -2,12 +2,13 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import type { GitHubStatus } from "@mira/contract/api";
 import {
-	type OwnedProject,
-	parseProjects,
 	parseRepository,
+	parseYours,
 	projectQuery,
-	PROJECTS_QUERY,
+	type PullRequest,
 	type Repository,
+	type Yours,
+	YOURS_QUERY,
 } from "@mira/contract/github";
 import { projectsToShow } from "@mira/core/projects";
 
@@ -18,6 +19,8 @@ export type GitHub = {
 		// Those, and the others you work on.
 		projects: string[];
 		repositories: Map<string, Repository>;
+		// Your open ones, the factory's included.
+		pullRequests: PullRequest[];
 		status: GitHubStatus;
 	};
 };
@@ -25,8 +28,8 @@ export type GitHub = {
 type Options = {
 	// Resolves with GitHub's JSON answer for `owner/repo`.
 	ask?: (project: string, branches: string[]) => Promise<string>;
-	// Resolves with GitHub's JSON answer for the projects you own.
-	askProjects?: () => Promise<string>;
+	// Resolves with GitHub's JSON answer for the projects you own and your pull requests.
+	askYours?: () => Promise<string>;
 	maxAgeMs?: number;
 };
 
@@ -45,11 +48,11 @@ type Entry<T> = {
 // ask less often about those without tasks once someone has more.
 export function openGitHub({
 	ask = askWithGh,
-	askProjects = askProjectsWithGh,
+	askYours = askYoursWithGh,
 	maxAgeMs = 30_000,
 }: Options = {}): GitHub {
 	const entries = new Map<string, Entry<Repository>>();
-	const owned = newEntry<OwnedProject[]>();
+	const yours = newEntry<Yours>();
 
 	function refreshOld<T>(entry: Entry<T>, fetch: () => Promise<T>): void {
 		if (!entry.asking && Date.now() - entry.askedAt >= maxAgeMs) {
@@ -80,9 +83,10 @@ export function openGitHub({
 		const repositories = new Map<string, Repository>();
 		const seen: [string, Entry<Repository>][] = [];
 
-		refreshOld(owned, async () => parseProjects(await askProjects()));
+		refreshOld(yours, async () => parseYours(await askYours()));
 
-		const projects = projectsToShow([...branches.keys()], owned.answer ?? [], Date.now());
+		const { projects: owned, pullRequests } = yours.answer ?? { projects: [], pullRequests: [] };
+		const projects = projectsToShow([...branches.keys()], owned, Date.now());
 
 		for (const project of projects) {
 			const entry = entries.get(project) ?? newEntry<Repository>();
@@ -99,7 +103,7 @@ export function openGitHub({
 			}
 		}
 
-		return { projects, repositories, status: statusOf(owned, seen) };
+		return { projects, repositories, pullRequests, status: statusOf(yours, seen) };
 	}
 
 	return { read };
@@ -119,16 +123,16 @@ function answered(entry: Entry<unknown>): void {
 	entry.problem = null;
 }
 
-// The list of your projects counts too: without it, one may be missing.
-function statusOf(owned: Entry<unknown>, seen: [string, Entry<unknown>][]): GitHubStatus {
+// The list of your projects and pull requests counts too: without it, one may be missing.
+function statusOf(yours: Entry<unknown>, seen: [string, Entry<unknown>][]): GitHubStatus {
 	const oldest = seen
 		.map(([, entry]) => entry)
-		.reduce((a, b) => (b.silentSince < a.silentSince ? b : a), owned);
+		.reduce((a, b) => (b.silentSince < a.silentSince ? b : a), yours);
 	const unanswered = seen.filter(([, entry]) => !entry.hasAnswer).map(([project]) => project);
 	const silentSince = new Date(oldest.silentSince).toISOString();
 
 	return {
-		answeredAt: owned.hasAnswer && unanswered.length === 0 ? silentSince : null,
+		answeredAt: yours.hasAnswer && unanswered.length === 0 ? silentSince : null,
 		silentSince,
 		unanswered,
 		problem: oldest.problem,
@@ -192,4 +196,4 @@ function askWithGh(project: string, branches: string[]): Promise<string> {
 	return queryWithGh([`query=${projectQuery(branches)}`, `owner=${owner}`, `name=${name}`]);
 }
 
-const askProjectsWithGh = () => queryWithGh([`query=${PROJECTS_QUERY}`]);
+const askYoursWithGh = () => queryWithGh([`query=${YOURS_QUERY}`]);

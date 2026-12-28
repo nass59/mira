@@ -1,13 +1,16 @@
-import type { QueuedIssue, Snapshot } from "@mira/contract/api";
+import type { OutsideWork, QueuedIssue, Snapshot } from "@mira/contract/api";
 import type { Handshake } from "@mira/contract/handshake";
 import { keyOf, type Task } from "@mira/core/tasks";
 import { type ReactNode, useState } from "react";
 import { CrashGuard } from "./crash-guard.tsx";
 import { type Groups, groupsOf, HomeList } from "./home-list.tsx";
+import { OutsidePage } from "./outside-page.tsx";
+import { outsideKey } from "./outside-view.ts";
 import { Panes } from "./panes.tsx";
 import { freshnessOf } from "./status-line.tsx";
 import { titleOf } from "./task-button.tsx";
 import { PageTop, TaskPage, TITLE } from "./task-story.tsx";
+import { mainActionOf } from "./task-view.ts";
 
 type Props = {
 	// The key of the task to start on.
@@ -20,16 +23,18 @@ type Props = {
 };
 
 export function Home({ start, core, tasks, snapshot, colours, now }: Props) {
-	const { queue, factoryOn, github } = snapshot;
-	const groups = groupsOf(tasks, queue);
+	const { queue, outside, factoryOn, github } = snapshot;
+	const groups = groupsOf(tasks, queue, outside);
 	const isSettled = freshnessOf(github, now) !== "checking";
 	const { opened, isReading, open } = useOpened({ start, tasks, groups, isSettled });
+	const work = outside.find((one) => outsideKey(one) === opened);
 
 	return (
 		<Panes
 			opened={opened}
 			isReading={isReading}
 			onOpen={open}
+			label={work === undefined ? "Opened task" : "Opened pull request"}
 			list={(onOpen) => (
 				<HomeList
 					groups={groups}
@@ -41,11 +46,16 @@ export function Home({ start, core, tasks, snapshot, colours, now }: Props) {
 				/>
 			)}
 		>
-			<CrashGuard heading={<h1>This task hit a problem</h1>}>
+			<CrashGuard
+				heading={
+					<h1>{work === undefined ? "This task hit a problem" : "This page hit a problem"}</h1>
+				}
+			>
 				<Opened
 					core={core}
 					task={tasks.find(({ key }) => key === opened)}
 					issue={queue.find((issue) => keyOf(issue) === opened)}
+					work={work}
 					colours={colours}
 					factoryOn={factoryOn}
 					now={now}
@@ -71,9 +81,11 @@ function useOpened({ start, tasks, groups, isSettled }: OpenedState) {
 	});
 	const { waiting, running, queue, finished } = groups;
 	const queued = queue.map(keyOf);
-	// Not only those of the list: a chosen task may have left it.
-	const exists = [...tasks.map(({ key }) => key), ...queued].some((key) => key === chosen.key);
 	const listed = [...waiting, ...running].map(({ key }) => key);
+	// Not only those of the list: a chosen task may have left it.
+	const exists = [...tasks.map(({ key }) => key), ...listed, ...queued].some(
+		(key) => key === chosen.key,
+	);
 	const first = [...listed, ...queued, ...finished.map(({ key }) => key)][0];
 	const opened = exists ? chosen.key : first;
 
@@ -92,12 +104,13 @@ type OpenedProps = {
 	core: Handshake | undefined;
 	task: Task | undefined;
 	issue: QueuedIssue | undefined;
+	work: OutsideWork | undefined;
 	colours: ReadonlyMap<string, string>;
 	factoryOn: boolean;
 	now: number;
 };
 
-function Opened({ core, task, issue, colours, factoryOn, now }: OpenedProps): ReactNode {
+function Opened({ core, task, issue, work, colours, factoryOn, now }: OpenedProps): ReactNode {
 	if (task !== undefined) {
 		return (
 			<TaskPage
@@ -110,6 +123,10 @@ function Opened({ core, task, issue, colours, factoryOn, now }: OpenedProps): Re
 		);
 	}
 
+	if (work !== undefined) {
+		return <OutsidePage work={work} colour={colours.get(work.project)} now={now} />;
+	}
+
 	if (issue === undefined) {
 		return (
 			<p className="px-5 py-7 text-center text-soft">Label an issue on GitHub to start a task.</p>
@@ -118,7 +135,7 @@ function Opened({ core, task, issue, colours, factoryOn, now }: OpenedProps): Re
 
 	return (
 		<>
-			<PageTop of={issue}>
+			<PageTop project={issue.project} action={mainActionOf(issue)}>
 				<h1 className={TITLE}>{issue.title}</h1>
 			</PageTop>
 			<p className="text-soft">

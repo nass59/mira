@@ -1,7 +1,7 @@
 import type { Try } from "@mira/contract/api";
 import { describe, expect, it } from "vite-plus/test";
 import { createAlerts } from "./alerts.ts";
-import { at, aTry } from "./test-tries.ts";
+import { at, aTry, outsideWork } from "./test-tries.ts";
 
 const waiting = (id: string, endedAt: string, more: Partial<Try> = {}) =>
 	aTry({ id, state: "review", endedAt, needsYou: true, title: `Task ${id}`, ...more });
@@ -144,6 +144,20 @@ describe("alerts", () => {
 
 		expect(notes).toHaveLength(2);
 		expect(badges).toEqual([1, 1]);
+	});
+
+	it("counts and announces your own pull request once it is ready for review, and only once", () => {
+		const { alert, badges, notes } = open(6);
+		const draft = outsideWork({ isDraft: true, since: at(7) });
+		const ready = outsideWork({ since: at(8) });
+		const older = outsideWork({ pullRequest: 40, since: at(5) });
+
+		alert([], [], [draft]);
+		alert([waiting("a", at(5))], [], [ready, older]);
+		alert([], [], [{ ...ready, ci: "failed" }]);
+
+		expect(badges).toEqual([0, 3, 1]);
+		expect(notes).toEqual(["Review your pull request: Add shortcuts, in shop"]);
 	});
 
 	it("takes the count down once you have acted", () => {

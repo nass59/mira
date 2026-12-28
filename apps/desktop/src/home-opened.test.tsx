@@ -4,7 +4,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { Screens } from "./screens.tsx";
-import { at, aTry, githubAt, projectsOf } from "./test-tries.ts";
+import { at, aTry, githubAt, outsideWork, projectsOf } from "./test-tries.ts";
 
 let root: Root;
 
@@ -20,7 +20,14 @@ afterEach(() => {
 });
 
 function show(tries: Try[], more: Partial<Snapshot> = {}) {
-	const rest = { queue: [], unread: [], factoryOn: true, problems: [], github: githubAt(30) };
+	const rest = {
+		queue: [],
+		outside: [],
+		unread: [],
+		factoryOn: true,
+		problems: [],
+		github: githubAt(30),
+	};
 
 	act(() =>
 		root.render(
@@ -105,6 +112,36 @@ describe("the opened task", () => {
 		show([running, { ...review, state: "merged", needsYou: false }]);
 
 		expect(opened()).toBe("Export notes");
+	});
+
+	it("can be your own pull request, until it is merged", () => {
+		const own = () => document.querySelector('[aria-label="Opened pull request"] h1')?.textContent;
+
+		show([review], { outside: [outsideWork({ isDraft: true })] });
+		press("Add shortcuts");
+
+		expect(own()).toBe("Add shortcuts");
+
+		show([review], { outside: [outsideWork()] });
+
+		expect(own()).toBe("Add shortcuts");
+
+		show([review]);
+
+		expect(opened()).toBe("Sort notes");
+	});
+
+	it("leaves out your own pull requests of the projects you filter out", () => {
+		show([review], {
+			projects: ["acme/shop", "acme/notes"],
+			outside: [outsideWork({ project: "acme/notes" })],
+		});
+
+		const shop = document.querySelector<HTMLElement>('[aria-label="shop, 1 waiting"]');
+
+		act(() => shop?.click());
+
+		expect(document.querySelector("main")?.textContent).not.toContain("Add shortcuts");
 	});
 
 	it("is of all projects again once the chosen project is gone", () => {

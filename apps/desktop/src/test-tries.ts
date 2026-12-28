@@ -1,4 +1,4 @@
-import type { GitHubStatus, Step, Try } from "@mira/contract/api";
+import type { GitHubStatus, OutsideWork, Step, Try } from "@mira/contract/api";
 
 // Minutes after the try's start.
 export const at = (minute: number) => new Date(Date.UTC(2026, 0, 15, 10, minute)).toISOString();
@@ -44,6 +44,17 @@ export const aTry = (more: Partial<Try> = {}): Try => ({
 	needsYou: false,
 	dailyLimits: null,
 	steps: [],
+	...more,
+});
+
+export const outsideWork = (more: Partial<OutsideWork> = {}): OutsideWork => ({
+	project: "acme/shop",
+	pullRequest: 44,
+	title: "Add shortcuts",
+	issue: "41",
+	ci: "passed",
+	isDraft: false,
+	since: at(10),
 	...more,
 });
 

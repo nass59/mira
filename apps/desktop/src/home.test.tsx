@@ -6,7 +6,7 @@ import { describe, expect, it } from "vite-plus/test";
 import type { CoreStatus } from "./core-connection.ts";
 import { Why } from "./status-line.tsx";
 import { Screens } from "./screens.tsx";
-import { at, githubAt, passed, projectsOf, step, aTry } from "./test-tries.ts";
+import { at, githubAt, passed, outsideWork, projectsOf, step, aTry } from "./test-tries.ts";
 
 function screen(tries: Try[], more: Partial<Snapshot> = {}, status: CoreStatus = "connected") {
 	const html = renderToStaticMarkup(
@@ -15,6 +15,7 @@ function screen(tries: Try[], more: Partial<Snapshot> = {}, status: CoreStatus =
 			snapshot={{
 				tries,
 				queue: [],
+				outside: [],
 				projects: projectsOf(tries),
 				unread: [],
 				github: githubAt(30),
@@ -245,6 +246,34 @@ describe("Home", () => {
 		});
 
 		expect(screen([failed]).text).toContain("CI failed for 5m");
+	});
+
+	it("shows your own pull request ready for review among what waits, by how long it waited", () => {
+		const failed = aTry({ state: "failed", needsYou: true, endedAt: at(20) });
+		const { html, text } = screen([failed], { outside: [outsideWork()] });
+
+		expect(text).toMatch(
+			/2 things need you Waiting for up to 20m Add shortcuts shop Outside the factory CI passed for 20m Issue #7/,
+		);
+		expect(text).toContain("Home 2 waiting");
+		expect(html).toContain('aria-label="shop, 2 waiting"');
+		expect(html).toContain('href="https://github.com/acme/shop/pull/44"');
+		expect(html).toContain('href="https://github.com/acme/shop/issues/41"');
+		expect(text).toContain("Review PR #44");
+	});
+
+	it("shows your own draft as running, even when its CI failed", () => {
+		const { text } = screen([], {
+			projects: ["acme/shop"],
+			outside: [outsideWork({ isDraft: true, ci: "failed", issue: null })],
+		});
+
+		expect(text).toMatch(
+			/All clear Nothing needs you\. Running 1 Add shortcuts Draft PR, CI failed, Outside the factory, shop 20m/,
+		);
+		expect(text).toContain("Open PR #44");
+		expect(text).not.toContain("Issue #");
+		expect(text).not.toContain("1 waiting");
 	});
 
 	it("lists the issues that start next", () => {
