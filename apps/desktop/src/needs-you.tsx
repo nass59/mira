@@ -1,7 +1,7 @@
 import type { GitHubStatus, QueuedIssue, Task } from "@mira/contract/api";
 import { CopyCommand } from "./copy-command.tsx";
 import { duration, projectName } from "./format.ts";
-import { freshnessOf, lastChecked } from "./github-status.tsx";
+import { freshnessOf, lastChecked } from "./status-line.tsx";
 import { TaskButton } from "./task-button.tsx";
 import { IssueLink, PullRequestLink } from "./github-links.tsx";
 import { ASKS, waitsSince } from "./task-view.ts";
@@ -71,13 +71,14 @@ const EMPTY = {
 
 type UpNextProps = {
 	queue: QueuedIssue[];
+	factoryOn: boolean;
 	// Projects GitHub gave nothing for, and whether that is all of them.
 	unread: string[];
 	allUnread: boolean;
 	isFresh: boolean;
 };
 
-export function UpNext({ queue, unread, allUnread, isFresh }: UpNextProps) {
+export function UpNext({ queue, factoryOn, unread, allUnread, isFresh }: UpNextProps) {
 	return (
 		<section aria-labelledby="next">
 			<h2 id="next">
@@ -88,6 +89,14 @@ export function UpNext({ queue, unread, allUnread, isFresh }: UpNextProps) {
 					{isFresh ? "No labelled issue is waiting to start." : "Unknown until GitHub answers."}
 				</p>
 			) : null}
+			{queue.length === 0 || factoryOn ? null : (
+				<div className="notice">
+					<p>
+						The factory is off, so {queue.length === 1 ? "this issue" : "these issues"} won't start.
+					</p>
+					<CopyCommand command="factory dev" />
+				</div>
+			)}
 			{queue.length === 0 ? null : (
 				<ul className="panel asks">
 					{queue.map((item) => (

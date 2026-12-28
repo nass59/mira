@@ -30,7 +30,7 @@ export function Screens({ core, status, snapshot, now }: Props) {
 				screen={screen}
 				onScreen={setScreen}
 				tasks={tasks}
-				github={snapshot?.github}
+				snapshot={snapshot}
 				project={project}
 				onProject={setProject}
 				colours={screen === "world" ? colours : undefined}

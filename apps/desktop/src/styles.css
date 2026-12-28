@@ -228,6 +228,10 @@ a {
 	background: var(--ui-muted);
 }
 
+.status-why .muted {
+	font-size: 13px;
+}
+
 .sidebar .status-why h2 {
 	padding: 0;
 }

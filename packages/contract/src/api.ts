@@ -92,6 +92,8 @@ export const snapshotSchema = z.object({
 	// Projects without an answer from GitHub: not asked yet, unreachable, or unknown there.
 	unread: z.array(z.string()),
 	github: githubStatusSchema,
+	// Whether any factory process runs. Its markers do not say for which project.
+	factoryOn: z.boolean(),
 	// What Mira could not read in the logs, in words for the user.
 	problems: z.array(z.string()),
 });

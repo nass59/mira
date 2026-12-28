@@ -4,7 +4,7 @@ import { Popover } from "@ui-sdk/react/popover";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 import type { CoreStatus } from "./core-connection.ts";
-import { Why } from "./github-status.tsx";
+import { Why } from "./status-line.tsx";
 import { Screens } from "./screens.tsx";
 import { at, githubAt, passed, step, task } from "./test-tasks.ts";
 
@@ -12,7 +12,15 @@ function screen(tasks: Task[], more: Partial<Snapshot> = {}, status: CoreStatus 
 	const html = renderToStaticMarkup(
 		<Screens
 			status={status}
-			snapshot={{ tasks, queue: [], unread: [], github: githubAt(30), problems: [], ...more }}
+			snapshot={{
+				tasks,
+				queue: [],
+				unread: [],
+				github: githubAt(30),
+				factoryOn: true,
+				problems: [],
+				...more,
+			}}
 			now={Date.parse(at(30))}
 		/>,
 	);
@@ -177,6 +185,28 @@ describe("Now", () => {
 		expect(html).toContain('href="https://github.com/acme/notes/issues/38"');
 	});
 
+	it("says the queue won't start while the factory is off, with the command to copy", () => {
+		const queue = [{ project: "acme/notes", issue: "38", title: "Sort notes by last edit" }];
+		const off = screen([], { queue, factoryOn: false }).text;
+
+		expect(off).toContain("Factory off");
+		expect(off).toMatch(
+			/Up next 1 The factory is off, so this issue won&#x27;t start\. factory dev Copy/,
+		);
+
+		const on = screen([], { queue }).text;
+
+		expect(on).toContain("Factory on");
+		expect(on).not.toContain("factory dev");
+	});
+
+	it("only says so in the status line while nothing is queued", () => {
+		const { text } = screen([], { factoryOn: false });
+
+		expect(text).toContain("Factory off");
+		expect(text).not.toContain("factory dev");
+	});
+
 	it("does not call the queue empty when GitHub gave nothing", () => {
 		const { text } = screen([task()], { unread: ["acme/shop"] });
 
@@ -225,7 +255,7 @@ describe("Now", () => {
 		const problem = { text: "The gh command is signed out.", command: "gh auth login" };
 		const html = renderToStaticMarkup(
 			<Popover>
-				<Why github={githubAt(20, { problem })} now={Date.parse(at(30))} />
+				<Why factoryOn github={githubAt(20, { problem })} now={Date.parse(at(30))} />
 			</Popover>,
 		);
 
