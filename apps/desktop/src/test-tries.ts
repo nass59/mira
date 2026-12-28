@@ -41,6 +41,7 @@ export const aTry = (more: Partial<Try> = {}): Try => ({
 	ciFailedAt: null,
 	decidedAt: null,
 	pullRequest: null,
+	splitInto: [],
 	needsYou: false,
 	dailyLimits: null,
 	steps: [],

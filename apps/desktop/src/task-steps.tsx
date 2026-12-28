@@ -9,7 +9,7 @@ import {
 	isChangeRound,
 	type Outcome,
 	outcomeOf,
-	RESULTS,
+	resultOf,
 	stageName,
 	timeOf,
 	toComeOf,
@@ -29,7 +29,7 @@ export function Tries({ task: { tries, latest }, details, now }: TriesProps) {
 	return (
 		<ol>
 			{tries.map((aTry, index) => {
-				const { label, tone } = RESULTS[aTry.state];
+				const { label, tone } = resultOf(aTry);
 
 				return (
 					<li key={aTry.id} className="border-line not-first:border-t">

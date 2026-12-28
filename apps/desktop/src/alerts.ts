@@ -31,7 +31,8 @@ export function createAlerts(
 	openedAt = Date.now(),
 ): (tries: Try[], unanswered?: string[], outside?: OutsideWork[], hidden?: string[]) => void {
 	const announced = new Set<string>();
-	const ran = new Set<string>();
+	// Those that ran, or were split, while Mira was open.
+	const quiet = new Set<string>();
 
 	return (tries, unanswered = [], outside = [], hidden = []) => {
 		const isShown = ({ project }: { project: string }) => !hidden.includes(project);
@@ -49,8 +50,8 @@ export function createAlerts(
 		desktop.setBadge(waiting.filter(isShown).length);
 
 		for (const aTry of confirmed.filter(({ needsYou }) => needsYou)) {
-			// The log does not say when a try was interrupted, but one that ran while Mira was open is news.
-			const isNews = ran.has(aTry.id) || waitsSince(aTry) >= openedAt;
+			// The log does not say when a try was interrupted, but one that asked nothing while Mira was open is news.
+			const isNews = quiet.has(aTry.id) || waitsSince(aTry) >= openedAt;
 
 			if (isNews && !announced.has(askOf(aTry))) {
 				announced.add(askOf(aTry));
@@ -74,8 +75,13 @@ export function createAlerts(
 			}
 		}
 
+		// The factory may ask about a split long after its try ended, once the smaller issues are closed.
+		for (const aTry of confirmed.filter(({ state }) => state === "split")) {
+			quiet.add(aTry.id);
+		}
+
 		for (const aTry of tries.filter(isRunning)) {
-			ran.add(aTry.id);
+			quiet.add(aTry.id);
 		}
 	};
 }

@@ -31,6 +31,23 @@ describe("alerts", () => {
 		]);
 	});
 
+	it("announces a split only once the factory asks about it, however late", () => {
+		const { alert, notes } = open(6);
+		const split = aTry({ id: "a", state: "split", endedAt: at(3), title: "Task a" });
+		const asks = waiting("a", at(3), { state: "needs_info" });
+
+		// Before GitHub's first answer, a split is a guess.
+		alert([split], ["acme/shop"]);
+		alert([asks]);
+
+		expect(notes).toEqual([]);
+
+		alert([split]);
+		alert([asks]);
+
+		expect(notes).toEqual(["Answer the question on the issue: Task a, in shop"]);
+	});
+
 	it("announces a draft once it is ready, not when its try ends", () => {
 		const { alert, notes } = open(0);
 		const inCi = aTry({ id: "a", state: "ci", endedAt: at(5), title: "Task a" });

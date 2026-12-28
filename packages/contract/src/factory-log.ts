@@ -43,6 +43,8 @@ export const factoryEventSchema = z.discriminatedUnion("type", [
 		type: z.literal("checks.finished"),
 		checks: z.array(z.object({ check: z.string(), ok: z.boolean() })),
 	}),
+	// Triage found the issue too big, and the factory created these smaller ones. They may be fewer than planned.
+	z.object({ ts, type: z.literal("slices.created"), tickets: z.array(z.string().min(1)) }),
 	z.object({ ts, type: z.literal("delivery.paused"), until: ts }),
 	z.object({
 		ts,

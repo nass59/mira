@@ -76,6 +76,7 @@ function tryFrom(
 		ciFailedAt: null,
 		decidedAt: null,
 		pullRequest: null,
+		splitInto: [],
 		needsYou: false,
 		dailyLimits: opened.type === "delivery.started" ? dailyLimitsOf(opened.caps) : null,
 		steps: [],
@@ -106,6 +107,9 @@ function apply(aTry: Try, event: FactoryEvent): void {
 			aTry.pausedUntil = null;
 			aTry.steps.push(newStep(event));
 			break;
+		case "slices.created":
+			aTry.splitInto = event.tickets.map((issue) => ({ issue, title: null, isClosed: false }));
+			break;
 		case "delivery.paused":
 			aTry.state = "paused";
 			aTry.pausedUntil = event.until;
@@ -124,7 +128,7 @@ function apply(aTry: Try, event: FactoryEvent): void {
 			aTry.ciFailedAt = event.ts;
 			break;
 		case "delivery.finished":
-			aTry.state = endState(event.outcome, aTry.pullRequest);
+			aTry.state = endState(event.outcome, aTry);
 			aTry.endedAt = event.ts;
 			aTry.pausedUntil = null;
 			break;
@@ -145,7 +149,12 @@ function apply(aTry: Try, event: FactoryEvent): void {
 	}
 }
 
-function endState(outcome: Finished["outcome"], pullRequest: number | null): TryState {
+function endState(outcome: Finished["outcome"], { pullRequest, splitInto }: Try): TryState {
+	// The factory has no outcome of its own for a split.
+	if (outcome === "needs_info" && splitInto.length > 0) {
+		return "split";
+	}
+
 	return outcome === "done" && pullRequest !== null ? "review" : outcome;
 }
 

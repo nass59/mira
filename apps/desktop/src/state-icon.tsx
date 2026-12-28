@@ -50,6 +50,7 @@ const ICONS: Record<Icon, ReactNode> = {
 			<path d="M6.3 6.4a1.75 1.75 0 1 1 2.5 1.6c-.6.3-.8.6-.8 1.2M8 11.2v.1" />
 		</>
 	),
+	split: <path d="M8 13.8V9.6L3.6 5.2M8 9.6l4.4-4.4M3.6 8.4V5.2h3.2M9.2 5.2h3.2v3.2" />,
 	handed_back: <path d="M6 3.5 2.5 7 6 10.5M2.8 7h6.7a3.5 3.5 0 0 1 0 7H8" />,
 	failed: (
 		<>

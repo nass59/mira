@@ -48,22 +48,26 @@ export function Home({ start, core, tasks, snapshot, colours, now }: Props) {
 				/>
 			)}
 		>
-			<CrashGuard
-				heading={
-					<h1>{work === undefined ? "This task hit a problem" : "This page hit a problem"}</h1>
-				}
-			>
-				<Opened
-					core={core}
-					task={tasks.find(({ key }) => key === opened)}
-					issue={queue.find((issue) => keyOf(issue) === opened)}
-					work={work}
-					outside={outside}
-					colours={colours}
-					factoryOn={factoryOn}
-					now={now}
-				/>
-			</CrashGuard>
+			{(onOpen) => (
+				<CrashGuard
+					heading={
+						<h1>{work === undefined ? "This task hit a problem" : "This page hit a problem"}</h1>
+					}
+				>
+					<Opened
+						core={core}
+						tasks={tasks}
+						onOpen={onOpen}
+						task={tasks.find(({ key }) => key === opened)}
+						issue={queue.find((issue) => keyOf(issue) === opened)}
+						work={work}
+						outside={outside}
+						colours={colours}
+						factoryOn={factoryOn}
+						now={now}
+					/>
+				</CrashGuard>
+			)}
 		</Panes>
 	);
 }
@@ -105,6 +109,8 @@ function useOpened({ start, tasks, groups, isSettled }: OpenedState) {
 
 type OpenedProps = {
 	core: Handshake | undefined;
+	tasks: Task[];
+	onOpen: (key: string) => void;
 	task: Task | undefined;
 	issue: QueuedIssue | undefined;
 	work: OutsideWork | undefined;
@@ -116,6 +122,8 @@ type OpenedProps = {
 
 function Opened({
 	core,
+	tasks,
+	onOpen,
 	task,
 	issue,
 	work,
@@ -134,6 +142,8 @@ function Opened({
 				<TaskPage
 					core={core}
 					task={task}
+					tasks={tasks}
+					onOpen={onOpen}
 					colour={colours.get(task.project)}
 					now={now}
 					heading={<h1 className={TITLE}>{titleOf(task)}</h1>}

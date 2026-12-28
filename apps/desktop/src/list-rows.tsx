@@ -6,7 +6,7 @@ import { ciOf, OUTSIDE, standingOf } from "./outside-view.ts";
 import { type Icon, StateIcon } from "./state-icon.tsx";
 import { Swatch } from "./swatch.tsx";
 import { titleOf } from "./task-button.tsx";
-import { RESULTS, waitsSince } from "./task-view.ts";
+import { resultOf, waitsSince } from "./task-view.ts";
 import type { Tone } from "./tones.ts";
 
 type GroupProps = {
@@ -40,7 +40,7 @@ type RowProps = { row: string; isOpened: boolean; onOpen: () => void };
 type WaitingRowProps = RowProps & { task: Task; colour: string | undefined; now: number };
 
 export function WaitingRow({ task, now, ...rest }: WaitingRowProps) {
-	const { label, tone } = RESULTS[task.latest.state];
+	const { label, tone } = resultOf(task.latest);
 
 	return (
 		<TallRow
@@ -148,7 +148,7 @@ function TallRow({
 type TaskLineProps = RowProps & { task: Task; since: number; now: number };
 
 export function TaskLine({ task, since, now, ...rest }: TaskLineProps) {
-	const { label, tone } = RESULTS[task.latest.state];
+	const { label, tone } = resultOf(task.latest);
 
 	return (
 		<Line

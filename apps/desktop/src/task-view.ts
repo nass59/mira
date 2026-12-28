@@ -215,6 +215,10 @@ export function outcomeOf(step: Step, aTry: Try): Outcome {
 		return { text: "Sent back to implement", tone: "warn", icon: "handed_back" };
 	}
 
+	if (step.next === "end" && step === aTry.steps.at(-1) && aTry.splitInto.length > 0) {
+		return { text: splitText(aTry.splitInto.length), tone: "ok", icon: "split" };
+	}
+
 	if (step.next === "end") {
 		return ["triage", "architect"].includes(step.stage)
 			? { text: "Needs an answer from you", tone: "warn", icon: "needs_info" }
@@ -247,7 +251,9 @@ function quietly({
 		: { tone: "warn", label: `Silent for ${duration(idle)}, last:`, detail: detail || label, age };
 }
 
-export const RESULTS: Record<TryState, { label: string; tone: "work" | "you" | "ok" | "bad" }> = {
+type Result = { label: string; tone: "work" | "you" | "ok" | "bad" };
+
+export const RESULTS: Record<TryState, Result> = {
 	working: { label: "Working", tone: "work" },
 	paused: { label: "Paused", tone: "you" },
 	interrupted: { label: "Interrupted", tone: "bad" },
@@ -256,12 +262,21 @@ export const RESULTS: Record<TryState, { label: string; tone: "work" | "you" | "
 	review: { label: "PR to review", tone: "you" },
 	done: { label: "Done", tone: "ok" },
 	needs_info: { label: "Needs an answer", tone: "you" },
+	split: { label: "Split", tone: "ok" },
 	handed_back: { label: "Handed back", tone: "you" },
 	failed: { label: "Failed", tone: "bad" },
 	stopped: { label: "Stopped", tone: "bad" },
 	merged: { label: "Merged", tone: "ok" },
 	closed: { label: "Closed", tone: "bad" },
 };
+
+export const splitText = (count: number) =>
+	`Split into ${count} ${count === 1 ? "issue" : "issues"}`;
+
+export const resultOf = ({ state, splitInto }: Try): Result =>
+	state === "split"
+		? { ...RESULTS.split, label: `Split into ${splitInto.length}` }
+		: RESULTS[state];
 
 // When a try ended. The log of an interrupted one has no end: it ran until its last sign of life.
 export function endOf({ startedAt, endedAt, steps }: Try): string {

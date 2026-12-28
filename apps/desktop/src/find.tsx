@@ -23,7 +23,7 @@ import { type Screen, SCREEN_NAMES, ScreenIcon, SCREENS } from "./screen-icon.ts
 import { StateIcon } from "./state-icon.tsx";
 import { Swatch } from "./swatch.tsx";
 import { titleOf } from "./task-button.tsx";
-import { RESULTS } from "./task-view.ts";
+import { resultOf } from "./task-view.ts";
 
 type Props = {
 	// Of all projects, also the hidden ones.
@@ -206,7 +206,7 @@ const wordsOf = ({ title, issue, project, tries }: Task) => ({
 
 function TaskItem({ task, onTask }: { task: Task; onTask: (task: Task) => void }) {
 	const { key, project, issue, latest } = task;
-	const { label, tone } = RESULTS[latest.state];
+	const { label, tone } = resultOf(latest);
 
 	return (
 		<CommandItem className={ITEM} value={key} {...wordsOf(task)} onSelect={() => onTask(task)}>

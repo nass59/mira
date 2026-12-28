@@ -252,6 +252,32 @@ describe("tries with GitHub", () => {
 		expect(waiting(await core.snapshot())).toEqual([]);
 	});
 
+	it("asks nothing about a split issue, unless it has the label for a question", async () => {
+		const ready = ["ready-for-agent", "factory"];
+		const closed = [{ number: 8, title: "Title 8" }];
+		// GitHub still gives 1 the labels it started with, just after its split.
+		const open = [issue(1, ...ready), issue(2, "needs-info"), issue(9)];
+		const core = startCore(async () => answer(open, [], closed));
+		const split = (ticket: number) => {
+			const [start, end] = tried(ticket, "needs_info");
+
+			return [start!, { ts: ts(5), type: "slices.created", tickets: ["8", "9"] }, end!];
+		};
+
+		core.write("a", ...split(1));
+		core.write("b", ...split(2));
+
+		const snapshot = await answered(core);
+
+		expect(waiting(snapshot)).toEqual(["2"]);
+		expect(snapshot.tries.map(({ state }) => state)).toEqual(["split", "needs_info"]);
+		expect(snapshot.queue).toEqual([]);
+		expect(snapshot.tries[0]?.splitInto).toEqual([
+			{ issue: "8", title: "Title 8", isClosed: true },
+			{ issue: "9", title: "Title 9", isClosed: false },
+		]);
+	});
+
 	it("stops waiting on a try once a new one of the same issue started", async () => {
 		const core = startCore(async () => answer([issue(2, "needs-info")]));
 
