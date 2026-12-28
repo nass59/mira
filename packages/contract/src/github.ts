@@ -345,6 +345,7 @@ export function parseFiles(json: string): ChangedFile[] {
 export const previewsQuery = (pullRequest: number) => `query ($owner: String!, $name: String!) {
 	repository(owner: $owner, name: $name) {
 		pullRequest(number: ${pullRequest}) {
+			state
 			commits(last: 1) {
 				nodes {
 					commit {
@@ -369,6 +370,7 @@ const deploymentsSchema = z.object({
 	data: z.object({
 		repository: z.object({
 			pullRequest: z.object({
+				state: z.enum(["OPEN", "MERGED", "CLOSED"]),
 				commits: nodes(z.object({ commit: z.object({ deployments: nodes(deploymentSchema) }) })),
 			}),
 		}),
@@ -398,7 +400,13 @@ const PREVIEW_STATES = new Map<string | null, Previews[number]["state"]>([
 ]);
 
 export function parsePreviews(json: string): Previews {
-	const { commits } = deploymentsSchema.parse(JSON.parse(json)).data.repository.pullRequest;
+	const { state, commits } = deploymentsSchema.parse(JSON.parse(json)).data.repository.pullRequest;
+
+	// Vercel deletes the preview some time after, and GitHub goes on calling it active.
+	if (state !== "OPEN") {
+		return [];
+	}
+
 	const newest = new Map<string, z.infer<typeof deploymentSchema>>();
 
 	// Newest first. A newer one that is not ready hides the older one of the same app.

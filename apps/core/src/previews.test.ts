@@ -11,13 +11,13 @@ const deployment = (environment: string | null, state = "ACTIVE", environmentUrl
 });
 
 // The core over a GitHub whose pull request has these deployments, newest first.
-async function ask(deployments: object[]) {
+async function ask(deployments: object[], state = "OPEN") {
 	const { handler } = startCore(undefined, undefined, undefined, async (project, pullRequest) => {
 		expect([project, pullRequest]).toEqual(["acme/shop", 8]);
 
 		const commits = { nodes: [{ commit: { deployments: { nodes: deployments } } }] };
 
-		return JSON.stringify({ data: { repository: { pullRequest: { commits } } } });
+		return JSON.stringify({ data: { repository: { pullRequest: { state, commits } } } });
 	});
 	const response = await handler(request("/previews/acme/shop/8"), PORT);
 
@@ -82,6 +82,13 @@ describe("the previews of a pull request", () => {
 		"never gives the address %s",
 		async (url) => {
 			expect(await ask([deployment("Preview", "ACTIVE", url)])).toEqual([]);
+		},
+	);
+
+	it.each(["MERGED", "CLOSED"])(
+		"offers none once the pull request is %s, as it may be gone while GitHub calls it active",
+		async (state) => {
+			expect(await ask([deployment("Preview")], state)).toEqual([]);
 		},
 	);
 

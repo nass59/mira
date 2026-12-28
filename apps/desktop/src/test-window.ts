@@ -186,7 +186,10 @@ function writePreview(answers: string, project: string, number: string, url: str
 	};
 	const commits = { nodes: [{ commit: { deployments: { nodes: [preview] } } }] };
 
-	writeFileSync(file, JSON.stringify({ data: { repository: { pullRequest: { commits } } } }));
+	writeFileSync(
+		file,
+		JSON.stringify({ data: { repository: { pullRequest: { state: "OPEN", commits } } } }),
+	);
 
 	return `*"pullRequest(number: ${number})"*"owner=${owner} --raw-field name=${name}") cat "${file}";;`;
 }
