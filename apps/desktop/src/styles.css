@@ -1,6 +1,93 @@
+@import "@ui-sdk/core/layer.css";
+@import "tailwindcss";
+@import "@ui-sdk/core/web.css" layer(components);
+
+/* Only Mira's own colours, sizes and corners exist: Tailwind's are gone. */
+@theme {
+	--color-*: initial;
+	--text-*: initial;
+	--radius-*: initial;
+	--breakpoint-*: initial;
+
+	/* Not in rem: the root's font is 14px. */
+	--spacing: 4px;
+	/* Room for two columns. */
+	--breakpoint-wide: 1081px;
+
+	--text-xs: 12.5px;
+	--text-sm: 13px;
+	--text-base: 14px;
+	--text-lg: 17px;
+	--text-xl: 21px;
+	--text-2xl: 24px;
+
+	--radius-sm: 8px;
+	--radius-md: 10px;
+	--radius-lg: 12px;
+	--radius-xl: 14px;
+	--radius-2xl: 18px;
+
+	--animate-beat: beat 1.6s ease-out infinite;
+
+	@keyframes beat {
+		from {
+			box-shadow: 0 0 0 0 color-mix(in srgb, var(--work) 50%, transparent);
+		}
+
+		to {
+			box-shadow: 0 0 0 11px transparent;
+		}
+	}
+}
+
+@theme inline {
+	--font-mono: var(--ui-font-mono);
+
+	--color-page: var(--page);
+	--color-raised: var(--raised);
+	--color-panel: var(--ui-background);
+	--color-hover: var(--ui-muted);
+	--color-line: var(--ui-border);
+	--color-ink: var(--ui-foreground);
+	--color-soft: var(--ui-muted-foreground);
+	--color-work: var(--work);
+	--color-work-wash: var(--work-wash);
+	--color-warn: var(--warn);
+	--color-warn-wash: var(--warn-wash);
+	--color-ok: var(--ok);
+	--color-ok-fill: var(--ok-fill);
+	--color-bad: var(--bad);
+	--color-you: var(--you);
+	--color-on-you: var(--on-you);
+
+	--background-image-hatch: var(--hatch);
+	--background-image-unsure: linear-gradient(90deg, var(--page) 72%, transparent), var(--hatch);
+	--background-image-rings: radial-gradient(
+		circle at 100% 0,
+		rgb(255 255 255 / 0.2) 0 46px,
+		transparent 47px 74px,
+		rgb(255 255 255 / 0.13) 75px 112px,
+		transparent 113px
+	);
+}
+
+/* What is inside main when Home shows its two panes. */
+@custom-variant panes (&:has(> [data-full="panes"]));
+
+/* Facts beside a task or the days of History. Beside Home's list there is only room for one column. */
+@custom-variant split {
+	@media (width >= 1081px) {
+		&:not([data-beside] *) {
+			@slot;
+		}
+	}
+}
+
+/* World's CSS and ui-sdk's parts read these too. */
 :root {
 	--canvas: light-dark(#e9e7e3, #070708);
 	--page: light-dark(#ffffff, #141416);
+	--raised: light-dark(#ffffff, #232327);
 	--ui-background: light-dark(#faf9f7, #1a1a1d);
 	--ui-foreground: light-dark(#17161a, #f5f5f6);
 	--ui-muted: light-dark(#f0eeea, #232327);
@@ -39,1288 +126,101 @@
 	font-variant-numeric: tabular-nums;
 }
 
-*,
-::before {
-	box-sizing: border-box;
-}
-
-body,
-h1,
-h2,
-p,
-ol,
-ul {
-	margin: 0;
-	padding: 0;
-}
-
-ol,
-ul {
-	list-style: none;
-}
-
-body {
-	background: var(--canvas);
-	color: var(--ui-foreground);
-}
-
-h1 {
-	font-size: 22px;
-	line-height: 1.25;
-	letter-spacing: -0.01em;
-}
-
-h2 {
-	font-size: 14px;
-	font-weight: 650;
-}
-
-a {
-	color: var(--work);
-	text-underline-offset: 2px;
-}
-
-:focus-visible {
-	outline: 2px solid var(--ui-ring);
-	outline-offset: 2px;
-}
-
-.muted {
-	color: var(--ui-muted-foreground);
-}
-
-.cut {
-	min-inline-size: 0;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
-.spoken {
-	position: absolute;
-	inline-size: 1px;
-	block-size: 1px;
-	overflow: hidden;
-	clip-path: inset(50%);
-	white-space: nowrap;
-}
-
-.panel {
-	border: 1px solid var(--ui-border);
-	border-radius: 12px;
-	background: var(--ui-background);
-}
-
-/* Layout */
-
-.app {
-	display: grid;
-	grid-template-columns: 220px minmax(0, 1fr);
-	gap: 8px;
-	block-size: 100dvh;
-	padding: 8px 8px 8px 0;
-}
-
-.sidebar {
-	display: flex;
-	flex-direction: column;
-	gap: 22px;
-	/* The window's own buttons are above the logo. */
-	padding: 34px 0 0 12px;
-	overflow-y: auto;
-}
-
-/* In a short window the projects scroll, so today and the status stay in view. */
-.sidebar > * {
-	flex: none;
-}
-
-.sidebar > .projects {
-	flex: 0 1 auto;
-	min-block-size: 60px;
-	overflow-y: auto;
-}
-
-.brand {
-	display: flex;
-	align-items: center;
-	gap: 10px;
-	padding-inline: 6px;
-	font-size: 17px;
-	font-weight: 600;
-	letter-spacing: -0.01em;
-	cursor: default;
-	user-select: none;
-}
-
-.brand img {
-	inline-size: 28px;
-	block-size: 28px;
-	pointer-events: none;
-}
-
-.sidebar nav {
-	display: grid;
-	gap: 2px;
-}
-
-.sidebar nav button,
-.sidebar [data-slot="listbox-item"] {
-	display: flex;
-	align-items: center;
-	gap: 11px;
-	min-block-size: 34px;
-	padding: 4px 10px;
-	border: 0;
-	border-radius: var(--ui-radius);
-	background: none;
-	color: var(--ui-muted-foreground);
-	font: inherit;
-	font-weight: 500;
-	text-align: start;
-	cursor: pointer;
-}
-
-.sidebar nav svg {
-	inline-size: 16px;
-	block-size: 16px;
-	fill: currentColor;
-}
-
-.sidebar nav button:hover,
-.sidebar [data-slot="listbox-item"]:hover {
-	background: var(--ui-muted);
-	color: var(--ui-foreground);
-}
-
-.sidebar nav button[aria-current] {
-	background: light-dark(#ffffff, #232327);
-	box-shadow: inset 0 0 0 1px var(--ui-border);
-	color: var(--ui-foreground);
-}
-
-.sidebar h2 {
-	padding: 0 10px 6px;
-	color: var(--ui-muted-foreground);
-	font-size: 13px;
-	font-weight: 500;
-}
-
-.sidebar [data-slot="listbox"] {
-	display: grid;
-	gap: 2px;
-	padding: 0;
-	border: 0;
-	background: none;
-}
-
-/* Only the screen has a filled row, so it is clear where you are. The project is a filter on it. */
-.sidebar [data-slot="listbox-item"][data-selected] {
-	color: var(--ui-foreground);
-	font-weight: 650;
-}
-
-/* All projects at once, unless it gets the colour of one. */
-.swatch {
-	flex: none;
-	inline-size: 9px;
-	block-size: 9px;
-	margin-inline: 3.5px;
-	border-radius: 3px;
-	background: conic-gradient(var(--project-1) 0 33%, var(--project-2) 0 66%, var(--project-3) 0);
-}
-
-.count {
-	margin-inline-start: auto;
-	font-size: 12.5px;
-	font-weight: 400;
-}
-
-nav .count {
-	min-inline-size: 22px;
-	padding: 1px 7px;
-	border-radius: 99px;
-	background: var(--you);
-	color: var(--on-you);
-	font-weight: 700;
-	text-align: center;
-}
-
-.today {
-	display: grid;
-	gap: 6px;
-	margin-block-start: auto;
-	padding: 13px 14px 15px;
-	border: 1px solid var(--ui-border);
-	border-radius: 14px;
-	background: var(--page);
-	color: var(--ui-muted-foreground);
-	font-size: 13px;
-}
-
-.today p {
-	display: flex;
-	justify-content: space-between;
-	white-space: nowrap;
-}
-
-.today .amount {
-	align-items: baseline;
-	justify-content: start;
-	gap: 6px;
-	color: var(--ui-foreground);
-	font-size: 21px;
-	font-weight: 500;
-	line-height: 1.2;
-	letter-spacing: -0.02em;
-}
-
-.today small {
-	font-weight: 400;
-	letter-spacing: 0;
-}
-
-.today [data-close="true"] {
-	color: var(--warn);
-}
-
-.spend {
-	display: flex;
-	gap: 2px;
-	block-size: 8px;
-	margin-block-end: 6px;
-	overflow: hidden;
-	border-radius: 4px;
-	background: var(--hatch);
-}
-
-.spend i {
-	flex: none;
-}
-
-.pips {
-	display: flex;
-	gap: 3px;
-}
-
-.pips i {
-	flex: 1;
-	block-size: 8px;
-	border-radius: 3px;
-	background: var(--hatch);
-}
-
-.pips [data-used="true"] {
-	background: var(--ui-foreground);
-}
-
-.status {
-	display: grid;
-	justify-content: start;
-	justify-items: start;
-	gap: 0;
-	block-size: auto;
-	padding: 6px 10px;
-	border: 0;
-	border-radius: var(--ui-radius);
-	background: none;
-	box-shadow: none;
-	color: var(--ui-muted-foreground);
-	font: inherit;
-	font-size: 13px;
-	text-align: start;
-	cursor: pointer;
-}
-
-.status > :not(.factory) {
-	margin-inline-start: 18px;
-}
-
-.factory::before {
-	content: "";
-	display: inline-block;
-	inline-size: 8px;
-	block-size: 8px;
-	margin-inline-end: 10px;
-	border-radius: 50%;
-	background: var(--ui-muted-foreground);
-}
-
-.factory[data-on="true"]::before {
-	background: var(--ok);
-}
-
-.status:hover {
-	background: var(--ui-muted);
-}
-
-.status-why .muted {
-	font-size: 13px;
-}
-
-.sidebar .status-why h2 {
-	padding: 0;
-}
-
-.status[data-tone="warn"] {
-	background: var(--warn-wash);
-	color: var(--warn);
-}
-
-main {
-	display: grid;
-	/* Else clipped cards shrink to fit the window instead of scrolling. */
-	grid-auto-rows: max-content;
-	align-content: start;
-	gap: 14px;
-	padding: 24px 28px 32px;
-	overflow-y: auto;
-	border: 1px solid var(--ui-border);
-	border-radius: 18px;
-	background: var(--page);
-}
-
-main > * {
-	inline-size: 100%;
-	max-inline-size: 1180px;
-}
-
-/* A task or the days of History on the left, facts and costs beside it. */
-.columns {
-	display: grid;
-	grid-template-columns: minmax(0, 1fr) 288px;
-	/* The first row keeps to its cards, however long the right column is. */
-	grid-template-rows: max-content 1fr;
-	gap: 0 28px;
-}
-
-.open {
-	display: grid;
-	align-content: start;
-	gap: 14px;
-}
-
-.needs {
-	grid-column: 2;
-	grid-row: 1 / span 2;
-}
-
-.needs > :first-child > h2 {
-	margin-block-start: 0;
-}
-
-@media (max-width: 1080px) {
-	.columns {
-		grid-template-columns: minmax(0, 1fr);
-		grid-template-rows: none;
+/* In this layer, after ui-sdk's look, so these win over it and utilities win over both. */
+@layer components {
+	body {
+		background: var(--canvas);
+		color: var(--ui-foreground);
 	}
 
-	.needs {
-		grid-column: 1;
-		grid-row: auto;
+	h1 {
+		font-size: 22px;
+		font-weight: 700;
+		line-height: 1.25;
+		letter-spacing: -0.01em;
 	}
 
-	.needs > :first-child > h2 {
-		margin-block-start: 14px;
-	}
-}
-
-.screen-header {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: baseline;
-	justify-content: space-between;
-	gap: 4px 16px;
-	margin-block-end: 6px;
-}
-
-.notice {
-	padding: 10px 14px;
-	border-radius: 8px;
-	background: var(--warn-wash);
-	color: var(--warn);
-	font-weight: 550;
-}
-
-.crash {
-	display: grid;
-	justify-items: start;
-	gap: 12px;
-}
-
-.crash button {
-	min-block-size: 32px;
-	padding: 4px 14px;
-	border: 1px solid var(--ui-border);
-	border-radius: var(--ui-radius);
-	background: var(--ui-background);
-	color: inherit;
-	font: inherit;
-	cursor: pointer;
-}
-
-.crash button:hover {
-	background: var(--ui-muted);
-}
-
-.empty {
-	padding: 28px 20px;
-	color: var(--ui-muted-foreground);
-	text-align: center;
-}
-
-/* Home: the list, and the chosen task beside it */
-
-main:has(> .home) {
-	display: flex;
-	flex-direction: column;
-	gap: 8px;
-	padding: 0;
-	overflow: hidden;
-	border: 0;
-	border-radius: 0;
-	background: none;
-}
-
-main > .home {
-	display: grid;
-	flex: 1;
-	grid-template-columns: 396px minmax(0, 1fr);
-	gap: 8px;
-	min-block-size: 0;
-	max-inline-size: none;
-}
-
-.list,
-.pane {
-	overflow-y: auto;
-	border: 1px solid var(--ui-border);
-	border-radius: 18px;
-	background: var(--page);
-}
-
-.list {
-	padding: 8px 8px 20px;
-}
-
-.list :focus-visible {
-	outline-offset: -2px;
-}
-
-/* Without a tone, it is not sure. */
-.hero {
-	margin-block-end: 8px;
-	padding: 14px 18px 16px;
-	border-radius: 12px;
-	background: linear-gradient(90deg, var(--page) 72%, transparent), var(--hatch);
-	box-shadow: inset 0 0 0 1px var(--ui-border);
-}
-
-.hero[data-tone] {
-	background:
-		radial-gradient(
-			circle at 100% 0,
-			rgb(255 255 255 / 0.2) 0 46px,
-			transparent 47px 74px,
-			rgb(255 255 255 / 0.13) 75px 112px,
-			transparent 113px
-		),
-		var(--you);
-	box-shadow: none;
-	color: var(--on-you);
-}
-
-.hero[data-tone="ok"] {
-	background-color: var(--ok-fill);
-}
-
-.hero h1 {
-	font-size: 24px;
-	font-weight: 600;
-	letter-spacing: -0.02em;
-}
-
-.hero b {
-	margin-inline-end: 4px;
-	font-size: 54px;
-	font-weight: 500;
-	line-height: 1;
-	letter-spacing: -0.04em;
-}
-
-.hero p {
-	margin-block-start: 4px;
-	font-size: 13px;
-}
-
-.group {
-	margin-block-start: 6px;
-}
-
-section + .group {
-	margin-block-start: 14px;
-}
-
-.group > summary {
-	display: flex;
-	gap: 6px;
-	padding: 7px 10px;
-	border-radius: var(--ui-radius);
-	color: var(--ui-muted-foreground);
-	font-size: 13px;
-	font-weight: 500;
-	cursor: pointer;
-}
-
-.group > summary:hover,
-.row:hover {
-	background: var(--ui-background);
-}
-
-/* A flex box has no marker of its own. */
-.group > summary::after {
-	content: "›";
-	inline-size: 12px;
-	margin-inline-start: auto;
-	text-align: center;
-}
-
-.group[open] > summary::after {
-	rotate: 90deg;
-}
-
-.group > .note {
-	padding: 2px 10px 8px;
-}
-
-.unread {
-	padding: 14px 10px 0;
-	font-size: 12.5px;
-	overflow-wrap: anywhere;
-}
-
-.row {
-	position: relative;
-	display: grid;
-	grid-template-columns: 26px minmax(0, 1fr) auto;
-	align-items: center;
-	column-gap: 12px;
-	inline-size: 100%;
-	padding: 10px;
-	border: 0;
-	border-radius: 12px;
-	background: none;
-	color: inherit;
-	font: inherit;
-	text-align: start;
-	cursor: pointer;
-}
-
-.row[aria-current] {
-	background: var(--ui-muted);
-}
-
-.row .title {
-	font-weight: 550;
-	overflow-wrap: anywhere;
-	text-wrap: pretty;
-}
-
-.row .age {
-	grid-area: 1 / 3;
-	color: var(--ui-muted-foreground);
-	font-size: 12.5px;
-}
-
-.row .under {
-	display: flex;
-	grid-column: 2 / -1;
-	gap: 12px;
-	color: var(--ui-muted-foreground);
-	font-size: 13px;
-}
-
-.row:not(.line-row) .state-icon {
-	grid-row: 1 / 3;
-}
-
-.line-row {
-	padding-block: 5px;
-}
-
-.line-row .title {
-	text-wrap: nowrap;
-	color: var(--ui-muted-foreground);
-	font-weight: 400;
-}
-
-.line-row[aria-current] .title {
-	color: var(--ui-foreground);
-}
-
-.place {
-	display: inline-flex;
-	align-items: center;
-	gap: 6px;
-}
-
-.place .swatch {
-	margin-inline: 0;
-}
-
-.state-icon {
-	display: grid;
-	place-items: center;
-	inline-size: 26px;
-	block-size: 26px;
-	border-radius: 8px;
-	background: var(--ui-muted);
-	color: var(--ui-muted-foreground);
-}
-
-.state-icon svg {
-	inline-size: 16px;
-	block-size: 16px;
-	fill: none;
-	stroke: currentColor;
-	stroke-width: 1.6;
-	stroke-linecap: round;
-	stroke-linejoin: round;
-}
-
-.state-icon[data-tone="work"] {
-	color: var(--work);
-}
-
-.state-icon[data-tone="you"] {
-	color: var(--warn);
-}
-
-.state-icon[data-tone="ok"] {
-	color: var(--ok);
-}
-
-.state-icon[data-tone="bad"] {
-	color: var(--bad);
-}
-
-.state-icon[data-solid="true"] {
-	background: var(--you);
-	color: var(--on-you);
-}
-
-.row[aria-current] .state-icon[data-solid="false"] {
-	background: var(--page);
-}
-
-.pane {
-	display: grid;
-	align-content: start;
-	gap: 14px;
-	padding: 24px 28px 32px;
-}
-
-/* Beside the list there is room for one column: the facts come last. */
-.pane .columns {
-	grid-template-columns: minmax(0, 1fr);
-	grid-template-rows: none;
-}
-
-.pane .needs {
-	grid-column: 1;
-	grid-row: auto;
-	order: 1;
-}
-
-.pane .needs > :first-child > h2 {
-	margin-block-start: 14px;
-}
-
-.back {
-	inline-size: max-content;
-	padding: 4px 0;
-	border: 0;
-	background: none;
-	color: var(--work);
-	font: inherit;
-	cursor: pointer;
-}
-
-.pane .back {
-	display: none;
-}
-
-/* No room for both: the task takes the place of its list. */
-@media (max-width: 1080px) {
-	main > .home {
-		grid-template-columns: minmax(0, 1fr);
+	h2 {
+		font-size: 14px;
+		font-weight: 650;
 	}
 
-	.home[data-reading="true"] > .list,
-	.home[data-reading="false"] > .pane {
-		display: none;
+	a {
+		color: var(--work);
+		text-decoration-line: underline;
+		text-underline-offset: 2px;
 	}
 
-	.pane .back {
+	button:not(:disabled),
+	summary {
+		cursor: pointer;
+	}
+
+	code {
+		font: 12.5px/1.45 var(--ui-font-mono);
+		overflow-wrap: anywhere;
+	}
+
+	:focus-visible {
+		outline: 2px solid var(--ui-ring);
+		outline-offset: 2px;
+	}
+
+	/* An agent's report: its elements come from Markdown, so they have no classes. */
+	.markdown {
+		max-inline-size: 76ch;
+		overflow-wrap: anywhere;
+	}
+
+	/* The browser's own, which Tailwind's reset removes. */
+	.markdown :where(h3, h4, pre, blockquote, hr, input) {
+		margin: revert;
+	}
+
+	.markdown > * + * {
+		margin-block-start: 10px;
+	}
+
+	.markdown :is(h1, h2, h3, h4) {
+		font-size: 14px;
+		font-weight: 650;
+		letter-spacing: 0;
+	}
+
+	.markdown > :is(h1, h2, h3, h4):not(:first-child) {
+		margin-block-start: 18px;
+	}
+
+	.markdown :is(ul, ol) {
+		padding-inline-start: 20px;
+		list-style: disc;
+	}
+
+	.markdown ol {
+		list-style: decimal;
+	}
+
+	.markdown pre {
+		padding: 10px 12px;
+		overflow-x: auto;
+		border-radius: 8px;
+		background: var(--ui-muted);
+	}
+
+	.markdown pre code {
+		overflow-wrap: normal;
+	}
+
+	.markdown table {
 		display: block;
-	}
-}
-
-.page-top {
-	display: flex;
-	align-items: start;
-	justify-content: space-between;
-	gap: 24px;
-	margin-block-end: 6px;
-}
-
-.page-top :is(h1, h2) {
-	min-inline-size: 0;
-	font-size: 24px;
-	font-weight: 600;
-	line-height: 1.2;
-	letter-spacing: -0.02em;
-	overflow-wrap: anywhere;
-	text-wrap: balance;
-}
-
-.main-link {
-	flex: none;
-	padding: 9px 18px;
-	border-radius: 99px;
-	background: var(--ui-muted);
-	box-shadow: inset 0 0 0 1px var(--ui-border);
-	color: var(--ui-foreground);
-	font-weight: 600;
-	text-decoration: none;
-}
-
-.main-link:hover {
-	background: var(--ui-background);
-}
-
-.main-link[data-yours="true"] {
-	background: var(--you);
-	box-shadow: none;
-	color: var(--on-you);
-}
-
-.main-link[data-yours="true"]:hover {
-	background: color-mix(in oklab, var(--you), white 14%);
-}
-
-/* A task */
-
-.task {
-	overflow: hidden;
-}
-
-.task > header {
-	padding: 16px 20px 0;
-}
-
-.task > header p {
-	display: flex;
-	gap: 12px;
-	margin-block-end: 2px;
-	font-size: 13px;
-}
-
-.so-far {
-	margin-inline-start: auto;
-}
-
-.line {
-	display: grid;
-	padding: 40px 20px 18px;
-}
-
-.station {
-	position: relative;
-	display: grid;
-	justify-items: center;
-	align-content: start;
-	text-align: center;
-}
-
-/* The rail from the station before. */
-.station + .station::before {
-	content: "";
-	position: absolute;
-	inset-block-start: 14px;
-	inset-inline: calc(-50% + 20px) calc(50% + 20px);
-	block-size: 3px;
-	border-radius: 2px;
-	background: var(--ok);
-}
-
-.station[data-state="todo"]::before,
-.station[data-state="again"]::before {
-	background: var(--ui-border);
-}
-
-.dot {
-	display: grid;
-	place-items: center;
-	inline-size: 30px;
-	block-size: 30px;
-	margin-block-end: 6px;
-	border: 2px solid var(--ui-border);
-	border-radius: 50%;
-	color: var(--ui-muted-foreground);
-	font-size: 13px;
-	font-weight: 700;
-}
-
-[data-state="done"] > .dot,
-[data-state="again"] > .dot {
-	border-color: var(--ok);
-	color: var(--ok);
-}
-
-[data-state="again"] > .dot {
-	border-style: dashed;
-}
-
-[data-state="broken"] > .dot {
-	border-color: var(--bad);
-	color: var(--bad);
-}
-
-[data-state="current"] > .dot {
-	border-color: var(--work);
-	background: var(--work);
-	color: var(--ui-background);
-	animation: pulse 1.6s ease-out infinite;
-}
-
-[data-state="current"] > .name {
-	color: var(--work);
-}
-
-.name {
-	font-weight: 600;
-}
-
-small {
-	font-size: 12.5px;
-}
-
-.sent-back {
-	position: absolute;
-	inset-block-start: -22px;
-	inset-inline: -50% 50%;
-	block-size: 22px;
-	color: var(--warn);
-}
-
-.sent-back svg {
-	position: absolute;
-	inset: 0;
-	inline-size: 100%;
-	block-size: 100%;
-	overflow: visible;
-}
-
-.sent-back path {
-	fill: none;
-	stroke: currentColor;
-	stroke-width: 2;
-	vector-effect: non-scaling-stroke;
-}
-
-.sent-back span {
-	position: relative;
-	inset-block-start: -13px;
-	padding-inline: 6px;
-	background: var(--ui-background);
-	font-size: 12.5px;
-	font-weight: 600;
-	white-space: nowrap;
-}
-
-@keyframes pulse {
-	from {
-		box-shadow: 0 0 0 0 color-mix(in srgb, var(--work) 50%, transparent);
+		overflow-x: auto;
+		border-collapse: collapse;
 	}
 
-	to {
-		box-shadow: 0 0 0 11px transparent;
+	.markdown :is(th, td) {
+		padding: 5px 10px;
+		border: 1px solid var(--ui-border);
+		text-align: start;
+		vertical-align: top;
 	}
-}
-
-@media (prefers-reduced-motion: reduce) {
-	[data-state="current"] > .dot {
-		animation: none;
-	}
-}
-
-.live {
-	display: flex;
-	align-items: baseline;
-	gap: 10px;
-	padding: 10px 20px;
-	background: var(--work-wash);
-}
-
-.live strong {
-	flex: none;
-	color: var(--work);
-}
-
-.live[data-tone="warn"] {
-	background: var(--warn-wash);
-}
-
-.live[data-tone="warn"] strong {
-	color: var(--warn);
-}
-
-.live .detail {
-	font: 12.5px/1.45 var(--ui-font-mono);
-}
-
-.live .age {
-	flex: none;
-	margin-inline-start: auto;
-	color: var(--ui-muted-foreground);
-	font-size: 12.5px;
-}
-
-.uses {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 2px 18px;
-	padding: 10px 20px 12px;
-	font-size: 13px;
-}
-
-.uses strong {
-	color: var(--ui-foreground);
-	font-weight: 550;
-}
-
-.copy-command {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	margin-block-start: 6px;
-}
-
-.copy-command code {
-	user-select: all;
-}
-
-.copy-command button {
-	padding: 0;
-	border: 0;
-	background: none;
-	color: var(--work);
-	font: inherit;
-	font-size: 12.5px;
-	cursor: pointer;
-}
-
-/* The days of History */
-
-section > h2 {
-	margin-block: 14px 10px;
-}
-
-/* Level with the costs beside it; in a narrow window they are above it. */
-@media (min-width: 1081px) {
-	.day:first-child > h2 {
-		margin-block-start: 0;
-	}
-}
-
-.sidebar section > h2 {
-	margin-block: 0;
-}
-
-.rows li {
-	display: grid;
-	grid-template-columns: 108px minmax(0, 1fr) max-content;
-	gap: 12px;
-	align-items: baseline;
-	padding: 10px 16px;
-}
-
-.rows li + li {
-	border-block-start: 1px solid var(--ui-border);
-}
-
-.spent-on {
-	text-align: end;
-}
-
-.spent-on .muted {
-	font-size: 13px;
-}
-
-.row-links {
-	display: flex;
-	gap: 12px;
-	min-inline-size: 0;
-}
-
-.what {
-	min-inline-size: 0;
-}
-
-.what .row-links {
-	font-size: 13px;
-}
-
-.row-links a {
-	flex: none;
-}
-
-.result {
-	font-size: 13px;
-	font-weight: 600;
-}
-
-.result[data-tone="ok"] {
-	color: var(--ok);
-}
-
-.result[data-tone="you"] {
-	color: var(--warn);
-}
-
-.result[data-tone="bad"] {
-	color: var(--bad);
-}
-
-.result[data-tone="work"] {
-	color: var(--work);
-}
-
-/* A task's title, which opens its story */
-
-.open-task {
-	display: block;
-	max-inline-size: 100%;
-	padding: 0;
-	border: 0;
-	background: none;
-	color: inherit;
-	font: inherit;
-	letter-spacing: inherit;
-	text-align: start;
-	cursor: pointer;
-}
-
-.open-task:hover {
-	text-decoration: underline;
-	text-underline-offset: 2px;
-}
-
-.rows .open-task {
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
-/* The story of one task: it covers the screen, next to the sidebar */
-
-.story[data-slot="dialog-content"] {
-	position: fixed;
-	inset: 8px 8px 8px 228px;
-	inline-size: auto;
-	max-inline-size: none;
-	block-size: auto;
-	max-block-size: none;
-	margin: 0;
-	padding: 20px 28px 32px;
-	overflow-y: auto;
-	transform: none;
-	translate: none;
-	border: 1px solid var(--ui-border);
-	border-radius: 18px;
-	background: var(--page);
-	box-shadow: none;
-	color: var(--ui-foreground);
-}
-
-.story::backdrop {
-	background: none;
-}
-
-.story > .columns {
-	max-inline-size: 1180px;
-}
-
-.story .back {
-	margin-block-end: 12px;
-}
-
-.story .page-top {
-	max-inline-size: 1180px;
-	margin-block-end: 14px;
-}
-
-@media (max-width: 1080px) {
-	.story .facts {
-		order: 1;
-	}
-}
-
-.tries > li + li {
-	margin-block-start: 8px;
-}
-
-.tries > li > details > summary {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 4px 12px;
-	align-items: baseline;
-	padding: 6px 16px;
-	cursor: pointer;
-}
-
-/* A flex box has no marker of its own. */
-.tries > li > details > summary::before {
-	content: "›";
-	inline-size: 8px;
-	color: var(--ui-muted-foreground);
-}
-
-.tries > li > details[open] > summary::before {
-	rotate: 90deg;
-}
-
-.tries > li > details > p:not(.panel) {
-	margin: 0 16px 8px 36px;
-}
-
-.steps > li + li {
-	border-block-start: 1px solid var(--ui-border);
-}
-
-.steps > li > details > summary {
-	display: grid;
-	grid-template-columns: 8px 44px 100px minmax(0, 1fr) max-content 52px;
-	gap: 12px;
-	align-items: baseline;
-	padding: 10px 16px;
-	cursor: pointer;
-}
-
-/* A grid has no marker of its own. */
-.steps > li > details > summary::before {
-	content: "›";
-	color: var(--ui-muted-foreground);
-}
-
-.steps > li > details[open] > summary::before {
-	rotate: 90deg;
-}
-
-.steps > li > details > summary > :last-child {
-	text-align: end;
-}
-
-.steps > li > details > :not(summary) {
-	margin: 0 16px 12px 36px;
-}
-
-.steps summary {
-	cursor: pointer;
-}
-
-.actions {
-	max-block-size: 320px;
-	margin-block-start: 8px;
-	overflow-y: auto;
-}
-
-.actions li {
-	display: grid;
-	grid-template-columns: 44px 120px minmax(0, 1fr);
-	gap: 12px;
-	padding-block: 3px;
-	font-size: 13px;
-}
-
-code {
-	font: 12.5px/1.45 var(--ui-font-mono);
-	overflow-wrap: anywhere;
-}
-
-.result[data-tone="warn"] {
-	color: var(--warn);
-}
-
-.facts li {
-	display: grid;
-	grid-template-columns: 1fr max-content;
-	gap: 4px 12px;
-	padding-block: 5px;
-}
-
-.actions code {
-	justify-self: start;
-}
-
-.bar {
-	grid-column: 1 / -1;
-	block-size: 4px;
-	border-radius: 2px;
-	background: var(--work);
-}
-
-/* An agent's report */
-
-.markdown {
-	max-inline-size: 76ch;
-	overflow-wrap: anywhere;
-}
-
-.markdown > * + * {
-	margin-block-start: 10px;
-}
-
-.markdown :is(h1, h2, h3, h4) {
-	font-size: 14px;
-	font-weight: 650;
-	letter-spacing: 0;
-}
-
-.markdown > :is(h1, h2, h3, h4):not(:first-child) {
-	margin-block-start: 18px;
-}
-
-.markdown :is(ul, ol) {
-	padding-inline-start: 20px;
-	list-style: disc;
-}
-
-.markdown ol {
-	list-style: decimal;
-}
-
-.markdown pre {
-	padding: 10px 12px;
-	overflow-x: auto;
-	border-radius: 8px;
-	background: var(--ui-muted);
-}
-
-.markdown pre code {
-	overflow-wrap: normal;
-}
-
-.markdown table {
-	display: block;
-	overflow-x: auto;
-	border-collapse: collapse;
-}
-
-.markdown :is(th, td) {
-	padding: 5px 10px;
-	border: 1px solid var(--ui-border);
-	text-align: start;
-	vertical-align: top;
 }

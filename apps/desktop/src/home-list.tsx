@@ -5,8 +5,10 @@ import { CopyCommand } from "./copy-command.tsx";
 import { duration, projectName } from "./format.ts";
 import { type Icon, StateIcon } from "./state-icon.tsx";
 import { freshnessOf, lastChecked } from "./status-line.tsx";
+import { Swatch } from "./swatch.tsx";
 import { titleOf } from "./task-button.tsx";
 import { finishedAt, isRunning, RESULTS, waitsSince } from "./task-view.ts";
+import type { Tone } from "./tones.ts";
 
 export type Groups = { waiting: Task[]; running: Task[]; queue: QueuedIssue[]; finished: Task[] };
 
@@ -103,11 +105,18 @@ export function HomeList({ groups, snapshot, colours, now, opened, onOpen }: Pro
 				))}
 			</Group>
 			{unread.length === 0 ? null : (
-				<p className="muted unread">Nothing from GitHub for {unread.join(", ")}</p>
+				<p className="px-2.5 pt-3.5 text-xs wrap-anywhere text-soft">
+					Nothing from GitHub for {unread.join(", ")}
+				</p>
 			)}
 		</>
 	);
 }
+
+// Without a tone, it is not sure.
+const HERO =
+	"mb-2 rounded-lg bg-unsure px-4.5 pt-3.5 pb-4 inset-ring inset-ring-line data-tone:bg-rings data-tone:text-on-you data-tone:inset-ring-0 data-[tone=ok]:bg-ok-fill data-[tone=you]:bg-you";
+const HERO_TITLE = "text-2xl leading-[1.25] font-semibold tracking-[-0.02em]";
 
 type HeroProps = { waiting: Task[]; github: Snapshot["github"]; now: number };
 
@@ -119,11 +128,14 @@ function Hero({ waiting, github, now }: HeroProps) {
 
 	if (first !== undefined) {
 		return (
-			<header className="hero" data-tone={isSilent ? undefined : "you"}>
-				<h1>
-					<b>{waiting.length}</b> {waiting.length === 1 ? "thing needs you" : "things need you"}
+			<header className={HERO} data-tone={isSilent ? undefined : "you"}>
+				<h1 className={HERO_TITLE}>
+					<b className="mr-1 text-[54px] leading-none font-medium tracking-[-0.04em]">
+						{waiting.length}
+					</b>{" "}
+					{waiting.length === 1 ? "thing needs you" : "things need you"}
 				</h1>
-				<p>
+				<p className="mt-1 text-sm">
 					{isSilent
 						? `Can't check GitHub. ${lastChecked(github, now)}`
 						: `Waiting for up to ${duration(now - waitsSince(first.latest))}`}
@@ -140,9 +152,9 @@ function Hero({ waiting, github, now }: HeroProps) {
 	}[freshness];
 
 	return (
-		<header className="hero" data-tone={freshness === "fresh" ? "ok" : undefined}>
-			<h1>{title}</h1>
-			<p>{text}</p>
+		<header className={HERO} data-tone={freshness === "fresh" ? "ok" : undefined}>
+			<h1 className={HERO_TITLE}>{title}</h1>
+			<p className="mt-1 text-sm">{text}</p>
 		</header>
 	);
 }
@@ -158,8 +170,8 @@ type GroupProps = {
 // The browser keeps what you fold or unfold, until `isOpen` changes.
 function Group({ name, count, isOpen, note, children }: GroupProps) {
 	return count === 0 ? null : (
-		<details className="group" open={isOpen}>
-			<summary>
+		<details className="mt-1.5 [section+&]:mt-3.5" open={isOpen}>
+			<summary className="flex gap-1.5 rounded-md px-2.5 py-1.75 text-sm font-medium text-soft hover:bg-panel after:ml-auto after:w-3 after:text-center after:content-['›'] [details[open]>&]:after:rotate-90">
 				{name} <span>{count}</span>
 			</summary>
 			{note}
@@ -170,12 +182,16 @@ function Group({ name, count, isOpen, note, children }: GroupProps) {
 
 function FactoryOff({ count }: { count: number }) {
 	return (
-		<div className="note">
+		<div className="px-2.5 pt-0.5 pb-2">
 			<p>The factory is off, so {count === 1 ? "this issue" : "these issues"} won't start.</p>
 			<CopyCommand command="factory dev" />
 		</div>
 	);
 }
+
+const ROW =
+	"group relative grid w-full grid-cols-[26px_minmax(0,1fr)_auto] items-center gap-x-3 rounded-lg px-2.5 text-start hover:bg-panel aria-[current]:bg-hover";
+const AGE = "col-start-3 row-start-1 text-xs text-soft";
 
 type RowProps = { isOpened: boolean; onOpen: () => void };
 
@@ -186,18 +202,23 @@ function WaitingRow({ task, colour = "project-other", now, isOpened, onOpen }: W
 
 	return (
 		<li>
-			<button type="button" className="row" aria-current={isOpened || undefined} onClick={onOpen}>
+			<button
+				type="button"
+				className={`${ROW} py-2.5`}
+				aria-current={isOpened || undefined}
+				onClick={onOpen}
+			>
 				<StateIcon of={task.latest.state} tone={tone} isSolid />
-				<span className="title">{titleOf(task)}</span>{" "}
-				<span className="under">
-					<span className="place">
-						<span className="swatch" style={{ background: `var(--${colour})` }} />
+				<span className="font-[550] wrap-anywhere text-pretty">{titleOf(task)}</span>{" "}
+				<span className="col-[2/-1] flex gap-3 text-sm text-soft">
+					<span className="inline-flex items-center gap-1.5">
+						<Swatch colour={colour} />
 						{projectName(task.project)}
 					</span>{" "}
 					<span>{label}</span>
 				</span>{" "}
-				<span className="age">
-					<span className="spoken">for </span>
+				<span className={AGE}>
+					<span className="sr-only">for </span>
 					{duration(now - waitsSince(task.latest))}
 				</span>
 			</button>
@@ -224,7 +245,7 @@ function TaskLine({ task, since, now, ...row }: TaskLineProps) {
 
 type LineProps = RowProps & {
 	icon: Icon;
-	tone?: string;
+	tone?: Tone;
 	title: string;
 	// What the icon and the group only show.
 	spoken: string;
@@ -236,13 +257,15 @@ function Line({ icon, tone, title, spoken, age, isOpened, onOpen }: LineProps) {
 		<li>
 			<button
 				type="button"
-				className="row line-row"
+				className={`${ROW} py-1.25`}
 				aria-current={isOpened || undefined}
 				onClick={onOpen}
 			>
 				<StateIcon of={icon} tone={tone} />
-				<span className="title cut">{title}</span> <span className="spoken">{spoken}</span>{" "}
-				<span className="age">{age}</span>
+				<span className="min-w-0 truncate text-soft group-aria-[current]:text-ink">
+					{title}
+				</span>{" "}
+				<span className="sr-only">{spoken}</span> <span className={AGE}>{age}</span>
 			</button>
 		</li>
 	);

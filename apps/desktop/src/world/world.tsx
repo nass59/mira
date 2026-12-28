@@ -7,7 +7,9 @@ import { type Task, tasksOf } from "@mira/core/tasks";
 import { useEffect, useRef, useState } from "react";
 import { fetchRecent } from "../core-api.ts";
 import { clock, moment as momentText } from "../format.ts";
+import { Notice } from "../notice.tsx";
 import { TaskButton } from "../task-button.tsx";
+import { Row } from "../task-row.tsx";
 import { isRunning, liveOf, spentOn, stageName } from "../task-view.ts";
 import { useCamera, WHOLE_VIEW_BOX } from "./camera.ts";
 import { Crate } from "./crate.tsx";
@@ -37,9 +39,9 @@ export function World({ core, snapshot, ...others }: Props) {
 	return (
 		<>
 			{failed ? (
-				<p className="notice" role="alert">
+				<Notice isAlert>
 					Mira can't read the last day's logs right now, so the island may miss some things.
-				</p>
+				</Notice>
 			) : null}
 			<Island snapshot={snapshot} logs={logs} {...others} />
 		</>
@@ -99,10 +101,14 @@ export function Island({ snapshot, logs, colours, now, onOpen }: IslandProps) {
 	const scene = sceneAt(rooms, tries, queue, isPast ? logsAt(logs, moment) : logs, moment);
 
 	return (
-		<div className="world" data-past={isPast}>
-			<header className="screen-header">
+		<div
+			className="world grid flex-1 grid-rows-[auto_minmax(340px,1fr)_auto] gap-3.5"
+			data-full="island"
+			data-past={isPast}
+		>
+			<header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
 				<h1>{isPast ? pastTitle(replay, now) : headline(tasks)}</h1>
-				<p className="muted">
+				<p className="text-soft">
 					{isPast ? headline(tasks) : today(now)} · Costs and merges: last 24 hours
 				</p>
 			</header>
@@ -168,7 +174,7 @@ function Stage({ scene, moment, replay, colours, busiest, onOpen, children }: St
 	return (
 		// It takes the focus of a click anywhere on it, so Escape works after one.
 		<div
-			className="scene panel"
+			className="scene rounded-lg border border-line"
 			data-sky={sky.name}
 			data-working={isWorking}
 			tabIndex={-1}
@@ -377,23 +383,22 @@ function Doing({ tasks, moment, onOpen }: DoingProps) {
 	const doing = tasks.filter(({ latest }) => isRunning(latest));
 
 	return doing.length === 0 ? null : (
-		<ul className="panel rows" aria-label="Running tasks">
+		<ul className="rounded-lg border border-line bg-panel" aria-label="Running tasks">
 			{doing.map((task) => {
 				const { label, detail } = liveOf(task.latest, moment);
 
 				return (
-					<li key={task.key}>
-						<span className="result" data-tone="work">
-							{stageName(task.latest.steps.at(-1)?.stage ?? "triage")}
-						</span>
-						<div className="what">
-							<TaskButton task={task} onOpen={onOpen} />
-							<p className="muted cut">
-								<strong>{label}</strong> {detail}
-							</p>
-						</div>
-						<span>{spentOn(task)}</span>
-					</li>
+					<Row
+						key={task.key}
+						tone="work"
+						label={stageName(task.latest.steps.at(-1)?.stage ?? "triage")}
+						aside={<span>{spentOn(task)}</span>}
+					>
+						<TaskButton task={task} onOpen={onOpen} />
+						<p className="min-w-0 truncate text-soft">
+							<strong className="font-[550]">{label}</strong> {detail}
+						</p>
+					</Row>
 				);
 			})}
 		</ul>

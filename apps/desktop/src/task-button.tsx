@@ -6,7 +6,11 @@ export const titleOf = ({ title, issue }: Pick<Try, "title" | "issue">) =>
 
 export function TaskButton({ task, onOpen }: { task: Task; onOpen: (key: string) => void }) {
 	return (
-		<button type="button" className="open-task" onClick={() => onOpen(task.key)}>
+		<button
+			type="button"
+			className="block max-w-full truncate text-start hover:underline hover:underline-offset-2"
+			onClick={() => onOpen(task.key)}
+		>
 			{titleOf(task)}
 		</button>
 	);

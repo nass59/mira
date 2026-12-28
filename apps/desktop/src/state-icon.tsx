@@ -1,5 +1,6 @@
 import type { TryState } from "@mira/contract/api";
 import type { ReactNode } from "react";
+import { type Tone, TONES } from "./tones.ts";
 
 // A labelled issue has no try yet, so no state of its own.
 export type Icon = TryState | "queued";
@@ -74,13 +75,22 @@ const ICONS: Record<Icon, ReactNode> = {
 	queued: RING,
 };
 
-type Props = { of: Icon; tone?: string | undefined; isSolid?: boolean };
+type Props = { of: Icon; tone?: Tone | undefined; isSolid?: boolean };
 
 // Solid for what waits for you, and only for that.
 export function StateIcon({ of, tone, isSolid = false }: Props) {
 	return (
-		<span className="state-icon" data-tone={tone} data-solid={isSolid} aria-hidden="true">
-			<svg viewBox="0 0 16 16">{ICONS[of]}</svg>
+		<span
+			className={`grid size-6.5 place-items-center rounded-sm ${isSolid ? "row-span-2 row-start-1 bg-you text-on-you" : `bg-hover group-aria-[current]:bg-page ${tone === undefined ? "text-soft" : TONES[tone]}`}`}
+			data-solid={isSolid}
+			aria-hidden="true"
+		>
+			<svg
+				viewBox="0 0 16 16"
+				className="size-4 fill-none stroke-current stroke-[1.6] [stroke-linecap:round] [stroke-linejoin:round]"
+			>
+				{ICONS[of]}
+			</svg>
 		</span>
 	);
 }

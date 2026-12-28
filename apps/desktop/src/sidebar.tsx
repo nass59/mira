@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import logo from "../src-tauri/icons/128x128.png?no-inline";
 import { projectName, usd } from "./format.ts";
 import { StatusLine } from "./status-line.tsx";
+import { Swatch } from "./swatch.tsx";
 import { costOn, dailyLimits, startedOn } from "./task-view.ts";
 
 export type Screen = "home" | "world" | "history";
@@ -46,6 +47,10 @@ const ICONS: Record<Screen, ReactNode> = {
 	),
 };
 
+// Only the screen has a filled row, so it is clear where you are. The project is a filter on it.
+const ITEM =
+	"flex min-h-8.5 items-center gap-2.75 rounded-md px-2.5 py-1 text-start font-medium text-soft hover:bg-hover hover:text-ink";
+
 export function Sidebar({
 	screen,
 	onScreen,
@@ -62,20 +67,25 @@ export function Sidebar({
 	const waitingIn = (name: string) => waiting.filter((task) => task.project === name).length;
 
 	return (
-		<aside className="sidebar" data-tauri-drag-region>
-			<p className="brand" data-tauri-drag-region>
-				<img src={logo} alt="" />
+		// The window's own buttons are above the logo.
+		<aside className="flex flex-col gap-5.5 overflow-y-auto pt-8.5 pl-3" data-tauri-drag-region>
+			<p
+				className="flex flex-none cursor-default items-center gap-2.5 px-1.5 text-lg font-semibold tracking-[-0.01em] select-none"
+				data-tauri-drag-region
+			>
+				<img src={logo} alt="" className="pointer-events-none size-7" />
 				Mira
 			</p>
-			<nav aria-label="Screens">
+			<nav aria-label="Screens" className="grid flex-none gap-0.5">
 				{(["home", "world", "history"] as const).map((name) => (
 					<button
 						key={name}
 						type="button"
+						className={`${ITEM} aria-[current]:bg-raised aria-[current]:text-ink aria-[current]:inset-ring aria-[current]:inset-ring-line`}
 						aria-current={name === screen ? "page" : undefined}
 						onClick={() => onScreen(name)}
 					>
-						<svg viewBox="0 0 16 16" aria-hidden="true">
+						<svg viewBox="0 0 16 16" className="size-4 fill-current" aria-hidden="true">
 							{ICONS[name]}
 						</svg>
 						{SCREENS[name]}
@@ -85,10 +95,14 @@ export function Sidebar({
 					</button>
 				))}
 			</nav>
-			<section className="projects">
-				<h2 id="projects">Projects</h2>
+			{/* In a short window the projects scroll, so today and the status stay in view. */}
+			<section className="min-h-15 flex-initial overflow-y-auto">
+				<h2 id="projects" className="px-2.5 pb-1.5 text-sm font-medium text-soft">
+					Projects
+				</h2>
 				<Listbox
 					aria-labelledby="projects"
+					className="grid w-auto gap-0.5 border-0 bg-transparent p-0"
 					value={project ?? ALL}
 					onValueChange={(value) =>
 						onProject(typeof value === "string" && value !== ALL ? value : null)
@@ -116,13 +130,19 @@ export function Sidebar({
 
 function Waiting({ count }: { count: number }) {
 	return count === 0 ? null : (
-		<span className="count">
-			{count} <span className="spoken">waiting</span>
+		<span className="ml-auto min-w-5.5 rounded-full bg-you px-1.75 py-px text-center text-xs font-bold text-on-you">
+			{count} <span className="sr-only">waiting</span>
 		</span>
 	);
 }
 
 type TodayProps = Pick<Props, "tries" | "project" | "colours" | "now">;
+
+const CARD =
+	"mt-auto grid flex-none gap-1.5 rounded-xl border border-line bg-page px-3.5 pt-3.25 pb-3.75 text-sm text-soft";
+const CARD_LINE = "flex justify-between whitespace-nowrap";
+const AMOUNT =
+	"flex items-baseline gap-1.5 text-xl leading-[1.2] font-medium tracking-[-0.02em] whitespace-nowrap text-ink data-[close=true]:text-warn";
 
 // From here on, a limit is close.
 const CLOSE = 0.8;
@@ -133,9 +153,9 @@ function Today({ tries, project, colours, now }: TodayProps) {
 
 	if (limits === undefined) {
 		return (
-			<div className="today">
-				<p>Spent today</p>
-				<p className="amount">{usd(spent)}</p>
+			<div className={CARD}>
+				<p className={CARD_LINE}>Spent today</p>
+				<p className={AMOUNT}>{usd(spent)}</p>
 			</div>
 		);
 	}
@@ -143,12 +163,16 @@ function Today({ tries, project, colours, now }: TodayProps) {
 	const started = startedOn(tries, now);
 
 	return (
-		<div className="today">
-			<p>Spent today</p>
-			<p className="amount" data-close={spent >= limits.usd * CLOSE}>
-				{usd(spent)} <small className="muted">of ${limits.usd}</small>
+		<div className={CARD}>
+			<p className={CARD_LINE}>Spent today</p>
+			<p className={AMOUNT} data-close={spent >= limits.usd * CLOSE}>
+				{usd(spent)}{" "}
+				<small className="text-xs font-normal tracking-normal text-soft">of ${limits.usd}</small>
 			</p>
-			<div className="spend" aria-hidden="true">
+			<div
+				className="mb-1.5 flex h-2 gap-0.5 overflow-hidden rounded-[4px] bg-hatch"
+				aria-hidden="true"
+			>
 				{[...colours].map(([name, colour]) => {
 					const cost = costOn(
 						tries.filter((aTry) => aTry.project === name),
@@ -159,6 +183,7 @@ function Today({ tries, project, colours, now }: TodayProps) {
 						// The width and the project's colour are data, not state.
 						<i
 							key={name}
+							className="flex-none"
 							style={{
 								inlineSize: `${(cost / limits.usd) * 100}%`,
 								background: `var(--${colour})`,
@@ -167,15 +192,21 @@ function Today({ tries, project, colours, now }: TodayProps) {
 					);
 				})}
 			</div>
-			<p data-close={started >= limits.tries * CLOSE}>
+			<p
+				className={`${CARD_LINE} data-[close=true]:text-warn`}
+				data-close={started >= limits.tries * CLOSE}
+			>
 				<span>Tries today</span>{" "}
 				<span>
 					{started} of {limits.tries}
 				</span>
 			</p>
-			<div className="pips" aria-hidden="true">
+			<div className="flex gap-0.75" aria-hidden="true">
 				{Array.from({ length: limits.tries }, (_, index) => (
-					<i key={index} data-used={index < started} />
+					<i
+						key={index}
+						className={`h-2 flex-1 rounded-[3px] ${index < started ? "bg-ink" : "bg-hatch"}`}
+					/>
 				))}
 			</div>
 		</div>
@@ -191,13 +222,16 @@ type ProjectItemProps = {
 
 function ProjectItem({ value, label, colour, waiting = 0 }: ProjectItemProps) {
 	return (
-		<ListboxItem value={value} aria-label={waiting === 0 ? label : `${label}, ${waiting} waiting`}>
-			<span
-				className="swatch"
-				style={colour === undefined ? undefined : { background: `var(--${colour})` }}
-			/>
-			<span className="cut">{label}</span>
-			{waiting === 0 ? null : <span className="count">{waiting}</span>}
+		<ListboxItem
+			value={value}
+			className={`${ITEM} data-selected:font-[650] data-selected:text-ink`}
+			aria-label={waiting === 0 ? label : `${label}, ${waiting} waiting`}
+		>
+			<span className="mx-[3.5px] flex-none">
+				<Swatch colour={colour} />
+			</span>
+			<span className="min-w-0 truncate">{label}</span>
+			{waiting === 0 ? null : <span className="ml-auto text-xs font-normal">{waiting}</span>}
 		</ListboxItem>
 	);
 }

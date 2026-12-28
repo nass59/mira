@@ -274,8 +274,8 @@ describe("Home", () => {
 		const { html, text } = screen([aTry()], { github: githubAt(28) });
 
 		expect(text).toContain(`Can&#x27;t check GitHub Last checked ${clock(28)}`);
-		expect(html).toMatch(/class="status"[^>]*data-tone="warn"|data-tone="warn"[^>]*class="status"/);
-		expect(html).toContain('<header class="hero">');
+		expect(html).toMatch(/<button[^>]*data-tone="warn"/);
+		expect(html).not.toMatch(/<header[^>]*data-tone="/);
 		expect(text).not.toContain("All clear");
 	});
 
@@ -288,7 +288,7 @@ describe("Home", () => {
 		expect(text).toMatch(
 			/1 thing needs you Can&#x27;t check GitHub\. Last checked \S+ Issue #7 shop PR to review/,
 		);
-		expect(html).toContain('<header class="hero">');
+		expect(html).not.toMatch(/<header[^>]*data-tone="/);
 	});
 
 	it("folds what needs nothing from you, unless nothing waits or the factory is off", () => {
@@ -298,7 +298,7 @@ describe("Home", () => {
 		const openGroups = (tries: Try[], factoryOn: boolean) =>
 			[
 				...screen(tries, { queue, factoryOn }).html.matchAll(
-					/class="group"( open="")?><summary>([^<]+)/g,
+					/<details[^>]*?( open="")?><summary[^>]*>([^<]+)/g,
 				),
 			]
 				.filter(([, open]) => open)
@@ -325,7 +325,7 @@ describe("Home", () => {
 		);
 
 		expect(html).toContain("The gh command is signed out.");
-		expect(html).toContain("<code>gh auth login</code>");
+		expect(html).toMatch(/<code[^>]*>gh auth login<\/code>/);
 	});
 
 	it("shows words from a log as text, never as markup", () => {
