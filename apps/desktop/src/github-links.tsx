@@ -10,7 +10,11 @@ export function IssueLink({ of: { project, issue } }: { of: Pick<Try, "project" 
 	);
 }
 
-export function PullRequestLink({ of: { project, pullRequest } }: { of: Try }) {
+export function PullRequestLink({
+	of: { project, pullRequest },
+}: {
+	of: Pick<Try, "project" | "pullRequest">;
+}) {
 	return pullRequest === null ? null : (
 		<a href={`https://github.com/${project}/pull/${pullRequest}`} rel="noreferrer">
 			PR #{pullRequest}

@@ -114,6 +114,26 @@ describe("the opened task", () => {
 		expect(opened()).toBe("Export notes");
 	});
 
+	it.each([
+		{ why: "never started", tries: [] },
+		{ why: "starts again", tries: [aTry({ issue: "41", state: "stopped", endedAt: at(5) })] },
+	])("links to your own pull request for an issue that $why, until it closes", ({ tries }) => {
+		const queue = [{ project: "acme/shop", issue: "41", title: "Shortcuts" }];
+		const more = { projects: ["acme/shop"], queue };
+		const link = () => pane()?.querySelector<HTMLAnchorElement>('a[href$="/acme/shop/pull/44"]');
+
+		show(tries, { ...more, outside: [outsideWork()] });
+		press("Has PR #44");
+
+		expect(pane()?.textContent).toContain("Already has PR #44");
+		expect(link()).toBeTruthy();
+
+		show(tries, more);
+
+		expect(pane()?.textContent).not.toContain("Already has");
+		expect(link()).toBeNull();
+	});
+
 	it("can be your own pull request, until it is merged", () => {
 		const own = () => document.querySelector('[aria-label="Opened pull request"] h1')?.textContent;
 

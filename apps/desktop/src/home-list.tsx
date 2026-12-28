@@ -4,7 +4,7 @@ import { CopyCommand } from "./copy-command.tsx";
 import { duration, projectName } from "./format.ts";
 import { freshnessOf, lastChecked } from "./status-line.tsx";
 import { Group, Line, OutsideLine, OutsideRow, TaskLine, WaitingRow } from "./list-rows.tsx";
-import { outsideKey, waitsForYou } from "./outside-view.ts";
+import { outsideKey, waitsForYou, workOn } from "./outside-view.ts";
 import { finishedAt, isRunning, waitsSince } from "./task-view.ts";
 
 // `since` is when it started to wait or to run.
@@ -67,7 +67,7 @@ type Props = {
 
 export function HomeList({ groups, snapshot, colours, now, opened, onOpen }: Props) {
 	const { waiting, running, queue, finished } = groups;
-	const { factoryOn, unread } = snapshot;
+	const { factoryOn, unread, outside } = snapshot;
 	const isClear = waiting.length === 0;
 	const rowOf = (key: string) => ({
 		row: key,
@@ -118,15 +118,20 @@ export function HomeList({ groups, snapshot, colours, now, opened, onOpen }: Pro
 				isOpen={isClear || !factoryOn}
 				note={factoryOn ? null : <FactoryOff count={queue.length} />}
 			>
-				{queue.map((issue) => (
-					<Line
-						key={keyOf(issue)}
-						icon="queued"
-						title={issue.title}
-						spoken={projectName(issue.project)}
-						{...rowOf(keyOf(issue))}
-					/>
-				))}
+				{queue.map((issue) => {
+					const work = workOn(outside, issue);
+
+					return (
+						<Line
+							key={keyOf(issue)}
+							icon="queued"
+							title={issue.title}
+							spoken={projectName(issue.project)}
+							aside={work && `Has PR #${work.pullRequest}`}
+							{...rowOf(keyOf(issue))}
+						/>
+					);
+				})}
 			</Group>
 			<Group name="Recently finished" count={finished.length} isOpen={isClear}>
 				{finished.map((task) => (

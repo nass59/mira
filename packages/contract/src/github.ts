@@ -39,7 +39,7 @@ export const YOURS_QUERY = `query {
 				number title isDraft createdAt headRefName
 				repository { nameWithOwner createdAt pushedAt owner { login } }
 				statusCheckRollup { state }
-				closingIssuesReferences(first: 1) { nodes { number repository { nameWithOwner } } }
+				closingIssuesReferences(first: 20) { nodes { number repository { nameWithOwner } } }
 				timelineItems(itemTypes: READY_FOR_REVIEW_EVENT, last: 1) {
 					nodes { ... on ReadyForReviewEvent { createdAt } }
 				}
@@ -155,7 +155,6 @@ const CI_RESULTS = {
 
 function pullRequestOf(found: z.infer<typeof pullRequestSchema>): PullRequest {
 	const project = found.repository.nameWithOwner;
-	const [closes] = found.closingIssuesReferences.nodes;
 	const readyAt = found.timelineItems.nodes[0]?.createdAt;
 
 	return {
@@ -165,7 +164,9 @@ function pullRequestOf(found: z.infer<typeof pullRequestSchema>): PullRequest {
 			pullRequest: found.number,
 			title: found.title,
 			// One of another project has a number that means nothing here.
-			issue: closes?.repository.nameWithOwner === project ? String(closes.number) : null,
+			issues: found.closingIssuesReferences.nodes
+				.filter(({ repository }) => repository.nameWithOwner === project)
+				.map((issue) => String(issue.number)),
 			ci: found.statusCheckRollup === null ? null : CI_RESULTS[found.statusCheckRollup.state],
 			isDraft: found.isDraft,
 			since: found.isDraft ? found.createdAt : (readyAt ?? found.createdAt),

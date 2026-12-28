@@ -78,8 +78,8 @@ export const outsideWorkSchema = z.object({
 	project: z.string(),
 	pullRequest: z.number(),
 	title: z.string(),
-	// The one it closes. Null when GitHub knows of none in the same project.
-	issue: z.string().nullable(),
+	// Those of the same project it closes when merged.
+	issues: z.array(z.string()),
 	// Null when it has no checks.
 	ci: z.enum(["running", "passed", "failed"]).nullable(),
 	// One that is not a draft waits for you.

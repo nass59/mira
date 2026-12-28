@@ -15,7 +15,7 @@ type Props = {
 };
 
 export function OutsidePage({ work, colour = "project-other", now }: Props) {
-	const { project, title, issue, isDraft, since } = work;
+	const { project, title, issues, isDraft, since } = work;
 	const { label, tone } = standingOf(work);
 	const ci = ciOf(work);
 
@@ -33,7 +33,9 @@ export function OutsidePage({ work, colour = "project-other", now }: Props) {
 						<Swatch colour={colour} />
 						{projectName(project)}
 					</span>
-					{issue === null ? null : <IssueLink of={{ project, issue }} />}
+					{issues.map((issue) => (
+						<IssueLink key={issue} of={{ project, issue }} />
+					))}
 					<span>{OUTSIDE}</span>
 				</p>
 			</PageTop>
