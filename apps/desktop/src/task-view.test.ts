@@ -1,3 +1,4 @@
+import type { Step } from "@mira/contract/api";
 import { describe, expect, it } from "vite-plus/test";
 import {
 	costOn,
@@ -5,8 +6,9 @@ import {
 	liveOf,
 	mainActionOf,
 	outcomeOf,
-	stationsOf,
-	timesSentBack,
+	tellingStep,
+	timeOf,
+	toComeOf,
 } from "./task-view.ts";
 import { at, passed, step, aTry } from "./test-tries.ts";
 
@@ -21,58 +23,75 @@ const sentBack = aTry({
 	],
 });
 
-describe("the line of steps", () => {
-	it("goes back to implement after a review, and adds up the time and cost of both runs", () => {
-		const stations = stationsOf(sentBack, now(14));
+describe("the steps still to come", () => {
+	const after = (...steps: Step[]) => toComeOf(aTry({ steps }));
 
-		expect(stations.map(({ name, state, note }) => [name, state, note])).toEqual([
-			["Triage", "done", "1m · $0.25"],
-			["Implement", "current", "12m · $3.00"],
-			["Review", "again", "runs again"],
-			["Pull request", "todo", "not started"],
+	it("are those after the running one, a review that runs again included", () => {
+		expect(toComeOf(sentBack)).toEqual(["review", "pr"]);
+	});
+
+	it("have the architect only once triage chose it", () => {
+		expect(after(step("triage", 0))).toEqual(["implement", "review", "pr"]);
+		expect(after(passed("triage", 0, 1, 0.25, "architect"))).toEqual([
+			"architect",
+			"implement",
+			"review",
+			"pr",
 		]);
-		expect(timesSentBack(sentBack)).toBe(1);
 	});
 
-	it("puts the architect between triage and implement, only for a try that had one", () => {
-		const steps = [passed("triage", 0, 1, 0.25, "architect"), step("architect", 1)];
+	it("start with a failed step that will run again", () => {
+		const failed = step("review", 0, { endedAt: at(1) });
 
-		expect(stationsOf(aTry({ steps }), now(3)).map(({ name, state }) => [name, state])).toEqual([
-			["Triage", "done"],
-			["Architect", "current"],
-			["Implement", "todo"],
-			["Review", "todo"],
-			["Pull request", "todo"],
-		]);
-		expect(stationsOf(sentBack, now(14)).map(({ name }) => name)).not.toContain("Architect");
+		expect(toComeOf(aTry({ state: "paused", steps: [failed] }))).toEqual(["review", "pr"]);
 	});
 
-	it.each(["triage", "architect"])("says that %s needs an answer when it ends the try", (stage) => {
-		const asks = passed(stage, 0, 1, 0.25, "end");
-		const ended = aTry({ state: "needs_info", steps: [asks] });
+	it("are none for a try that is over, or a project's own stages", () => {
+		expect(toComeOf({ ...sentBack, state: "interrupted" })).toEqual([]);
+		expect(after(step("ping", 0))).toEqual([]);
+	});
+});
 
-		expect(outcomeOf(asks, ended).text).toBe("Needs an answer from you");
+describe("how long a step took", () => {
+	const cut = step("implement", 4, { lastAction: { at: at(9), tool: "Bash", summary: "ls" } });
+
+	it("counts until now while it runs", () => {
+		expect(timeOf(cut, aTry({ steps: [cut] }), now(60))).toBe(56 * 60_000);
 	});
 
-	it.each(["failed", "handed_back", "stopped", "interrupted"] as const)(
-		"marks where a try that ended as %s broke off",
+	it.each(["interrupted", "merged"] as const)(
+		"stops at the last sign of life of a try that is %s without an end in its log",
 		(state) => {
-			const ended = aTry({ state, endedAt: at(9), steps: [step("implement", 4)] });
-
-			expect(stationsOf(ended, now(60)).map((station) => [station.state, station.note])).toEqual([
-				["skipped", "not needed"],
-				["broken", "5m"],
-				["todo", "not started"],
-				["todo", "not started"],
-			]);
+			expect(timeOf(cut, aTry({ state, steps: [cut] }), now(600))).toBe(5 * 60_000);
 		},
 	);
+});
 
-	it("shows only a project's own stages when it uses none of the usual ones", () => {
-		const stations = stationsOf(aTry({ steps: [step("ping", 0)] }), now(1));
+describe("the step that explains how a try stands", () => {
+	const implement = passed("implement", 0, 5, 2, "review");
+	const review = passed("review", 5, 6, 1, "pr");
 
-		expect(stations.map((station) => station.name)).toEqual(["ping"]);
+	it("is the last one", () => {
+		expect(tellingStep(aTry({ steps: [implement, review] }))).toBe(1);
 	});
+
+	it("is the one before the pull request was opened", () => {
+		expect(tellingStep(aTry({ steps: [implement, review, passed("pr", 6, 7, 0.1, "end")] }))).toBe(
+			1,
+		);
+	});
+
+	it("is the pull request's when that failed", () => {
+		expect(tellingStep(aTry({ steps: [review, step("pr", 6, { endedAt: at(7) })] }))).toBe(1);
+	});
+});
+
+it.each(["triage", "architect"])("says that %s needs an answer when it ends the try", (stage) => {
+	const asks = passed(stage, 0, 1, 0.25, "end");
+
+	expect(outcomeOf(asks, aTry({ state: "needs_info", steps: [asks] })).text).toBe(
+		"Needs an answer from you",
+	);
 });
 
 describe("what the agent is doing", () => {

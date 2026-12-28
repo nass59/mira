@@ -36,6 +36,7 @@ export function Screens({ core, status, snapshot, now }: Props) {
 	// Kept between ticks of the clock: an opened task reads its logs again when its object changes.
 	const tasks = useMemo(() => tasksOf(snapshot?.tries ?? []), [snapshot]);
 	const colours = projectColours(tries);
+	const openedTask = tasks.find((task) => task.key === opened);
 
 	return (
 		// The window has no title bar of its own, so its empty edges move it.
@@ -75,7 +76,8 @@ export function Screens({ core, status, snapshot, now }: Props) {
 			</main>
 			<TaskStory
 				core={core}
-				task={tasks.find((task) => task.key === opened)}
+				task={openedTask}
+				colour={openedTask && colours.get(openedTask.project)}
 				now={now}
 				onClose={() => setOpened(null)}
 			/>

@@ -85,12 +85,19 @@ export function StateIcon({ of, tone, isSolid = false }: Props) {
 			data-solid={isSolid}
 			aria-hidden="true"
 		>
-			<svg
-				viewBox="0 0 16 16"
-				className="size-4 fill-none stroke-current stroke-[1.6] [stroke-linecap:round] [stroke-linejoin:round]"
-			>
-				{ICONS[of]}
-			</svg>
+			<Glyph of={of} />
 		</span>
+	);
+}
+
+export function Glyph({ of }: { of: Icon }) {
+	return (
+		<svg
+			viewBox="0 0 16 16"
+			className="size-4 flex-none fill-none stroke-current stroke-[1.6] [stroke-linecap:round] [stroke-linejoin:round]"
+			aria-hidden="true"
+		>
+			{ICONS[of]}
+		</svg>
 	);
 }

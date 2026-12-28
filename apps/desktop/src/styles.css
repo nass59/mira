@@ -17,9 +17,11 @@
 	--text-xs: 12.5px;
 	--text-sm: 13px;
 	--text-base: 14px;
+	--text-md: 15.5px;
 	--text-lg: 17px;
 	--text-xl: 21px;
 	--text-2xl: 24px;
+	--text-3xl: 32px;
 
 	--radius-sm: 8px;
 	--radius-md: 10px;
@@ -73,15 +75,6 @@
 
 /* What is inside main when Home shows its two panes. */
 @custom-variant panes (&:has(> [data-full="panes"]));
-
-/* Facts beside a task or the days of History. Beside Home's list there is only room for one column. */
-@custom-variant split {
-	@media (width >= 1081px) {
-		&:not([data-beside] *) {
-			@slot;
-		}
-	}
-}
 
 /* World's CSS and ui-sdk's parts read these too. */
 :root {
@@ -182,7 +175,7 @@
 	}
 
 	.markdown :is(h1, h2, h3, h4) {
-		font-size: 14px;
+		font-size: 1em;
 		font-weight: 650;
 		letter-spacing: 0;
 	}

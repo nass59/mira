@@ -27,7 +27,7 @@ export function History({ tries, now, onOpen }: Props) {
 					Tasks appear here once the factory starts them.
 				</p>
 			) : (
-				<div className="grid grid-cols-1 gap-x-7 split:grid-cols-[minmax(0,1fr)_288px] split:grid-rows-[max-content_1fr]">
+				<div className="grid grid-cols-1 gap-x-7 wide:grid-cols-[minmax(0,1fr)_288px] wide:grid-rows-[max-content_1fr]">
 					<Costs tries={tries} now={now} />
 					<Days tasks={tasks} now={now} onOpen={onOpen} />
 				</div>
@@ -63,7 +63,7 @@ function Costs({ tries, now }: Omit<Props, "onOpen">) {
 	days.sort((a, b) => Date.parse(b.key) - Date.parse(a.key));
 
 	return (
-		<div className="split:col-start-2 split:row-span-2 split:row-start-1 split:[&>:first-child>h2]:mt-0">
+		<div className="wide:col-start-2 wide:row-span-2 wide:row-start-1 wide:[&>:first-child>h2]:mt-0">
 			<section aria-labelledby="by-project">
 				<h2 id="by-project" className="mt-3.5 mb-2.5">
 					Cost by project
@@ -100,7 +100,7 @@ function Days({ tasks, now, onOpen }: Omit<Props, "tries"> & { tasks: Task[] }) 
 	}
 
 	return (
-		<div className="split:[&>:first-child>h2]:mt-0">
+		<div className="wide:[&>:first-child>h2]:mt-0">
 			{[...days].map(([day, started]) => (
 				<section key={day} aria-label={dayName(day, now)}>
 					<h2 className="mt-3.5 mb-2.5">
