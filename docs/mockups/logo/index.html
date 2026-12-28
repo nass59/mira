@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>Mira's logo: three directions</title>
+		<style>
+			body { margin: 0; padding: 32px; font: 14px/1.45 system-ui, sans-serif; background: #fff; color: #17161a; }
+			h1 { font-size: 22px; margin: 0 0 4px; }
+			h2 { font-size: 17px; margin: 32px 0 2px; }
+			p { margin: 0 0 12px; max-width: 76ch; }
+			.themes { display: grid; grid-template-columns: repeat(2, max-content); gap: 12px; overflow-x: auto; }
+			.theme { padding: 20px; border-radius: 18px; }
+			.light { background: #e9e7e3; color: #17161a; }
+			.dark { background: #070708; color: #f5f5f6; }
+			.sizes { display: flex; align-items: end; gap: 16px; }
+			figure { margin: 0; text-align: center; font-size: 12.5px; }
+			figure img { display: block; margin: 0 auto 6px; }
+			.sidebar { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; font-size: 17px; font-weight: 600; }
+		</style>
+	</head>
+	<body>
+		<h1>Mira's logo: three directions</h1>
+		<p>Each on light and dark, in the sidebar and at 16, 32, 128 and 512 px. Orange is only the small part: what waits for you. Nassim chose A.</p>
+		<main></main>
+		<script>
+			const LOGOS = [
+				["A", "fold", "Fold", "An M folded from one strip, with what waits for you above it."],
+				["B", "look", "Look", "Mira means “look”: an eye that turns to what waits for you."],
+				["C", "crate", "Crate", "World's crate, open. Its two sides make an M, and a task sits above."],
+			];
+			const image = (file, size) => `<img src="${file}.svg" width="${size}" height="${size}" alt="" />`;
+			const theme = (file, name) => `<div class="theme ${name}">
+				<div class="sidebar">${image(file, 28)} Mira</div>
+				<div class="sizes">${[16, 32, 128, 512].map((size) => `<figure>${image(file, size)}${size}</figure>`).join("")}</div>
+			</div>`;
+
+			document.querySelector("main").innerHTML = LOGOS.map(
+				([letter, file, name, idea]) => `<section><h2>${letter}. ${name}</h2><p>${idea}</p>
+				<div class="themes">${theme(file, "light")}${theme(file, "dark")}</div></section>`,
+			).join("");
+		</script>
+	</body>
+</html>
