@@ -19,6 +19,8 @@ import { FILTERS, type Filter, isFilter } from "./history-filters.ts";
 import { amountText, sinceOf, totalCost } from "./task-view.ts";
 
 type Props = {
+	// The key of the task to start on, in place of the costs.
+	start?: string | undefined;
 	core: Handshake | undefined;
 	tries: Try[];
 	tasks: Task[];
@@ -29,8 +31,8 @@ type Props = {
 // Not a task's key: those are `owner/repo#issue`.
 const COSTS = "costs";
 
-export function History({ core, tries, tasks, colours, now }: Props) {
-	const [chosen, setChosen] = useState({ key: COSTS, isReading: false });
+export function History({ start, core, tries, tasks, colours, now }: Props) {
+	const [chosen, setChosen] = useState({ key: start ?? COSTS, isReading: start !== undefined });
 	const [filter, setFilter] = useState<Filter>("all");
 	const listed = tasks.filter(FILTERS[filter].matches);
 	const task = tasks.find(({ key }) => key === chosen.key);

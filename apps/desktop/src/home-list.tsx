@@ -10,12 +10,16 @@ export type Groups = { waiting: Task[]; running: Task[]; queue: QueuedIssue[]; f
 
 const FINISHED_SHOWN = 10;
 
+const isGoing = ({ latest }: Task) => isRunning(latest) || latest.state === "ci";
+
+// In a group that Home never folds or cuts. History has every task.
+export const isOnHome = (task: Task) => task.latest.needsYou || isGoing(task);
+
 // Every task is in one group at most: a finished one that starts again is only in Up next.
 export function groupsOf(tasks: Task[], queue: QueuedIssue[]): Groups {
 	const queued = new Set(queue.map(keyOf));
 	const waiting = tasks.filter(({ latest }) => latest.needsYou);
 	const others = tasks.filter(({ latest }) => !latest.needsYou);
-	const isGoing = ({ latest }: Task) => isRunning(latest) || latest.state === "ci";
 
 	return {
 		waiting: waiting.sort((a, b) => waitsSince(a.latest) - waitsSince(b.latest)),

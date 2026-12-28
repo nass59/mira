@@ -1,18 +1,18 @@
 import type { Snapshot, Try } from "@mira/contract/api";
 import type { Task } from "@mira/core/tasks";
 import { Listbox, ListboxItem } from "@ui-sdk/react/listbox";
-import type { ReactNode } from "react";
 import logo from "../src-tauri/icons/128x128.png?no-inline";
+import { Find } from "./find.tsx";
 import { projectName, usd } from "./format.ts";
+import { type Screen, SCREEN_NAMES, ScreenIcon, SCREENS } from "./screen-icon.tsx";
 import { StatusLine } from "./status-line.tsx";
 import { Swatch } from "./swatch.tsx";
 import { costOn, dailyLimits, startedOn } from "./task-view.ts";
 
-export type Screen = "home" | "world" | "history";
-
 type Props = {
 	screen: Screen;
 	onScreen: (screen: Screen) => void;
+	onTask: (task: Task) => void;
 	tries: Try[];
 	tasks: Task[];
 	// Undefined until the core answers.
@@ -26,27 +26,6 @@ type Props = {
 // Not a project's name: those are `owner/repo`.
 const ALL = "all";
 
-const SCREENS: Record<Screen, string> = { home: "Home", world: "World", history: "History" };
-
-const ICONS: Record<Screen, ReactNode> = {
-	home: (
-		<path d="M8 1.6 1.8 6.7v6.2c0 .8.6 1.4 1.4 1.4h2.9v-3.8h3.8v3.8h2.9c.8 0 1.4-.6 1.4-1.4V6.7z" />
-	),
-	world: (
-		<>
-			<path d="M8 1.3 14.3 4.7 8 8.1 1.7 4.7z" />
-			<path d="M1.5 6 7.4 9.2v5.5L1.5 11.5z" opacity=".75" />
-			<path d="M14.5 6 8.6 9.2v5.5l5.9-3.2z" opacity=".5" />
-		</>
-	),
-	history: (
-		<path
-			d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM7.2 4.5h1.6v3.2l2.2 1.5-.9 1.3-2.9-2z"
-			fillRule="evenodd"
-		/>
-	),
-};
-
 // Only the screen has a filled row, so it is clear where you are. The project is a filter on it.
 const ITEM =
 	"flex min-h-8.5 items-center gap-2.75 rounded-md px-2.5 py-1 text-start font-medium text-soft hover:bg-hover hover:text-ink";
@@ -54,6 +33,7 @@ const ITEM =
 export function Sidebar({
 	screen,
 	onScreen,
+	onTask,
 	tries,
 	tasks,
 	snapshot,
@@ -76,8 +56,16 @@ export function Sidebar({
 				<img src={logo} alt="" className="pointer-events-none size-7" />
 				Mira
 			</p>
+			<Find
+				tasks={tasks}
+				projects={projects}
+				colours={colours}
+				onScreen={onScreen}
+				onProject={onProject}
+				onTask={onTask}
+			/>
 			<nav aria-label="Screens" className="grid flex-none gap-0.5">
-				{(["home", "world", "history"] as const).map((name, index) => (
+				{SCREENS.map((name, index) => (
 					<button
 						key={name}
 						type="button"
@@ -88,10 +76,8 @@ export function Sidebar({
 						title={`⌘${index + 1}`}
 						onClick={() => onScreen(name)}
 					>
-						<svg viewBox="0 0 16 16" className="size-4 fill-current" aria-hidden="true">
-							{ICONS[name]}
-						</svg>
-						{SCREENS[name]}
+						<ScreenIcon of={name} />
+						{SCREEN_NAMES[name]}
 						{name === "home" ? (
 							<Waiting count={project === null ? waiting.length : waitingIn(project)} />
 						) : null}

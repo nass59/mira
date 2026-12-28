@@ -7,8 +7,10 @@ import type { CoreStatus } from "./core-connection.ts";
 import { CrashGuard } from "./crash-guard.tsx";
 import { History } from "./history.tsx";
 import { Home } from "./home.tsx";
+import { isOnHome } from "./home-list.tsx";
 import { Notice } from "./notice.tsx";
-import { type Screen, Sidebar } from "./sidebar.tsx";
+import type { Screen } from "./screen-icon.tsx";
+import { Sidebar } from "./sidebar.tsx";
 import { TaskStory } from "./task-story.tsx";
 import { projectColours } from "./world/colours.ts";
 import { World } from "./world/world.tsx";
@@ -29,14 +31,34 @@ const MAIN = [
 	"panes:gap-2 panes:overflow-hidden panes:rounded-none panes:border-0 panes:bg-transparent panes:p-0",
 ].join(" ");
 
+// `task` is the key of the one to start on, and `visit` counts the times you went somewhere.
+type Place = { screen: Screen; task?: string; visit: number };
+
 export function Screens({ core, status, snapshot, now }: Props) {
-	const [screen, setScreen] = useState<Screen>("home");
+	const [{ screen, task: start, visit }, setPlace] = useState<Place>({ screen: "home", visit: 0 });
 	const [project, setProject] = useState<string | null>(null);
 	const [opened, setOpened] = useState<string | null>(null);
 	const tries = snapshot?.tries ?? [];
 	// Kept between ticks of the clock: an opened task reads its logs again when its object changes.
 	const tasks = useMemo(() => tasksOf(snapshot?.tries ?? []), [snapshot]);
 	const colours = projectColours(tries);
+
+	function setScreen(next: Screen) {
+		setPlace((place) => (place.screen === next ? place : { screen: next, visit: place.visit + 1 }));
+	}
+
+	// Beside its list, whatever this screen and its filters showed.
+	function goToTask(task: Task) {
+		if (project !== null && project !== task.project) {
+			setProject(null);
+		}
+
+		setPlace((place) => ({
+			screen: isOnHome(task) ? "home" : "history",
+			task: task.key,
+			visit: place.visit + 1,
+		}));
+	}
 
 	useShortcut("mod+1", () => setScreen("home"));
 	useShortcut("mod+2", () => setScreen("world"));
@@ -53,6 +75,7 @@ export function Screens({ core, status, snapshot, now }: Props) {
 			<Sidebar
 				screen={screen}
 				onScreen={setScreen}
+				onTask={goToTask}
 				tries={tries}
 				tasks={tasks}
 				snapshot={snapshot}
@@ -61,8 +84,8 @@ export function Screens({ core, status, snapshot, now }: Props) {
 				colours={colours}
 				now={now}
 			/>
-			{/* A new screen starts at its top. */}
-			<main key={screen} className={MAIN}>
+			{/* A new visit starts at the top. */}
+			<main key={visit} className={MAIN}>
 				<Notices status={status} problems={snapshot?.problems ?? []} />
 				{snapshot === undefined ? (
 					<h1>Reading the factory's logs…</h1>
@@ -70,6 +93,7 @@ export function Screens({ core, status, snapshot, now }: Props) {
 					<CrashGuard heading={<h1>This screen hit a problem</h1>}>
 						<Shown
 							screen={screen}
+							start={start}
 							core={core}
 							colours={colours}
 							tasks={project === null ? tasks : tasks.filter((task) => task.project === project)}
@@ -100,6 +124,7 @@ const ofProject = (snapshot: Snapshot, project: string): Snapshot => ({
 
 type ShownProps = {
 	screen: Screen;
+	start: string | undefined;
 	core: Handshake | undefined;
 	colours: ReadonlyMap<string, string>;
 	tasks: Task[];
@@ -108,15 +133,31 @@ type ShownProps = {
 	onOpen: (key: string) => void;
 };
 
-function Shown({ screen, core, colours, tasks, snapshot, now, onOpen }: ShownProps) {
+function Shown({ screen, start, core, colours, tasks, snapshot, now, onOpen }: ShownProps) {
 	switch (screen) {
 		case "home":
-			return <Home core={core} tasks={tasks} snapshot={snapshot} colours={colours} now={now} />;
+			return (
+				<Home
+					start={start}
+					core={core}
+					tasks={tasks}
+					snapshot={snapshot}
+					colours={colours}
+					now={now}
+				/>
+			);
 		case "world":
 			return <World core={core} snapshot={snapshot} colours={colours} now={now} onOpen={onOpen} />;
 		case "history":
 			return (
-				<History core={core} tries={snapshot.tries} tasks={tasks} colours={colours} now={now} />
+				<History
+					start={start}
+					core={core}
+					tries={snapshot.tries}
+					tasks={tasks}
+					colours={colours}
+					now={now}
+				/>
 			);
 	}
 }
