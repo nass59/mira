@@ -1,6 +1,6 @@
 import type { Snapshot, Try } from "@mira/contract/api";
 import type { Task } from "@mira/core/tasks";
-import logo from "../src-tauri/icons/128x128.png?no-inline";
+import logo from "../src-tauri/icons/icon.svg?no-inline";
 import { Find } from "./find.tsx";
 import { usd } from "./format.ts";
 import { waitsForYou } from "./outside-view.ts";
