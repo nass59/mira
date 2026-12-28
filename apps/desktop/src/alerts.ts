@@ -32,8 +32,9 @@ export async function onAlertClick(onOpen: (announced: Announced) => void): Prom
 	await onAction(({ notification }) => {
 		comeForward().catch(console.error);
 
-		if (notification !== null) {
-			// Safe: `notify` sent it, and the shell hands it back as it was.
+		// One about the whole factory has nothing to open.
+		if (notification !== null && "key" in notification.extra) {
+			// Safe: Mira sent it, and the shell hands it back as it was.
 			onOpen(notification.extra as Announced);
 		}
 	});
