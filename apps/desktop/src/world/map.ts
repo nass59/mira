@@ -1,4 +1,4 @@
-import type { Task } from "@mira/contract/api";
+import type { Try } from "@mira/contract/api";
 import type { Point } from "./iso.tsx";
 
 // Where everything stands on the island. Heights: the yard is 6 below the factory's floor.
@@ -31,10 +31,10 @@ export type Rooms = readonly Room[];
 const ROOMS: Rooms = [TRIAGE, IMPLEMENT, REVIEW, SHIP];
 const ROOMS_WITH_ARCHITECT: Rooms = [TRIAGE, ARCHITECT, SMALL_IMPLEMENT, REVIEW, SHIP];
 
-// Always one of the same two lists, so what is drawn once stays drawn. The architect has a room only where a task
-// shown went through it. O(n) in steps over all tasks, on every tick of the clock.
-export function roomsFor(tasks: Task[]): Rooms {
-	const hasArchitect = tasks.some(({ steps }) => steps.some(({ stage }) => stage === "architect"));
+// Always one of the same two lists, so what is drawn once stays drawn. The architect has a room only where a try
+// shown went through it. O(n) in steps over all tries, on every tick of the clock.
+export function roomsFor(tries: Try[]): Rooms {
+	const hasArchitect = tries.some(({ steps }) => steps.some(({ stage }) => stage === "architect"));
 
 	return hasArchitect ? ROOMS_WITH_ARCHITECT : ROOMS;
 }

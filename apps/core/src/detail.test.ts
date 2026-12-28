@@ -1,6 +1,6 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { type TaskDetail, taskDetailSchema } from "@mira/contract/api";
+import { type TryDetail, tryDetailSchema } from "@mira/contract/api";
 import { describe, expect, it } from "vite-plus/test";
 import { PID, PORT, request, startCore } from "./test-core.ts";
 
@@ -14,13 +14,13 @@ const runStarted = (minute: number, stage: string) => ({
 	stage,
 });
 
-async function detailOf(core: ReturnType<typeof startCore>, id: string): Promise<TaskDetail> {
-	const response = await core.handler(request(`/tasks/${id}`), PORT);
+async function detailOf(core: ReturnType<typeof startCore>, id: string): Promise<TryDetail> {
+	const response = await core.handler(request(`/tries/${id}`), PORT);
 
-	return taskDetailSchema.parse(await response.json());
+	return tryDetailSchema.parse(await response.json());
 }
 
-describe("the detail of one task", () => {
+describe("the detail of one try", () => {
 	it("gives each step its report, failure, checks and actions, in order", async () => {
 		const core = startCore();
 		const checks = [
@@ -29,7 +29,7 @@ describe("the detail of one task", () => {
 		];
 
 		core.write(
-			"task-a",
+			"try-a",
 			started,
 			runStarted(1, "triage"),
 			{ ts: at(2), type: "run.finished", next: "implement", summary: "**Ready.**" },
@@ -40,7 +40,7 @@ describe("the detail of one task", () => {
 			runStarted(6, "implement"),
 		);
 
-		expect(await detailOf(core, "task-a")).toEqual({
+		expect(await detailOf(core, "try-a")).toEqual({
 			reason: null,
 			estimate: null,
 			steps: [
@@ -66,7 +66,7 @@ describe("the detail of one task", () => {
 		const core = startCore();
 
 		core.write(
-			"task-a",
+			"try-a",
 			started,
 			runStarted(1, "triage"),
 			{ ts: at(2), type: "run.finished", next: "implement", ...given },
@@ -74,26 +74,26 @@ describe("the detail of one task", () => {
 			{ ts: at(4), type: "run.finished", next: "review" },
 		);
 
-		expect((await detailOf(core, "task-a")).estimate).toEqual({
+		expect((await detailOf(core, "try-a")).estimate).toEqual({
 			pointsWhy: null,
 			riskWhy: null,
 			...given,
 		});
 	});
 
-	it("says why a task was refused, or broke off", async () => {
+	it("says why a try was refused, or broke off", async () => {
 		const core = startCore();
 
-		core.write("task-a", { ...started, type: "delivery.refused", why: "the daily limit" });
-		core.write("task-b", started, {
+		core.write("try-a", { ...started, type: "delivery.refused", why: "the daily limit" });
+		core.write("try-b", started, {
 			ts: at(1),
 			type: "delivery.finished",
 			outcome: "failed",
 			error: "gh failed",
 		});
 
-		expect((await detailOf(core, "task-a")).reason).toBe("the daily limit");
-		expect((await detailOf(core, "task-b")).reason).toBe("gh failed");
+		expect((await detailOf(core, "try-a")).reason).toBe("the daily limit");
+		expect((await detailOf(core, "try-b")).reason).toBe("gh failed");
 	});
 
 	it.each(["nope", "..", "..%2Fsecret", "%2e%2e/secret", ""])(
@@ -101,10 +101,10 @@ describe("the detail of one task", () => {
 		async (id) => {
 			const core = startCore();
 
-			core.write("task-a", started);
+			core.write("try-a", started);
 			writeFileSync(join(core.home, "events.jsonl"), `${JSON.stringify(started)}\n`);
 
-			expect((await core.handler(request(`/tasks/${id}`), PORT)).status).toBe(404);
+			expect((await core.handler(request(`/tries/${id}`), PORT)).status).toBe(404);
 		},
 	);
 });

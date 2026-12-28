@@ -1,4 +1,4 @@
-import type { Snapshot, Task } from "@mira/contract/api";
+import type { Snapshot, Try } from "@mira/contract/api";
 import { Listbox, ListboxItem } from "@ui-sdk/react/listbox";
 import { projectName, usd } from "./format.ts";
 import { StatusLine } from "./status-line.tsx";
@@ -9,7 +9,7 @@ export type Screen = "now" | "world" | "history";
 type Props = {
 	screen: Screen;
 	onScreen: (screen: Screen) => void;
-	tasks: Task[];
+	tries: Try[];
 	// Undefined until the core answers.
 	snapshot: Pick<Snapshot, "github" | "factoryOn"> | undefined;
 	project: string | null;
@@ -27,15 +27,15 @@ const SCREENS: Record<Screen, string> = { now: "Now", world: "World", history: "
 export function Sidebar({
 	screen,
 	onScreen,
-	tasks,
+	tries,
 	snapshot,
 	project,
 	onProject,
 	colours,
 	now,
 }: Props) {
-	const projects = [...new Set(tasks.map((task) => task.project))].sort();
-	const running = tasks.filter(isRunning);
+	const projects = [...new Set(tries.map((aTry) => aTry.project))].sort();
+	const running = tries.filter(isRunning);
 
 	return (
 		<aside className="sidebar">
@@ -68,12 +68,12 @@ export function Sidebar({
 							value={name}
 							label={projectName(name)}
 							colour={colours?.get(name)}
-							running={running.filter((task) => task.project === name).length}
+							running={running.filter((aTry) => aTry.project === name).length}
 						/>
 					))}
 				</Listbox>
 			</section>
-			<Today tasks={tasks} project={project} now={now} />
+			<Today tries={tries} project={project} now={now} />
 			{snapshot === undefined ? null : (
 				<StatusLine github={snapshot.github} factoryOn={snapshot.factoryOn} now={now} />
 			)}
@@ -81,9 +81,9 @@ export function Sidebar({
 	);
 }
 
-function Today({ tasks, project, now }: Pick<Props, "tasks" | "project" | "now">) {
-	const spent = costOn(tasks, now);
-	const limits = dailyLimits(tasks, project);
+function Today({ tries, project, now }: Pick<Props, "tries" | "project" | "now">) {
+	const spent = costOn(tries, now);
+	const limits = dailyLimits(tries, project);
 
 	if (limits === undefined) {
 		return (
@@ -95,7 +95,7 @@ function Today({ tasks, project, now }: Pick<Props, "tasks" | "project" | "now">
 		);
 	}
 
-	const started = startedOn(tasks, now);
+	const started = startedOn(tries, now);
 
 	return (
 		<div className="today">
@@ -109,9 +109,9 @@ function Today({ tasks, project, now }: Pick<Props, "tasks" | "project" | "now">
 			<Gauge
 				label="Tries today"
 				value={started}
-				max={limits.tasks}
+				max={limits.tries}
 				text={`${started}`}
-				of={`${limits.tasks}`}
+				of={`${limits.tries}`}
 			/>
 		</div>
 	);

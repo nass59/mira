@@ -1,4 +1,4 @@
-import type { Task } from "@mira/contract/api";
+import type { Try } from "@mira/contract/api";
 import { DAY_MS } from "@mira/core/moment";
 import { useEffect, useState } from "react";
 import { endOf, isRunning } from "../task-view.ts";
@@ -18,23 +18,23 @@ export type Span = {
 	mergedAt: number | null;
 };
 
-// When each task of the last 24 hours ran.
-export function spansOf(tasks: Task[], now: number): Span[] {
-	return tasks
-		.map((task) => ({
-			id: task.id,
-			project: task.project,
-			start: Math.max(now - DAY_MS, Date.parse(task.startedAt)),
-			end: isRunning(task) ? now : Date.parse(endOf(task)),
+// When each try of the last 24 hours ran.
+export function spansOf(tries: Try[], now: number): Span[] {
+	return tries
+		.map((aTry) => ({
+			id: aTry.id,
+			project: aTry.project,
+			start: Math.max(now - DAY_MS, Date.parse(aTry.startedAt)),
+			end: isRunning(aTry) ? now : Date.parse(endOf(aTry)),
 			mergedAt:
-				task.state === "merged" && isRecent(task.decidedAt, now)
-					? Date.parse(task.decidedAt ?? "")
+				aTry.state === "merged" && isRecent(aTry.decidedAt, now)
+					? Date.parse(aTry.decidedAt ?? "")
 					: null,
 		}))
 		.filter(({ end, mergedAt }) => end > now - DAY_MS || mergedAt !== null);
 }
 
-// Just before the first event, which may be a merge: of a task that ran earlier.
+// Just before the first event, which may be a merge: of a try that ran earlier.
 export function startOf(spans: Span[], now: number): number {
 	const events = spans.map(({ start, end, mergedAt }) => (end < start ? mergedAt : null) ?? start);
 

@@ -66,8 +66,8 @@ async function answered(core: Core) {
 	});
 }
 
-const waiting = ({ tasks }: Awaited<ReturnType<Core["snapshot"]>>) =>
-	tasks.filter((task) => task.needsYou).map((task) => task.issue);
+const waiting = ({ tries }: Awaited<ReturnType<Core["snapshot"]>>) =>
+	tries.filter((aTry) => aTry.needsYou).map((aTry) => aTry.issue);
 
 type State = "OPEN" | "MERGED" | "CLOSED";
 
@@ -94,9 +94,9 @@ describe("a pull request decided while the factory was off", () => {
 
 		core.write("a", ...tried(1, "done", 11));
 
-		const { tasks } = await answered(core);
+		const { tries } = await answered(core);
 
-		expect(tasks).toMatchObject([{ state, decidedAt: ts(30), needsYou: false }]);
+		expect(tries).toMatchObject([{ state, decidedAt: ts(30), needsYou: false }]);
 	});
 
 	it("waits for you while it is open", async () => {
@@ -104,7 +104,7 @@ describe("a pull request decided while the factory was off", () => {
 
 		core.write("a", ...tried(1, "done", 11));
 
-		expect((await answered(core)).tasks).toMatchObject([{ state: "review", needsYou: true }]);
+		expect((await answered(core)).tries).toMatchObject([{ state: "review", needsYou: true }]);
 	});
 
 	it("goes by the log without an answer from GitHub", async () => {
@@ -112,10 +112,10 @@ describe("a pull request decided while the factory was off", () => {
 
 		core.write("a", ...tried(1, "done", 11));
 
-		expect((await core.snapshot()).tasks).toMatchObject([{ state: "review", needsYou: true }]);
+		expect((await core.snapshot()).tries).toMatchObject([{ state: "review", needsYou: true }]);
 	});
 
-	it("also settles its change round, and a task cut short before it logged the pull request", async () => {
+	it("also settles its change round, and a try cut short before it logged the pull request", async () => {
 		const core = startCore(decided("MERGED"));
 		const opener = tried(1, "done", 11);
 
@@ -130,7 +130,7 @@ describe("a pull request decided while the factory was off", () => {
 		core.write("d", ...opener.slice(0, 1));
 		core.alive.clear();
 
-		expect((await answered(core)).tasks).toMatchObject([
+		expect((await answered(core)).tries).toMatchObject([
 			{ id: "a", state: "merged", pullRequest: 11 },
 			{ id: "b", state: "merged", pullRequest: 11 },
 			{ id: "c", state: "merged", pullRequest: 11 },
@@ -153,7 +153,7 @@ describe("a pull request decided while the factory was off", () => {
 			decision: "approved",
 		});
 
-		expect((await answered(core)).tasks).toMatchObject([
+		expect((await answered(core)).tries).toMatchObject([
 			{ state: "merged", decidedAt: ts(30) },
 			{ state: "merged", decidedAt: ts(20) },
 		]);
@@ -174,8 +174,8 @@ describe("a pull request decided while the factory was off", () => {
 	});
 });
 
-describe("tasks with GitHub", () => {
-	it("gives each task its issue's title, open or closed", async () => {
+describe("tries with GitHub", () => {
+	it("gives each try its issue's title, open or closed", async () => {
 		const core = startCore(async () =>
 			answer([issue(1)], [], [{ number: 2, title: "Closed one" }]),
 		);
@@ -184,9 +184,9 @@ describe("tasks with GitHub", () => {
 		core.write("b", ...tried(2, "done", 5));
 		core.write("c", ...tried(3));
 
-		const { tasks } = await answered(core);
+		const { tries } = await answered(core);
 
-		expect(tasks.map((task) => task.title)).toEqual(["Title 1", "Closed one", null]);
+		expect(tries.map((aTry) => aTry.title)).toEqual(["Title 1", "Closed one", null]);
 	});
 
 	it("waits for you on an open pull request, a question, a hand-back and a failure", async () => {
@@ -234,7 +234,7 @@ describe("tasks with GitHub", () => {
 		expect(waiting(await answered(core))).toEqual(["1"]);
 	});
 
-	it("waits for you on an interrupted task, until its issue closes or a new try starts", async () => {
+	it("waits for you on an interrupted try, until its issue closes or a new try starts", async () => {
 		let open = [issue(1), issue(2)];
 		const core = startCore(async () => answer(open));
 
@@ -299,7 +299,7 @@ describe("tasks with GitHub", () => {
 		core.write("b", { ...tried(1)[0], project: "acme/notes" });
 
 		await vi.waitFor(async () => {
-			const { github, problems, unread, tasks } = await core.snapshot();
+			const { github, problems, unread, tries } = await core.snapshot();
 
 			expect(github).toMatchObject({
 				answeredAt: null,
@@ -308,18 +308,18 @@ describe("tasks with GitHub", () => {
 			});
 			expect(problems).toEqual([]);
 			expect(unread).toEqual(["acme/shop", "acme/notes"]);
-			expect(tasks[0]?.needsYou).toBe(true);
+			expect(tries[0]?.needsYou).toBe(true);
 		});
 
 		online = true;
 
 		await vi.waitFor(async () => {
-			const { github, unread, tasks } = await core.snapshot();
+			const { github, unread, tries } = await core.snapshot();
 
 			expect(github).toMatchObject({ unanswered: [], problem: null });
 			expect(github.answeredAt).not.toBeNull();
 			expect(unread).toEqual([]);
-			expect(tasks[0]?.needsYou).toBe(false);
+			expect(tries[0]?.needsYou).toBe(false);
 		});
 	});
 
@@ -351,7 +351,7 @@ describe("tasks with GitHub", () => {
 		const later = await core.snapshot();
 
 		expect(later.github.answeredAt).toBe(failed.github.answeredAt);
-		expect(later.tasks[0]?.title).toBe("Title 1");
+		expect(later.tries[0]?.title).toBe("Title 1");
 	});
 
 	it.each([

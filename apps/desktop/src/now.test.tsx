@@ -1,19 +1,19 @@
 import { readFileSync } from "node:fs";
-import type { Snapshot, Task } from "@mira/contract/api";
+import type { Snapshot, Try } from "@mira/contract/api";
 import { Popover } from "@ui-sdk/react/popover";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 import type { CoreStatus } from "./core-connection.ts";
 import { Why } from "./status-line.tsx";
 import { Screens } from "./screens.tsx";
-import { at, githubAt, passed, step, task } from "./test-tasks.ts";
+import { at, githubAt, passed, step, aTry } from "./test-tries.ts";
 
-function screen(tasks: Task[], more: Partial<Snapshot> = {}, status: CoreStatus = "connected") {
+function screen(tries: Try[], more: Partial<Snapshot> = {}, status: CoreStatus = "connected") {
 	const html = renderToStaticMarkup(
 		<Screens
 			status={status}
 			snapshot={{
-				tasks,
+				tries,
 				queue: [],
 				unread: [],
 				github: githubAt(30),
@@ -31,7 +31,7 @@ function screen(tasks: Task[], more: Partial<Snapshot> = {}, status: CoreStatus 
 describe("Now", () => {
 	// A target on a link hands its click to the shell plugin, which may not open it: nothing would happen.
 	it("leaves opening its links to the page's <base>", () => {
-		const { html } = screen([task({ pullRequest: 8 })]);
+		const { html } = screen([aTry({ pullRequest: 8 })]);
 
 		expect(html).toContain("<a ");
 		expect(html).not.toContain("target=");
@@ -39,7 +39,7 @@ describe("Now", () => {
 	});
 
 	it("shows running tasks, and links to GitHub", () => {
-		const { html, text } = screen([task({ steps: [step("triage", 29)] })]);
+		const { html, text } = screen([aTry({ steps: [step("triage", 29)] })]);
 
 		expect(text).toContain("1 task running");
 		expect(html).toContain('href="https://github.com/acme/shop/issues/7"');
@@ -48,18 +48,18 @@ describe("Now", () => {
 	it("shows the model and the skills of a running task", () => {
 		const steps = [step("implement", 29, { model: "claude-opus-5-5", skills: ["tdd"] })];
 
-		expect(screen([task({ steps })]).text).toMatch(/Model claude-opus-5-5 .*Skills opened tdd/);
+		expect(screen([aTry({ steps })]).text).toMatch(/Model claude-opus-5-5 .*Skills opened tdd/);
 	});
 
 	it("measures the day against the latest limits, without the tries the factory refused", () => {
 		const { text } = screen([
-			task({ id: "old", dailyLimits: { usd: 20, tasks: 5 } }),
-			task({
+			aTry({ id: "old", dailyLimits: { usd: 20, tries: 5 } }),
+			aTry({
 				id: "new",
-				dailyLimits: { usd: 30, tasks: 10 },
+				dailyLimits: { usd: 30, tries: 10 },
 				steps: [passed("implement", 0, 9, 4.5, "review")],
 			}),
-			task({ id: "refused", state: "handed_back", endedAt: at(0) }),
+			aTry({ id: "refused", state: "handed_back", endedAt: at(0) }),
 		]);
 
 		expect(text).toMatch(/Spent today \$4\.50 of \$30 /);
@@ -67,16 +67,16 @@ describe("Now", () => {
 	});
 
 	it.each([
-		{ why: "no limit is known", tasks: [task()] },
+		{ why: "no limit is known", tries: [aTry()] },
 		{
 			why: "projects have different limits",
-			tasks: [
-				task({ dailyLimits: { usd: 30, tasks: 10 } }),
-				task({ project: "acme/notes", dailyLimits: { usd: 5, tasks: 10 } }),
+			tries: [
+				aTry({ dailyLimits: { usd: 30, tries: 10 } }),
+				aTry({ project: "acme/notes", dailyLimits: { usd: 5, tries: 10 } }),
 			],
 		},
-	])("shows only what was spent while $why", ({ tasks }) => {
-		const { text } = screen(tasks);
+	])("shows only what was spent while $why", ({ tries }) => {
+		const { text } = screen(tries);
 
 		expect(text).toContain("Spent today $0.00");
 		expect(text).not.toContain("Tries today");
@@ -84,7 +84,7 @@ describe("Now", () => {
 
 	it("lists the tasks finished today, newest first, and not older ones", () => {
 		const done = (issue: string, end: number) =>
-			task({
+			aTry({
 				id: issue,
 				issue,
 				state: "merged",
@@ -100,9 +100,25 @@ describe("Now", () => {
 		expect(text).toContain("Spent today $4.00");
 	});
 
+	it("shows an issue once while a new try runs, with the cost of all its tries", () => {
+		const { text } = screen([
+			aTry({
+				id: "a",
+				state: "handed_back",
+				endedAt: at(5),
+				steps: [passed("triage", 0, 5, 2, "end")],
+			}),
+			aTry({ id: "b", startedAt: at(20), steps: [step("triage", 20)] }),
+		]);
+
+		expect(text).toContain("1 task running");
+		expect(text).toContain("10m, $2.00 + this step, 2 tries");
+		expect(text).not.toContain("Finished today");
+	});
+
 	it("asks you to start the factory again for an interrupted task, with the command to copy", () => {
 		const { text } = screen([
-			task({ state: "interrupted", needsYou: true, steps: [step("implement", 20)] }),
+			aTry({ state: "interrupted", needsYou: true, steps: [step("implement", 20)] }),
 		]);
 
 		expect(text).toContain("Nothing is running");
@@ -113,32 +129,42 @@ describe("Now", () => {
 
 	it("says when a log can't be read, and when the core is gone, without hiding the tasks", () => {
 		const { text } = screen(
-			[task()],
-			{ problems: ["The log of task b can't be opened"] },
+			[aTry()],
+			{ problems: ["The log of try b can't be opened"] },
 			"disconnected",
 		);
 
-		expect(text).toContain("The log of task b can&#x27;t be opened");
+		expect(text).toContain("The log of try b can&#x27;t be opened");
 		expect(text).toContain("This screen may be out of date");
 		expect(text).toContain("1 task running");
 	});
 
 	it("says what to do when the core stopped for good", () => {
-		expect(screen([task()], {}, "stopped").text).toContain("Quit Mira and open it again");
+		expect(screen([aTry()], {}, "stopped").text).toContain("Quit Mira and open it again");
 	});
 
 	it("names a task by its issue's title, and by its number while the title is unknown", () => {
-		const { html } = screen([task({ id: "a", title: "Remember the currency" }), task({ id: "b" })]);
+		const { html } = screen([
+			aTry({ id: "a", title: "Remember the currency" }),
+			aTry({ id: "b", issue: "8" }),
+		]);
 
 		expect(html).toMatch(/<h2><button[^>]*>Remember the currency<\/button><\/h2>/);
-		expect(html).toMatch(/<h2><button[^>]*>Issue #7<\/button><\/h2>/);
+		expect(html).toMatch(/<h2><button[^>]*>Issue #8<\/button><\/h2>/);
 	});
 
 	it("says what each task waits for, the longest wait first", () => {
 		const waiting = { needsYou: true, startedAt: at(0) };
 		const { html, text } = screen([
-			task({ ...waiting, id: "a", state: "review", pullRequest: 8, endedAt: at(20) }),
-			task({ ...waiting, id: "b", state: "needs_info", title: "Sync notes", endedAt: at(5) }),
+			aTry({ ...waiting, id: "a", state: "review", pullRequest: 8, endedAt: at(20) }),
+			aTry({
+				...waiting,
+				id: "b",
+				issue: "8",
+				state: "needs_info",
+				title: "Sync notes",
+				endedAt: at(5),
+			}),
 		]);
 
 		expect(text).toMatch(
@@ -151,18 +177,18 @@ describe("Now", () => {
 	it("shows a draft as waiting for CI, then counts your wait from when it was ready", () => {
 		const ended = { pullRequest: 8, endedAt: at(10) };
 
-		const inCi = screen([task({ ...ended, state: "ci" })]).text;
+		const inCi = screen([aTry({ ...ended, state: "ci" })]).text;
 
 		expect(inCi).toContain("Waiting for CI");
 		expect(inCi).toContain("All clear. Nothing needs you.");
 
 		const isReady = { ...ended, state: "review" as const, readyAt: at(25), needsYou: true };
 
-		expect(screen([task(isReady)]).text).toMatch(/Review the pull request.*for 5m/);
+		expect(screen([aTry(isReady)]).text).toMatch(/Review the pull request.*for 5m/);
 	});
 
 	it("asks you to fix a draft whose CI failed, with a link to it", () => {
-		const failed = task({
+		const failed = aTry({
 			state: "ci_failed",
 			pullRequest: 8,
 			endedAt: at(10),
@@ -179,7 +205,7 @@ describe("Now", () => {
 
 	it("lists the issues that start next", () => {
 		const queue = [{ project: "acme/notes", issue: "38", title: "Sort notes by last edit" }];
-		const { html, text } = screen([task()], { queue });
+		const { html, text } = screen([aTry()], { queue });
 
 		expect(text).toMatch(/Up next 1 .*Sort notes by last edit/);
 		expect(html).toContain('href="https://github.com/acme/notes/issues/38"');
@@ -208,7 +234,7 @@ describe("Now", () => {
 	});
 
 	it("does not call the queue empty when GitHub gave nothing", () => {
-		const { text } = screen([task()], { unread: ["acme/shop"] });
+		const { text } = screen([aTry()], { unread: ["acme/shop"] });
 
 		expect(text).not.toContain("No labelled issue is waiting");
 		expect(text).toContain("Nothing from GitHub for acme/shop");
@@ -219,7 +245,7 @@ describe("Now", () => {
 
 	it("changes nothing on screen for a silence shorter than 2 minutes", () => {
 		const problem = { text: "The gh command is signed out.", command: "gh auth login" };
-		const { text } = screen([task()], { github: githubAt(29, { problem }) });
+		const { text } = screen([aTry()], { github: githubAt(29, { problem }) });
 
 		expect(text).toContain("All clear. Nothing needs you.");
 		expect(text).toContain(`GitHub checked ${clock(29)}`);
@@ -227,7 +253,7 @@ describe("Now", () => {
 	});
 
 	it("says it can't check GitHub after 2 minutes, not that all is clear or the queue empty", () => {
-		const { html, text } = screen([task()], { github: githubAt(28) });
+		const { html, text } = screen([aTry()], { github: githubAt(28) });
 
 		expect(text).toContain(`Can&#x27;t check GitHub. Last checked ${clock(28)}`);
 		expect(html).toMatch(/class="status"[^>]*data-tone="warn"|data-tone="warn"[^>]*class="status"/);
@@ -237,7 +263,7 @@ describe("Now", () => {
 
 	it("keeps the last known list while it can't check GitHub", () => {
 		const { text } = screen(
-			[task({ state: "review", needsYou: true, endedAt: at(5), pullRequest: 8 })],
+			[aTry({ state: "review", needsYou: true, endedAt: at(5), pullRequest: 8 })],
 			{ github: githubAt(20) },
 		);
 
@@ -245,7 +271,7 @@ describe("Now", () => {
 	});
 
 	it("does not say all is clear before GitHub's first answer", () => {
-		const { text } = screen([task()], { github: githubAt(29, { answeredAt: null }) });
+		const { text } = screen([aTry()], { github: githubAt(29, { answeredAt: null }) });
 
 		expect(text).toContain("Checking GitHub…");
 		expect(text).not.toContain("All clear");
@@ -265,7 +291,7 @@ describe("Now", () => {
 
 	it("shows words from a log as text, never as markup", () => {
 		const lastAction = { at: at(29), tool: "Bash", summary: "<img src=x onerror=alert(1)>" };
-		const { html } = screen([task({ steps: [step("implement", 1, { lastAction })] })]);
+		const { html } = screen([aTry({ steps: [step("implement", 1, { lastAction })] })]);
 
 		expect(html).not.toContain("<img");
 	});

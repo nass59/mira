@@ -1,5 +1,6 @@
 import type { Snapshot } from "@mira/contract/api";
 import type { Handshake } from "@mira/contract/handshake";
+import { tasksOf } from "@mira/core/tasks";
 import { useState } from "react";
 import type { CoreStatus } from "./core-connection.ts";
 import { CrashGuard } from "./crash-guard.tsx";
@@ -22,15 +23,15 @@ export function Screens({ core, status, snapshot, now }: Props) {
 	const [screen, setScreen] = useState<Screen>("now");
 	const [project, setProject] = useState<string | null>(null);
 	const [opened, setOpened] = useState<string | null>(null);
-	const tasks = snapshot?.tasks ?? [];
-	const colours = projectColours(tasks);
+	const tries = snapshot?.tries ?? [];
+	const colours = projectColours(tries);
 
 	return (
 		<div className="app">
 			<Sidebar
 				screen={screen}
 				onScreen={setScreen}
-				tasks={tasks}
+				tries={tries}
 				snapshot={snapshot}
 				project={project}
 				onProject={setProject}
@@ -57,7 +58,7 @@ export function Screens({ core, status, snapshot, now }: Props) {
 			</main>
 			<TaskStory
 				core={core}
-				task={tasks.find((task) => task.id === opened)}
+				task={tasksOf(tries).find((task) => task.key === opened)}
 				now={now}
 				onClose={() => setOpened(null)}
 			/>
@@ -67,7 +68,7 @@ export function Screens({ core, status, snapshot, now }: Props) {
 
 const ofProject = (snapshot: Snapshot, project: string): Snapshot => ({
 	...snapshot,
-	tasks: snapshot.tasks.filter((task) => task.project === project),
+	tries: snapshot.tries.filter((aTry) => aTry.project === project),
 	queue: snapshot.queue.filter((issue) => issue.project === project),
 	unread: snapshot.unread.filter((name) => name === project),
 });
@@ -78,7 +79,7 @@ type ShownProps = {
 	colours: ReadonlyMap<string, string>;
 	snapshot: Snapshot;
 	now: number;
-	onOpen: (id: string) => void;
+	onOpen: (key: string) => void;
 };
 
 function Shown({ screen, core, colours, snapshot, now, onOpen }: ShownProps) {
@@ -88,7 +89,7 @@ function Shown({ screen, core, colours, snapshot, now, onOpen }: ShownProps) {
 		case "world":
 			return <World core={core} snapshot={snapshot} colours={colours} now={now} onOpen={onOpen} />;
 		case "history":
-			return <History tasks={snapshot.tasks} now={now} onOpen={onOpen} />;
+			return <History tries={snapshot.tries} now={now} onOpen={onOpen} />;
 	}
 }
 

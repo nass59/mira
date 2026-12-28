@@ -1,4 +1,5 @@
-import type { Action, Step, StepDetail, Task, TaskDetail } from "@mira/contract/api";
+import type { Action, Step, StepDetail, Try, TryDetail } from "@mira/contract/api";
+import type { Task } from "@mira/core/tasks";
 import type { Handshake } from "@mira/contract/handshake";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "@ui-sdk/react/dialog";
 import { useEffect, useState } from "react";
@@ -18,6 +19,7 @@ type Props = {
 	onClose: () => void;
 };
 
+// ponytail: only the latest try, until a task shows them all (#62).
 // Covers the screen rather than replacing it, so closing it leaves you at the same place.
 export function TaskStory({ core, task, now, onClose }: Props) {
 	return (
@@ -25,8 +27,11 @@ export function TaskStory({ core, task, now, onClose }: Props) {
 			<DialogContent className="story" initialFocus="content">
 				<DialogClose className="back">← Back</DialogClose>
 				{task === undefined ? null : (
-					<CrashGuard key={task.id} heading={<DialogTitle>This task hit a problem</DialogTitle>}>
-						<LoadedStory core={core} task={task} now={now} />
+					<CrashGuard
+						key={task.latest.id}
+						heading={<DialogTitle>This task hit a problem</DialogTitle>}
+					>
+						<LoadedStory core={core} aTry={task.latest} now={now} />
 					</CrashGuard>
 				)}
 			</DialogContent>
@@ -34,13 +39,13 @@ export function TaskStory({ core, task, now, onClose }: Props) {
 	);
 }
 
-type LoadedProps = { core: Handshake | undefined; task: Task; now: number };
+type LoadedProps = { core: Handshake | undefined; aTry: Try; now: number };
 
-function LoadedStory({ core, task, now }: LoadedProps) {
-	const [detail, setDetail] = useState<TaskDetail>();
+function LoadedStory({ core, aTry, now }: LoadedProps) {
+	const [detail, setDetail] = useState<TryDetail>();
 	const [failed, setFailed] = useState(false);
 
-	// A new snapshot brings a new `task` object, which is when its log may hold more.
+	// A new snapshot brings a new `aTry` object, which is when its log may hold more.
 	useEffect(() => {
 		let stale = false;
 
@@ -48,7 +53,7 @@ function LoadedStory({ core, task, now }: LoadedProps) {
 			return;
 		}
 
-		fetchDetail(core, task.id).then(
+		fetchDetail(core, aTry.id).then(
 			(next) => {
 				if (!stale) {
 					setDetail(next);
@@ -67,7 +72,7 @@ function LoadedStory({ core, task, now }: LoadedProps) {
 		return () => {
 			stale = true;
 		};
-	}, [core, task]);
+	}, [core, aTry]);
 
 	return (
 		<>
@@ -77,40 +82,40 @@ function LoadedStory({ core, task, now }: LoadedProps) {
 				</p>
 			) : null}
 			<Story
-				task={task}
+				aTry={aTry}
 				detail={detail}
 				now={now}
-				heading={<DialogTitle>{titleOf(task)}</DialogTitle>}
+				heading={<DialogTitle>{titleOf(aTry)}</DialogTitle>}
 			/>
 		</>
 	);
 }
 
 type StoryProps = {
-	task: Task;
+	aTry: Try;
 	// Undefined while it loads.
-	detail: TaskDetail | undefined;
+	detail: TryDetail | undefined;
 	now: number;
 	heading: React.ReactNode;
 };
 
-export function Story({ task, detail, now, heading }: StoryProps) {
+export function Story({ aTry, detail, now, heading }: StoryProps) {
 	return (
 		<div className="columns">
 			<div className="open">
-				<TaskCard task={task} now={now} heading={heading} />
-				{task.endedAt === null ? null : (
-					<Result task={task} endedAt={moment(task.endedAt, now)} reason={detail?.reason ?? null} />
+				<TaskCard aTry={aTry} spent={costText([aTry])} now={now} heading={heading} />
+				{aTry.endedAt === null ? null : (
+					<Result aTry={aTry} endedAt={moment(aTry.endedAt, now)} reason={detail?.reason ?? null} />
 				)}
 			</div>
-			<Facts task={task} estimate={detail?.estimate ?? null} />
+			<Facts aTry={aTry} estimate={detail?.estimate ?? null} />
 			<section aria-labelledby="happened">
 				<h2 id="happened">What happened</h2>
-				{task.steps.length === 0 ? <p className="panel empty">No step has started.</p> : null}
+				{aTry.steps.length === 0 ? <p className="panel empty">No step has started.</p> : null}
 				<ol className="panel steps">
-					{task.steps.map((step, index) => (
+					{aTry.steps.map((step, index) => (
 						// Steps are only ever added at the end.
-						<StepRow key={step.startedAt} task={task} index={index} detail={detail} now={now} />
+						<StepRow key={step.startedAt} aTry={aTry} index={index} detail={detail} now={now} />
 					))}
 				</ol>
 			</section>
@@ -118,10 +123,10 @@ export function Story({ task, detail, now, heading }: StoryProps) {
 	);
 }
 
-type ResultProps = { task: Task; endedAt: string; reason: string | null };
+type ResultProps = { aTry: Try; endedAt: string; reason: string | null };
 
-function Result({ task, endedAt, reason }: ResultProps) {
-	const { label, tone } = RESULTS[task.state];
+function Result({ aTry, endedAt, reason }: ResultProps) {
+	const { label, tone } = RESULTS[aTry.state];
 
 	return (
 		<p>
@@ -134,18 +139,18 @@ function Result({ task, endedAt, reason }: ResultProps) {
 	);
 }
 
-type StepRowProps = { task: Task; index: number; detail: TaskDetail | undefined; now: number };
+type StepRowProps = { aTry: Try; index: number; detail: TryDetail | undefined; now: number };
 
-function StepRow({ task, index, detail, now }: StepRowProps) {
-	const step = task.steps[index];
+function StepRow({ aTry, index, detail, now }: StepRowProps) {
+	const step = aTry.steps[index];
 
 	if (step === undefined) {
 		return null;
 	}
 
-	const { text, tone } = outcomeOf(step, task);
+	const { text, tone } = outcomeOf(step, aTry);
 	const more = detail?.steps[index];
-	const end = Date.parse(step.endedAt ?? task.endedAt ?? "") || now;
+	const end = Date.parse(step.endedAt ?? aTry.endedAt ?? "") || now;
 
 	return (
 		<li>
@@ -233,18 +238,18 @@ function ActionRow({ action }: { action: Action }) {
 	);
 }
 
-type FactsProps = { task: Task; estimate: TaskDetail["estimate"] };
+type FactsProps = { aTry: Try; estimate: TryDetail["estimate"] };
 
-function Facts({ task, estimate }: FactsProps) {
-	const skills = [...new Set(task.steps.flatMap((step) => step.skills))];
+function Facts({ aTry, estimate }: FactsProps) {
+	const skills = [...new Set(aTry.steps.flatMap((step) => step.skills))];
 
 	return (
 		<div className="needs facts">
 			<section aria-labelledby="cost">
 				<h2 id="cost">
-					Cost <span className="muted">{costText(task)}</span>
+					Cost <span className="muted">{costText([aTry])}</span>
 				</h2>
-				<CostBars costs={costBy([task], (step) => step.stage)} nameOf={stageName} />
+				<CostBars costs={costBy([aTry], (step) => step.stage)} nameOf={stageName} />
 			</section>
 			<section aria-labelledby="skills">
 				<h2 id="skills">Skills the agent opened</h2>

@@ -1,6 +1,7 @@
-import type { Task } from "@mira/contract/api";
+import type { Try } from "@mira/contract/api";
 import type { Log } from "@mira/contract/factory-log";
-import { opens, tasksFrom } from "./tasks.ts";
+import { tasksOf } from "./tasks.ts";
+import { opens, triesFrom } from "./tries.ts";
 
 export const DAY_MS = 24 * 60 * 60_000;
 
@@ -24,38 +25,37 @@ const until = (moment: number, { id, events }: Log): Log => ({
 
 export const logsAt = (logs: Log[], moment: number): Log[] => logs.map((log) => until(moment, log));
 
-// The tasks as they were at a moment, from the same rules as now, over the logs written until then. A task without
-// a recent log has not changed since. GitHub keeps no such past: a task that ended counts as waiting for you until
+// The tries as they were at a moment, from the same rules as now, over the logs written until then. A try without
+// a recent log has not changed since. GitHub keeps no such past: a try that ended counts as waiting for you until
 // a new try or a decision on its pull request.
 // O(n) in events of the last day, on each step of a replay: about 700 on a busy one.
-export function tasksAt(logs: Log[], live: Task[], moment: number): Task[] {
+export function triesAt(logs: Log[], live: Try[], moment: number): Try[] {
 	const recent = new Set(logs.map((log) => log.id));
 	const past = new Map(
-		tasksFrom(logsAt(logs, moment), () => true).map((task) => [task.id, task] as const),
+		triesFrom(logsAt(logs, moment), () => true).map((aTry) => [aTry.id, aTry] as const),
 	);
-	const tasks = live
-		.filter((task) => Date.parse(task.startedAt) <= moment)
-		.map((task) => {
-			const then = past.get(task.id);
+	const tries = live
+		.filter((aTry) => Date.parse(aTry.startedAt) <= moment)
+		.map((aTry) => {
+			const then = past.get(aTry.id);
 
-			return then === undefined || !recent.has(task.id)
-				? task
-				: { ...then, title: task.title, state: stateThen(then, task) };
+			return then === undefined || !recent.has(aTry.id)
+				? aTry
+				: { ...then, title: aTry.title, state: stateThen(then, aTry) };
 		});
-	const latest = new Map(tasks.map((task) => [`${task.project}#${task.issue}`, task.id]));
+	const latest = new Set(tasksOf(tries).map((task) => task.latest));
 
-	return tasks.map((task) =>
-		past.has(task.id)
+	return tries.map((aTry) =>
+		past.has(aTry.id)
 			? {
-					...task,
-					needsYou:
-						WAITS.has(task.state) && latest.get(`${task.project}#${task.issue}`) === task.id,
+					...aTry,
+					needsYou: WAITS.has(aTry.state) && latest.has(aTry),
 				}
-			: task,
+			: aTry,
 	);
 }
 
-const WAITS: ReadonlySet<Task["state"]> = new Set([
+const WAITS: ReadonlySet<Try["state"]> = new Set([
 	"review",
 	"ci_failed",
 	"needs_info",
@@ -64,8 +64,8 @@ const WAITS: ReadonlySet<Task["state"]> = new Set([
 	"interrupted",
 ]);
 
-// A cut log has no end, which must not read as a task that still works once nothing more was ever logged.
-function stateThen(then: Task, live: Task): Task["state"] {
+// A cut log has no end, which must not read as a try that still works once nothing more was ever logged.
+function stateThen(then: Try, live: Try): Try["state"] {
 	const isAtItsEnd =
 		then.steps.length === live.steps.length &&
 		then.steps.at(-1)?.lastAction?.at === live.steps.at(-1)?.lastAction?.at;

@@ -1,6 +1,6 @@
-import type { Task } from "@mira/contract/api";
+import type { Try } from "@mira/contract/api";
 import { logSchema } from "@mira/contract/factory-log";
-import { recentLogs, tasksAt } from "@mira/core/moment";
+import { recentLogs, triesAt } from "@mira/core/moment";
 import { describe, expect, it } from "vite-plus/test";
 import { PID, PORT, request, startCore } from "./test-core.ts";
 
@@ -34,7 +34,7 @@ const ended = (minute: number, outcome: "done" | "needs_info" | "stopped") => ({
 const opened = { ts: at(-20), type: "pr.opened" as const, number: 8 };
 const merged = { ts: at(-10), type: "gate.decided" as const, decision: "approved" as const };
 
-const live = (more: Partial<Task>): Task => ({
+const live = (more: Partial<Try>): Try => ({
 	id: "a",
 	project: "acme/shop",
 	issue: "7",
@@ -53,9 +53,9 @@ const live = (more: Partial<Task>): Task => ({
 	...more,
 });
 
-const stateAt = (tasks: Task[]) => tasks.map(({ id, state, needsYou }) => [id, state, needsYou]);
+const stateAt = (tries: Try[]) => tries.map(({ id, state, needsYou }) => [id, state, needsYou]);
 
-describe("the tasks at a moment", () => {
+describe("the tries at a moment", () => {
 	const logs = [
 		{
 			id: "a",
@@ -75,8 +75,8 @@ describe("the tasks at a moment", () => {
 		{ when: "while it ran", minute: -40, expected: [["a", "working", false]] },
 		{ when: "once it waited for a review", minute: -15, expected: [["a", "review", true]] },
 		{ when: "after the merge", minute: -5, expected: [["a", "merged", false]] },
-	])("follows a task $when", ({ minute, expected }) => {
-		expect(stateAt(tasksAt(logs, [live({})], NOW + minute * 60_000))).toEqual(expected);
+	])("follows a try $when", ({ minute, expected }) => {
+		expect(stateAt(triesAt(logs, [live({})], NOW + minute * 60_000))).toEqual(expected);
 	});
 
 	it.each([
@@ -86,7 +86,7 @@ describe("the tasks at a moment", () => {
 		const ready = { ts: at(-12), type: "pr.ready" as const };
 		const events = [started(-60), { ...opened, draft: true }, ended(-20, "done"), ready, merged];
 
-		expect(stateAt(tasksAt([{ id: "a", events }], [live({})], NOW + minute * 60_000))).toEqual(
+		expect(stateAt(triesAt([{ id: "a", events }], [live({})], NOW + minute * 60_000))).toEqual(
 			expected,
 		);
 	});
@@ -95,22 +95,22 @@ describe("the tasks at a moment", () => {
 		const failed = { ts: at(-12), type: "ci.failed" as const };
 		const events = [started(-60), { ...opened, draft: true }, ended(-20, "done"), failed];
 		const states = (minute: number) =>
-			stateAt(tasksAt([{ id: "a", events }], [live({})], NOW + minute * 60_000));
+			stateAt(triesAt([{ id: "a", events }], [live({})], NOW + minute * 60_000));
 
 		expect(states(-15)).toEqual([["a", "ci", false]]);
 		expect(states(-11)).toEqual([["a", "ci_failed", true]]);
 	});
 
 	it("keeps the title, which only GitHub knows", () => {
-		expect(tasksAt(logs, [live({})], NOW - 40 * 60_000)).toMatchObject([
+		expect(triesAt(logs, [live({})], NOW - 40 * 60_000)).toMatchObject([
 			{ title: "Remember the currency", pullRequest: null },
 		]);
 	});
 
-	it("takes a task without a recent log as it is", () => {
+	it("takes a try without a recent log as it is", () => {
 		const old = live({ id: "old", issue: "3", state: "needs_info", needsYou: true });
 
-		expect(tasksAt([], [old], NOW)).toEqual([old]);
+		expect(triesAt([], [old], NOW)).toEqual([old]);
 	});
 
 	it("stops waiting for an issue once a new try starts", () => {
@@ -118,25 +118,25 @@ describe("the tasks at a moment", () => {
 			{ id: "a", events: [started(-60), ended(-50, "needs_info")] },
 			{ id: "b", events: [started(-30, "7", "factory/7-b")] },
 		];
-		const tasks = [live({}), live({ id: "b", startedAt: at(-30) })];
+		const tries = [live({}), live({ id: "b", startedAt: at(-30) })];
 
-		expect(stateAt(tasksAt(twoTries, tasks, NOW - 40 * 60_000))).toEqual([
+		expect(stateAt(triesAt(twoTries, tries, NOW - 40 * 60_000))).toEqual([
 			["a", "needs_info", true],
 		]);
-		expect(stateAt(tasksAt(twoTries, tasks, NOW))).toEqual([
+		expect(stateAt(triesAt(twoTries, tries, NOW))).toEqual([
 			["a", "needs_info", false],
 			["b", "working", false],
 		]);
 	});
 
-	it("does not show a task as working after the factory that ran it stopped", () => {
+	it("does not show a try as working after the factory that ran it stopped", () => {
 		const cut = [{ id: "a", events: [started(-60), runStarted(-59, "implement"), action(-50)] }];
 		const lastAction = { at: at(-50), tool: "Write", summary: "src/cart.ts" };
-		const [step] = tasksAt(cut, [live({})], NOW)[0]?.steps ?? [];
-		const task = live({ state: "interrupted", steps: step ? [{ ...step, lastAction }] : [] });
+		const [step] = triesAt(cut, [live({})], NOW)[0]?.steps ?? [];
+		const aTry = live({ state: "interrupted", steps: step ? [{ ...step, lastAction }] : [] });
 
-		expect(stateAt(tasksAt(cut, [task], NOW - 55 * 60_000))).toEqual([["a", "working", false]]);
-		expect(stateAt(tasksAt(cut, [task], NOW))).toEqual([["a", "interrupted", true]]);
+		expect(stateAt(triesAt(cut, [aTry], NOW - 55 * 60_000))).toEqual([["a", "working", false]]);
+		expect(stateAt(triesAt(cut, [aTry], NOW))).toEqual([["a", "interrupted", true]]);
 	});
 });
 
@@ -158,13 +158,13 @@ describe("the recent logs", () => {
 		const core = startCore();
 		const event = { ...started(0), ts: new Date().toISOString() };
 
-		core.write("task-a", event);
+		core.write("try-a", event);
 
 		const response = await core.handler(request("/recent"), PORT);
 		const refused = await core.handler(request("/recent", { authorization: "Bearer no" }), PORT);
 
 		expect(logSchema.array().parse(await response.json())).toMatchObject([
-			{ id: "task-a", events: [{ type: "delivery.started", ticket: "7" }] },
+			{ id: "try-a", events: [{ type: "delivery.started", ticket: "7" }] },
 		]);
 		expect(refused.status).toBe(401);
 	});

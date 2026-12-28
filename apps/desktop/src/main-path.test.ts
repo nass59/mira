@@ -61,7 +61,7 @@ it("opens a waiting task, whose main link leads to its pull request", async () =
 }, 15_000);
 
 function writeFactoryLog(): void {
-	const log = join(temp, "deliveries/task-a");
+	const log = join(temp, "deliveries/try-a");
 	const ts = new Date().toISOString();
 	const events = [
 		{ ts, type: "delivery.started", project: "acme/shop", ticket: "7", branch: BRANCH },

@@ -1,6 +1,6 @@
-import type { GitHubStatus, Step, Task } from "@mira/contract/api";
+import type { GitHubStatus, Step, Try } from "@mira/contract/api";
 
-// Minutes after the task's start.
+// Minutes after the try's start.
 export const at = (minute: number) => new Date(Date.UTC(2026, 0, 15, 10, minute)).toISOString();
 
 // GitHub's last answer came at that minute.
@@ -28,8 +28,8 @@ export const step = (stage: string, from: number, more: Partial<Step> = {}): Ste
 export const passed = (stage: string, from: number, to: number, costUsd: number, next: string) =>
 	step(stage, from, { endedAt: at(to), costUsd, next });
 
-export const task = (more: Partial<Task> = {}): Task => ({
-	id: "task-a",
+export const aTry = (more: Partial<Try> = {}): Try => ({
+	id: "try-a",
 	project: "acme/shop",
 	issue: "7",
 	title: null,

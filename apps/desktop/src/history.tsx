@@ -1,18 +1,20 @@
-import type { Task } from "@mira/contract/api";
+import type { Try } from "@mira/contract/api";
+import { type Task, tasksOf } from "@mira/core/tasks";
 import { CostBars } from "./cost-bars.tsx";
 import { clock, dayName, duration, projectName } from "./format.ts";
 import { TaskRow } from "./task-row.tsx";
 import { amountText, type Cost, costBy, stageName, totalCost } from "./task-view.ts";
 
-type Props = { tasks: Task[]; now: number; onOpen: (id: string) => void };
+type Props = { tries: Try[]; now: number; onOpen: (key: string) => void };
 
 const DAYS_SHOWN = 14;
 
 const dayOf = (at: string) => new Date(at).toDateString();
 
-// Running tasks are here too, so the totals agree with "Spent today" in the sidebar.
-export function History({ tasks, now, onOpen }: Props) {
-	const total = totalCost(tasks);
+// Running tries are here too, so the totals agree with "Spent today" in the sidebar.
+export function History({ tries, now, onOpen }: Props) {
+	const tasks = tasksOf(tries);
+	const total = totalCost(tries);
 
 	return (
 		<>
@@ -24,7 +26,7 @@ export function History({ tasks, now, onOpen }: Props) {
 				<p className="panel empty">Tasks appear here once the factory starts them.</p>
 			) : (
 				<div className="columns">
-					<Costs tasks={tasks} now={now} />
+					<Costs tries={tries} now={now} />
 					<Days tasks={tasks} now={now} onOpen={onOpen} />
 				</div>
 			)}
@@ -48,11 +50,11 @@ function unknownText(steps: number): string {
 	return `The cost of ${steps === 1 ? "1 step" : `${steps} steps`} was never logged`;
 }
 
-function Costs({ tasks, now }: Omit<Props, "onOpen">) {
-	const projects = costBy(tasks, (_, task) => task.project);
-	const stages = costBy(tasks, (step) => step.stage);
+function Costs({ tries, now }: Omit<Props, "onOpen">) {
+	const projects = costBy(tries, (_, { project }) => project);
+	const stages = costBy(tries, (step) => step.stage);
 	// A step counts on the day it ended, as in "Spent today".
-	const days = costBy(tasks, (step) => dayOf(step.endedAt ?? step.startedAt));
+	const days = costBy(tries, (step) => dayOf(step.endedAt ?? step.startedAt));
 
 	projects.sort((a, b) => b.usd - a.usd);
 	stages.sort((a, b) => b.usd - a.usd);
@@ -80,11 +82,11 @@ function Costs({ tasks, now }: Omit<Props, "onOpen">) {
 }
 
 // ponytail: every task is a row in the page; show a month at a time once there are more than a few hundred.
-function Days({ tasks, now, onOpen }: Props) {
+function Days({ tasks, now, onOpen }: Omit<Props, "tries"> & { tasks: Task[] }) {
 	const days = new Map<string, Task[]>();
 
 	for (const task of [...tasks].reverse()) {
-		const day = dayOf(task.startedAt);
+		const day = dayOf(task.latest.startedAt);
 
 		days.set(day, [...(days.get(day) ?? []), task]);
 	}
@@ -98,7 +100,7 @@ function Days({ tasks, now, onOpen }: Props) {
 					</h2>
 					<ul className="panel rows">
 						{started.map((task) => (
-							<TaskRow key={task.id} task={task} when={whenOf(task)} onOpen={onOpen} />
+							<TaskRow key={task.key} task={task} when={whenOf(task.latest)} onOpen={onOpen} />
 						))}
 					</ul>
 				</section>
@@ -107,7 +109,7 @@ function Days({ tasks, now, onOpen }: Props) {
 	);
 }
 
-function whenOf({ startedAt, endedAt }: Task): string {
+function whenOf({ startedAt, endedAt }: Try): string {
 	const started = `started ${clock(startedAt)}`;
 
 	return endedAt === null

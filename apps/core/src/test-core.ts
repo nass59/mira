@@ -30,7 +30,7 @@ export function startCore(ask: (project: string, branches: string[]) => Promise<
 	const handler = createHandler({ token: TOKEN, allowedOrigins: new Set([ORIGIN]), logs });
 
 	async function snapshot(): Promise<Snapshot> {
-		const response = await handler(request("/tasks"), PORT);
+		const response = await handler(request("/tries"), PORT);
 
 		return snapshotSchema.parse(await response.json());
 	}
@@ -49,7 +49,7 @@ export function startCore(ask: (project: string, branches: string[]) => Promise<
 	};
 }
 
-// Appends lines to a task's log the way the factory does.
+// Appends lines to a try's log the way the factory does.
 export function writeLog(home: string, id: string, lines: (object | string)[]): void {
 	const dir = join(home, "deliveries", id);
 	const texts = lines.map((line) => (typeof line === "string" ? line : JSON.stringify(line)));
