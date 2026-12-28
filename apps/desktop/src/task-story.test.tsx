@@ -20,7 +20,7 @@ function storyOf(tries: Try[], details: ReadonlyMap<string, TryDetail> = new Map
 	return renderToStaticMarkup(
 		<>
 			{tasksOf(tries).map((task) => (
-				<Story key={task.key} task={task} details={details} now={now} heading={<h2>Title</h2>} />
+				<Story key={task.key} task={task} details={details} now={now} />
 			))}
 		</>,
 	);

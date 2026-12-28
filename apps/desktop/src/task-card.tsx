@@ -1,6 +1,5 @@
 import type { Try } from "@mira/contract/api";
 import type { Task } from "@mira/core/tasks";
-import type { ReactNode } from "react";
 import { duration, projectName } from "./format.ts";
 import { IssueLink, PullRequestLink } from "./github-links.tsx";
 import {
@@ -14,9 +13,9 @@ import {
 } from "./task-view.ts";
 
 // Its steps are those of the latest try, its cost that of them all.
-type Props = { task: Task; now: number; heading: ReactNode };
+type Props = { task: Task; now: number };
 
-export function TaskCard({ task, now, heading }: Props) {
+export function TaskCard({ task, now }: Props) {
 	const aTry = task.latest;
 	const { model = null, skills = [] } = aTry.steps.at(-1) ?? {};
 	const open = aTry.endedAt === null;
@@ -36,7 +35,6 @@ export function TaskCard({ task, now, heading }: Props) {
 						{spentOn(task)}
 					</span>
 				</p>
-				{heading}
 			</header>
 			<StepLine aTry={aTry} now={now} />
 			{open ? <LiveRow aTry={aTry} now={now} /> : null}

@@ -6,8 +6,7 @@ import { logsAt, triesAt } from "@mira/core/moment";
 import { type Task, tasksOf } from "@mira/core/tasks";
 import { useEffect, useRef, useState } from "react";
 import { fetchRecent } from "../core-api.ts";
-import { moment as momentText } from "../format.ts";
-import { headline, today } from "../now.tsx";
+import { clock, moment as momentText } from "../format.ts";
 import { TaskButton } from "../task-button.tsx";
 import { isRunning, liveOf, spentOn, stageName } from "../task-view.ts";
 import { useCamera, WHOLE_VIEW_BOX } from "./camera.ts";
@@ -120,6 +119,26 @@ export function Island({ snapshot, logs, colours, now, onOpen }: IslandProps) {
 			<Doing tasks={tasks} moment={moment} onOpen={onOpen} />
 		</div>
 	);
+}
+
+function headline(tasks: Task[]): string {
+	const running = tasks.filter(({ latest }) => isRunning(latest)).length;
+
+	if (running === 0) {
+		return "Nothing is running";
+	}
+
+	return running === 1 ? "1 task running" : `${running} tasks running`;
+}
+
+function today(now: number): string {
+	const day = new Date(now).toLocaleDateString("en-GB", {
+		weekday: "long",
+		day: "numeric",
+		month: "long",
+	});
+
+	return `${day}, ${clock(now)}`;
 }
 
 function pastTitle({ moment, isPlaying }: Replay, now: number): string {

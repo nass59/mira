@@ -54,8 +54,8 @@ it("opens a waiting task, whose main link leads to its pull request", async () =
 	// Only the fake GitHub knows this title.
 	await waiting.getByRole("button", { name: "Sort notes" }).click();
 
-	const story = page.getByRole("dialog", { name: "Sort notes" });
-	const link = story.getByRole("link", { name: "PR #11" });
+	const task = page.getByRole("region", { name: "Opened task" });
+	const link = task.getByRole("link", { name: "Review PR #11" });
 
 	expect(await link.getAttribute("href")).toBe("https://github.com/acme/shop/pull/11");
 }, 15_000);

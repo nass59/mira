@@ -296,6 +296,38 @@ export const waitsSince = (aTry: Try) =>
 		...[endOf(aTry), aTry.readyAt, aTry.ciFailedAt].map((at) => Date.parse(at ?? aTry.startedAt)),
 	);
 
+// GitHub knows when a pull request was merged or closed.
+export const finishedAt = (aTry: Try) => Date.parse(aTry.decidedAt ?? endOf(aTry));
+
+// The states where the pull request, not the issue, is the place to go.
+const ON_PULL_REQUEST: ReadonlySet<TryState> = new Set([
+	"review",
+	"ci",
+	"ci_failed",
+	"done",
+	"merged",
+	"closed",
+]);
+
+// `path` is within the project on GitHub. A labelled issue has no try yet.
+export function mainActionOf({ issue, latest }: { issue: string; latest?: Try }) {
+	const isYours = latest?.needsYou ?? false;
+
+	if (latest && latest.pullRequest !== null && ON_PULL_REQUEST.has(latest.state)) {
+		const verb = isYours && latest.state === "review" ? "Review" : "Open";
+
+		return {
+			label: `${verb} PR #${latest.pullRequest}`,
+			path: `pull/${latest.pullRequest}`,
+			isYours,
+		};
+	}
+
+	const verb = isYours && latest?.state === "needs_info" ? "Answer on" : "Open";
+
+	return { label: `${verb} issue #${issue}`, path: `issues/${issue}`, isYours };
+}
+
 export const ASKS: Partial<Record<TryState, string>> = {
 	review: "Review the pull request",
 	ci_failed: "Fix the pull request: CI failed",

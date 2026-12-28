@@ -1,0 +1,86 @@
+import type { TryState } from "@mira/contract/api";
+import type { ReactNode } from "react";
+
+// A labelled issue has no try yet, so no state of its own.
+export type Icon = TryState | "queued";
+
+const RING = <circle cx="8" cy="8" r="5.8" />;
+
+const CROSS = (
+	<>
+		{RING}
+		<path d="m6 6 4 4m0-4-4 4" />
+	</>
+);
+
+const ICONS: Record<Icon, ReactNode> = {
+	working: (
+		<>
+			{RING}
+			<path d="M8 4.6a3.4 3.4 0 0 1 0 6.8z" fill="currentColor" />
+		</>
+	),
+	paused: (
+		<>
+			{RING}
+			<path d="M6.5 6v4M9.5 6v4" />
+		</>
+	),
+	interrupted: <path d="M8 2.2a5.8 5.8 0 1 1-5.2 3.3M6.5 6v4M9.5 6v4" />,
+	ci: <circle cx="8" cy="8" r="5.8" strokeDasharray="2.6 2" />,
+	ci_failed: CROSS,
+	review: (
+		<>
+			<circle cx="4" cy="4" r="1.8" />
+			<circle cx="4" cy="12" r="1.8" />
+			<circle cx="12" cy="12" r="1.8" />
+			<path d="M4 5.8v4.4M12 10.2V6.5A2.5 2.5 0 0 0 9.5 4H8m1.6-1.9L7.7 4l1.9 1.9" />
+		</>
+	),
+	done: (
+		<>
+			{RING}
+			<path d="m5.5 8.2 1.7 1.7 3.4-3.7" />
+		</>
+	),
+	needs_info: (
+		<>
+			{RING}
+			<path d="M6.3 6.4a1.75 1.75 0 1 1 2.5 1.6c-.6.3-.8.6-.8 1.2M8 11.2v.1" />
+		</>
+	),
+	handed_back: <path d="M6 3.5 2.5 7 6 10.5M2.8 7h6.7a3.5 3.5 0 0 1 0 7H8" />,
+	failed: (
+		<>
+			{RING}
+			<path d="M8 4.8v3.8M8 11.1v.1" />
+		</>
+	),
+	stopped: (
+		<>
+			{RING}
+			<path d="M6.2 6.2h3.6v3.6H6.2z" />
+		</>
+	),
+	merged: (
+		<>
+			<circle cx="4.5" cy="3.8" r="1.8" />
+			<circle cx="4.5" cy="12.2" r="1.8" />
+			<circle cx="11.8" cy="8.5" r="1.8" />
+			<path d="M4.5 5.6v4.8M4.6 5.6c.3 2 2 2.9 5.4 2.9" />
+		</>
+	),
+	closed: CROSS,
+	queued: RING,
+};
+
+type Props = { of: Icon; tone?: string | undefined; isSolid?: boolean };
+
+// Solid for what waits for you, and only for that.
+export function StateIcon({ of, tone, isSolid = false }: Props) {
+	return (
+		<span className="state-icon" data-tone={tone} data-solid={isSolid} aria-hidden="true">
+			<svg viewBox="0 0 16 16">{ICONS[of]}</svg>
+		</span>
+	);
+}

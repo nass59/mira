@@ -7,7 +7,7 @@ import { projectName, usd } from "./format.ts";
 import { StatusLine } from "./status-line.tsx";
 import { costOn, dailyLimits, startedOn } from "./task-view.ts";
 
-export type Screen = "now" | "world" | "history";
+export type Screen = "home" | "world" | "history";
 
 type Props = {
 	screen: Screen;
@@ -25,10 +25,10 @@ type Props = {
 // Not a project's name: those are `owner/repo`.
 const ALL = "all";
 
-const SCREENS: Record<Screen, string> = { now: "Now", world: "World", history: "History" };
+const SCREENS: Record<Screen, string> = { home: "Home", world: "World", history: "History" };
 
 const ICONS: Record<Screen, ReactNode> = {
-	now: (
+	home: (
 		<path d="M8 1.6 1.8 6.7v6.2c0 .8.6 1.4 1.4 1.4h2.9v-3.8h3.8v3.8h2.9c.8 0 1.4-.6 1.4-1.4V6.7z" />
 	),
 	world: (
@@ -68,7 +68,7 @@ export function Sidebar({
 				Mira
 			</p>
 			<nav aria-label="Screens">
-				{(["now", "world", "history"] as const).map((name) => (
+				{(["home", "world", "history"] as const).map((name) => (
 					<button
 						key={name}
 						type="button"
@@ -79,7 +79,7 @@ export function Sidebar({
 							{ICONS[name]}
 						</svg>
 						{SCREENS[name]}
-						{name === "now" ? (
+						{name === "home" ? (
 							<Waiting count={project === null ? waiting.length : waitingIn(project)} />
 						) : null}
 					</button>

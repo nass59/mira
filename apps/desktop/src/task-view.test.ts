@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vite-plus/test";
-import { costOn, costText, liveOf, outcomeOf, stationsOf, timesSentBack } from "./task-view.ts";
+import {
+	costOn,
+	costText,
+	liveOf,
+	mainActionOf,
+	outcomeOf,
+	stationsOf,
+	timesSentBack,
+} from "./task-view.ts";
 import { at, passed, step, aTry } from "./test-tries.ts";
 
 const now = (minute: number) => Date.parse(at(minute));
@@ -116,5 +124,25 @@ describe("costs", () => {
 
 		expect(costOn([overnight], now(0))).toBe(2);
 		expect(costOn([overnight], now(24 * 60))).toBe(1);
+	});
+});
+
+describe("the main button", () => {
+	it.each([
+		{ state: "review", needsYou: true, label: "Review PR #391", path: "pull/391" },
+		{ state: "ci_failed", needsYou: true, label: "Open PR #391", path: "pull/391" },
+		{ state: "merged", needsYou: false, label: "Open PR #391", path: "pull/391" },
+		{ state: "needs_info", needsYou: true, label: "Answer on issue #7", path: "issues/7" },
+		// A change round: the issue says why, not the pull request.
+		{ state: "handed_back", needsYou: true, label: "Open issue #7", path: "issues/7" },
+	] as const)("of a task in $state is $label", ({ state, needsYou, label, path }) => {
+		const latest = aTry({ state, needsYou, pullRequest: 391 });
+
+		expect(mainActionOf({ issue: "7", latest })).toEqual({ label, path, isYours: needsYou });
+	});
+
+	it("opens the issue of a task without a pull request", () => {
+		expect(mainActionOf({ issue: "7" }).path).toBe("issues/7");
+		expect(mainActionOf({ issue: "7", latest: aTry({ state: "done" }) }).path).toBe("issues/7");
 	});
 });
