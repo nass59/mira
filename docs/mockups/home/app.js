@@ -1,5 +1,5 @@
 // Throwaway mock-up, to judge the look and how it moves. Every word in it is made up in data.js.
-const { projects, items } = window.MOCK;
+const { projects, items, before, shares } = window.MOCK;
 const ui = { screen: "home", project: null, id: null, reading: false, moment: "busy", done: false, fresh: null, folds: {} };
 const $ = (id) => document.getElementById(id);
 const usd = (n) => `$${n.toFixed(2)}`;
@@ -24,9 +24,9 @@ const WAITS = ["review", "ci_failed", "needs_info", "handed_back", "interrupted"
 const RUNS = ["working", "draft"];
 
 const ICONS = {
-	home: '<path d="M2.5 7 8 2.5 13.5 7v6.5h-4v-4h-3v4h-4z"/>',
-	world: '<path d="m8 2 6 3.2-6 3.2-6-3.2zM2 5.2v5.4L8 14l6-3.4V5.2M8 8.4V14"/>',
-	history: '<circle cx="8" cy="8" r="5.8"/><path d="M8 4.8V8l2.3 1.6"/>',
+	home: '<path d="M8 1.6 1.8 6.7v6.2c0 .8.6 1.4 1.4 1.4h2.9v-3.8h3.8v3.8h2.9c.8 0 1.4-.6 1.4-1.4V6.7z" fill="currentColor" stroke="none"/>',
+	world: '<g fill="currentColor" stroke="none"><path d="M8 1.3 14.3 4.7 8 8.1 1.7 4.7z"/><path d="M1.5 6 7.4 9.2v5.5L1.5 11.5z" opacity=".75"/><path d="M14.5 6 8.6 9.2v5.5l5.9-3.2z" opacity=".5"/></g>',
+	history: '<path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM7.2 4.5h1.6v3.2l2.2 1.5-.9 1.3-2.9-2z" fill="currentColor" fill-rule="evenodd" stroke="none"/>',
 	pr: '<circle cx="4" cy="4" r="1.8"/><circle cx="4" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><path d="M4 5.8v4.4M12 10.2V6.5A2.5 2.5 0 0 0 9.5 4H8m1.6-1.9L7.7 4l1.9 1.9"/>',
 	merge: '<circle cx="4.5" cy="3.8" r="1.8"/><circle cx="4.5" cy="12.2" r="1.8"/><circle cx="11.8" cy="8.5" r="1.8"/><path d="M4.5 5.6v4.8M4.6 5.6c.3 2 2 2.9 5.4 2.9"/>',
 	cross: '<circle cx="8" cy="8" r="5.8"/><path d="m6 6 4 4m0-4-4 4"/>',
@@ -41,11 +41,13 @@ const ICONS = {
 	cost: '<path d="M3 13V8.5M8 13V3M13 13V6"/>',
 };
 const icon = (name, tone = "") => `<svg class="icon" data-tone="${tone}" viewBox="0 0 16 16" aria-hidden="true">${ICONS[name]}</svg>`;
+// A solid tile for what waits, a dark one for the rest.
+const tile = (name, tone, isSolid) => `<span class="tile${isSolid ? " solid" : ""}" data-tone="${tone}">${icon(name)}</span>`;
 const swatch = (project) => `<i class="swatch" style="background:var(--project-${projects[project]})"></i>`;
 const place = (t) => `<span class="place">${swatch(t.project)}${t.project}</span>`;
 
 const costOf = (tries) => tries.flatMap((t) => t.steps).reduce((sum, step) => sum + (step[4] ?? 0), 0);
-const spent = (t) => usd(costOf(t.tries)) + (t.state === "working" ? " so far" : t.state === "interrupted" ? " + unknown" : "") + (t.tries.length > 1 ? `, ${t.tries.length} tries` : "");
+const spentNote = (t) => [t.state === "working" ? "so far" : t.state === "interrupted" ? "+ unknown" : "", t.tries.length > 1 ? `over ${t.tries.length} tries` : ""].join(" ");
 const stateOf = (t) => (t.queued ? "queued" : t.state);
 
 // What the chosen moment and project leave to show.
@@ -81,15 +83,22 @@ function side() {
 	const nav = (name, count = 0) => `<button type="button" id="go-${name}" data-screen="${name}" ${ui.screen === name ? 'aria-current="page"' : ""}>${icon(name)}${cap(name)}${count ? `<b class="count" aria-label="${count} waiting">${count}</b>` : ""}</button>`;
 	const waitsIn = (name) => items.filter((t) => t.project === name && ui.moment !== "clear" && WAITS.includes(t.state)).length;
 	const project = (name, label, mark, count = 0) => `<button type="button" id="p-${name}" data-project="${name}" aria-pressed="${(ui.project ?? "") === name}">${mark}<span class="cut">${label}</span>${count ? `<span class="count" aria-label="${count} waiting">${count}</span>` : ""}</button>`;
-	// A limit only takes colour once four fifths of it are gone.
-	const limit = (label, value, text, max) => `<p data-tone="${value >= max * 0.8 ? "you" : ""}"><span>${label}</span><span><b>${text}</b> of ${label === "Spent" ? "$" : ""}${max}</span></p>`;
+	const spentToday = costOf(today);
+	const byProject = costBy(items.filter((t) => t.tries).flatMap((t) => t.tries.filter((aTry) => today.includes(aTry)).map((aTry) => [aTry, t])), (_, t) => t.project);
 
 	$("side").innerHTML = `
 		<div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>
+		<p class="brand"><img src="../../../apps/desktop/src-tauri/icons/128x128.png" alt="">Mira</p>
 		<nav aria-label="Screens">${nav("home", waiting)}${nav("world")}${nav("history")}</nav>
 		<section><h2>Projects</h2>${project("", "All projects", '<i class="swatch all"></i>')}${Object.keys(projects).map((name) => project(name, name, swatch(name), waitsIn(name))).join("")}</section>
-		<div class="today"><h2>Today</h2>${limit("Spent", costOf(today), usd(costOf(today)), 30)}${limit("Tries", today.length, today.length, 10)}</div>
-		<button type="button" class="status" popovertarget="why" data-tone="${silent ? "you" : ""}"><i></i><span>${silent ? "Can't check GitHub<small>Last checked 14:05</small>" : `${off ? "Factory off" : "Factory on"}<small>GitHub checked 14:29</small>`}</span></button>
+		<div class="today">
+			<p><span>Spent today</span><span data-tone="${spentToday >= 24 ? "you" : ""}">${Math.round((spentToday / 30) * 100)}%</span></p>
+			<p class="amount">${usd(spentToday)} <small>of $30</small></p>
+			<div class="spend" aria-hidden="true">${byProject.map(([name, cost]) => `<i style="inline-size:${(cost / 30) * 100}%;background:var(--project-${projects[name]})"></i>`).join("")}</div>
+			<p><span>Tries</span><span>${today.length} of 10</span></p>
+			<div class="pips" aria-hidden="true">${Array.from({ length: 10 }, (_, index) => `<i class="${index < today.length ? "used" : ""}"></i>`).join("")}</div>
+		</div>
+		<button type="button" class="status" popovertarget="why" data-tone="${silent ? "you" : off ? "" : "ok"}"><i></i><span>${silent ? "Can't check GitHub<small>Last checked 14:05</small>" : `${off ? "Factory off" : "Factory on"}<small>GitHub checked 14:29</small>`}</span></button>
 		<div id="why" popover><h2>Factory and GitHub</h2>${off ? "<p>The factory is off, so labelled issues don't start.</p><code>factory dev</code>" : "<p>A factory is running. Mira can't tell for which project.</p>"}${silent ? "<p>You are signed out of GitHub. Until it answers, what waits for you may be out of date.</p><code>gh auth login</code>" : "<p>Mira asks GitHub every 30 seconds.</p>"}</div>`;
 }
 
@@ -102,7 +111,7 @@ function row(t) {
 	const aside = t.has ? `Has PR #${t.has}` : (t.age ?? "");
 
 	return `<li><button type="button" class="row${waits ? "" : " small"}${ui.fresh === t.id ? " fresh" : ""}" id="row-${t.id}" data-id="${t.id}" ${ui.id === t.id ? 'aria-current="true"' : ""}>
-		${icon(name, tone)}<span class="title${waits ? "" : " cut"}">${t.title}</span>${under}<time>${aside}</time>
+		${tile(name, tone, waits)}<span class="title${waits ? "" : " cut"}">${t.title}</span>${under}<time>${aside}</time>
 		<span class="spoken">${waits ? "" : `${words}, ${t.project}`}</span>
 	</button></li>`;
 }
@@ -122,23 +131,26 @@ function group(name, tasks, isClear) {
 	return `<details class="group" data-group="${name}" ${isOpen ? "open" : ""}><summary>${name} <span>${tasks.length}</span></summary>${isOff ? '<p class="note">The factory is off, so these won\'t start. <code>factory dev</code></p>' : ""}${rows}</details>`;
 }
 
+// The answer to "does anything need me?", readable from across the room.
+function hero(waiting) {
+	const count = waiting.length;
+	const silent = ui.moment === "silent";
+
+	if (count === 0) {
+		return '<header class="hero clear"><h1>All clear</h1><p>Nothing needs you.</p></header>';
+	}
+
+	return `<header class="hero${silent ? " unsure" : ""}"><h1><b>${count}</b> <span>${count === 1 ? "thing needs you" : "things need you"}</span></h1><p>${silent ? "Can't check GitHub. Last checked 14:05" : `Waiting for up to ${waiting[0].age}`}</p></header>`;
+}
+
 function list() {
 	const all = groups();
 	const waiting = ui.screen === "home" ? all[0][1].length : 0;
 	const top = $("list").scrollTop;
-	let head = "<h1>History</h1>";
+	const head = ui.screen === "home" ? hero(all[0][1]) : "<header><h1>History</h1></header>";
+	const costs = `<ul><li><button type="button" class="row small" id="row-costs" data-id="costs" ${ui.id === "costs" ? 'aria-current="true"' : ""}>${tile("cost", "")}<span class="title">Costs</span><time>${usd(sumOf(days()))}</time></button></li></ul>`;
 
-	if (ui.screen === "home") {
-		head = waiting === 0 ? "<h1>All clear</h1><p>Nothing needs you.</p>" : `<h1>${waiting === 1 ? "1 thing needs you" : `${waiting} things need you`}</h1>`;
-
-		if (ui.moment === "silent") {
-			head += '<p data-tone="you">Can\'t check GitHub. Last checked 14:05</p>';
-		}
-	}
-
-	const costs = `<ul><li><button type="button" class="row small" id="row-costs" data-id="costs" ${ui.id === "costs" ? 'aria-current="true"' : ""}>${icon("cost")}<span class="title">Costs</span><time>${usd(costOf(all.flatMap(([, tasks]) => tasks).flatMap((t) => t.tries ?? [])))}</time></button></li></ul>`;
-
-	$("list").innerHTML = `<header>${head}</header>${ui.screen === "history" ? costs : ""}${all
+	$("list").innerHTML = `${head}${ui.screen === "history" ? costs : ""}${all
 		.filter(([, tasks]) => tasks.length > 0)
 		.map(([name, tasks]) => group(name, tasks, waiting === 0))
 		.join("")}`;
@@ -165,23 +177,46 @@ function lead(t, aTry) {
 	return `<section class="lead"><h2>${reason}</h2>${paragraphs(report)}${t.state === "interrupted" ? "<p>Start it again with <code>factory dev</code></p>" : ""}</section>`;
 }
 
+const secondsOf = (took) => Number.parseInt(took, 10) * (took.endsWith("m") ? 60 : 1);
+
+// Where the time went: a segment per step, as wide as the step was long, and hatched when still to come.
+function track({ steps: done, todo = [] }) {
+	return `<div class="track" aria-hidden="true">${done.map(([, stage, , took, , , tone]) => `<i data-tone="${tone || "ok"}" title="${stage}, ${took}" style="flex-grow:${secondsOf(took)}"></i>`).join("")}${todo.map((stage) => `<i class="hatch" title="${stage}" style="flex-grow:120"></i>`).join("")}</div>`;
+}
+
 function timeline(t) {
 	return t.tries.map((aTry, index) => {
 		const isLatest = index === t.tries.length - 1;
 		const [words, tone] = STATES[aTry.state];
 
 		if (t.tries.length === 1) {
-			return steps(aTry);
+			return track(aTry) + steps(aTry);
 		}
 
-		return `<details class="try" ${isLatest ? "open" : ""}><summary><strong>Try ${index + 1}</strong><span data-tone="${aTry.label ? "" : tone}">${aTry.label ?? words}</span>${aTry.round ? `<span>Change round on PR #${aTry.round}</span>` : ""}<span class="figures">${usd(costOf([aTry]))}<time>${aTry.when}</time></span></summary>${steps(aTry)}</details>`;
+		return `<details class="try" ${isLatest ? "open" : ""}><summary><strong>Try ${index + 1}</strong><span data-tone="${aTry.label ? "" : tone}">${aTry.label ?? words}</span>${aTry.round ? `<span>Change round on PR #${aTry.round}</span>` : ""}<span class="figures">${usd(costOf([aTry]))}<time>${aTry.when}</time></span></summary>${track(aTry)}${steps(aTry)}</details>`;
 	}).join("");
 }
 
-function bars(costs) {
-	const most = Math.max(...costs.map(([, cost]) => cost));
+// Steps in tints of one colour, since they are parts of one cost and not four different things.
+function split(costs, colour) {
+	const tint = (index) => `color-mix(in oklab, ${colour} ${100 - index * 24}%, var(--raised))`;
+	const known = costs.filter(([, cost]) => cost > 0);
 
-	return `<ul class="bars">${costs.map(([name, cost, colour]) => `<li><span>${name}</span><i style="inline-size:${(cost / most) * 100}%;${colour ? `background:var(--project-${colour})` : ""}"></i><span>${usd(cost)}</span></li>`).join("")}</ul>`;
+	return `<div class="split" aria-hidden="true">${known.map(([, cost], index) => `<i style="flex-grow:${cost * 100};background:${tint(index)}"></i>`).join("")}</div>
+		<ul class="legend">${known.map(([name, cost], index) => `<li><i class="swatch" style="background:${tint(index)}"></i>${name}<span>${usd(cost)}</span></li>`).join("")}</ul>`;
+}
+
+const LEVELS = ["Low", "Medium", "High"];
+
+function gauge(risk) {
+	const arc = (index) => {
+		const at = (turn) => `${50 - 38 * Math.cos(turn)} ${46 - 38 * Math.sin(turn)}`;
+		const start = (index * Math.PI) / 3 + 0.04;
+
+		return `<path d="M${at(start)}A38 38 0 0 1 ${at(start + Math.PI / 3 - 0.08)}" class="${index <= LEVELS.indexOf(risk) ? "on" : ""}"/>`;
+	};
+
+	return `<svg class="gauge" viewBox="0 0 100 54" aria-hidden="true">${LEVELS.map((_, index) => arc(index)).join("")}</svg>`;
 }
 
 function costBy(tries, keyOf) {
@@ -196,13 +231,37 @@ function costBy(tries, keyOf) {
 	return [...costs];
 }
 
-function costsPane() {
+// What each day cost, by project. The two last days come from the tasks, the ones before from data.js.
+function days() {
+	const names = Object.keys(projects).filter((name) => ui.project === null || name === ui.project);
 	const tries = shown().filter((t) => t.tries).flatMap((t) => t.tries.map((aTry) => [aTry, t]));
+	const costs = new Map(costBy(tries, (_, t, aTry) => `${aTry.when.includes("yesterday")} ${t.project}`));
 
-	return `<article><header class="top"><div><h1>Costs</h1><p class="meta">${usd(costOf(tries.map(([aTry]) => aTry)))} over ${tries.length} tries. The cost of an interrupted or running step isn't known.</p></div></header>
-		<section><h2>By project</h2>${bars(costBy(tries, (_, t) => t.project).map(([name, cost]) => [name, cost, projects[name]]))}</section>
-		<section><h2>By step</h2>${bars(costBy(tries, (step) => step[1]))}</section>
-		<section><h2>By day</h2>${bars(costBy(tries, (_, t, aTry) => (aTry.when.includes("yesterday") ? "Yesterday" : "Today")))}</section></article>`;
+	return [...before, ["Yesterday", ...Object.keys(projects).map((name) => costs.get(`true ${name}`) ?? 0)], ["Today", ...Object.keys(projects).map((name) => costs.get(`false ${name}`) ?? 0)]]
+		.map(([day, ...amounts]) => ({ day, parts: names.map((name) => [name, amounts[Object.keys(projects).indexOf(name)]]) }));
+}
+
+const sumOf = (some) => some.flatMap(({ parts }) => parts).reduce((sum, [, cost]) => sum + cost, 0);
+
+function costsPane() {
+	const all = days();
+	const top = 20;
+	const early = sumOf(all.slice(0, -2));
+	const tries = shown().filter((t) => t.tries).flatMap((t) => t.tries.map((aTry) => [aTry, t]));
+	const known = new Map(costBy(tries, (step) => step[1]));
+	const stages = Object.entries(shares).map(([stage, share]) => [stage, share * early + (known.get(stage) ?? 0)]);
+	const names = all[0].parts.map(([name]) => name);
+	const totals = names.map((name) => [name, all.reduce((sum, { parts }) => sum + parts.find(([other]) => other === name)[1], 0)]);
+	const column = ({ day, parts }) => `<li tabindex="0" aria-label="${day}: ${usd(sumOf([{ parts }]))}">
+		<span class="tip"><b>${day}</b>${parts.filter(([, cost]) => cost > 0).map(([name, cost]) => `<span>${place({ project: name })}${usd(cost)}</span>`).join("")}<span>Total <b>${usd(sumOf([{ parts }]))}</b></span></span>
+		<span class="column">${parts.filter(([, cost]) => cost > 0).map(([name, cost]) => `<i style="block-size:${(cost / top) * 100}%;background:var(--project-${projects[name]})"></i>`).join("")}</span>
+		<small>${day === "Today" || day === "Yesterday" ? (day === "Today" ? "Today" : "14") : day.split(" ")[0]}</small></li>`;
+
+	return `<article><header class="top"><div><p class="meta">Spent in the last 14 days</p><h1 class="total">${usd(sumOf(all))}</h1></div></header>
+		<section class="card"><h2>By day</h2><div class="chart"><div class="grid" aria-hidden="true">${[20, 15, 10, 5, 0].map((amount) => `<span>$${amount}</span>`).join("")}</div><ol>${all.map(column).join("")}</ol></div>
+			<ul class="legend">${totals.map(([name, cost]) => `<li>${swatch(name)}${name}<span>${usd(cost)}</span></li>`).join("")}</ul></section>
+		<section class="card"><h2>By step</h2><div class="gap"></div>${split(stages, "var(--ink)")}</section>
+		<details class="more"><summary>The same as a table</summary><table><thead><tr><th>Day</th>${names.map((name) => `<th>${name}</th>`).join("")}<th>Total</th></tr></thead><tbody>${[...all].reverse().map(({ day, parts }) => `<tr><td>${day}</td>${parts.map(([, cost]) => `<td>${usd(cost)}</td>`).join("")}<td>${usd(sumOf([{ parts }]))}</td></tr>`).join("")}</tbody></table></details></article>`;
 }
 
 function pane() {
@@ -236,17 +295,18 @@ function pane() {
 	$("pane").innerHTML = `${back}<article>
 		<header class="top">
 			<div>
-				<p class="state" data-tone="${tone}">${icon(name, tone)}<strong>${words}</strong>${t.age ? `<span>${t.state === "merged" || t.state === "stopped" ? `${t.age} ago` : `for ${t.age}`}</span>` : ""}</p>
+				<p class="state" data-tone="${tone}">${tile(name, tone, tone !== "")}<strong>${words}</strong>${t.age ? `<span>${t.state === "merged" || t.state === "stopped" ? `${t.age} ago` : `for ${t.age}`}</span>` : ""}</p>
 				<h1>${t.title}</h1>
-				<p class="meta">${place(t)}${links}${t.tries ? `<span>${spent(t)}</span>` : ""}${t.risk ? `<span>${t.risk} risk</span>` : ""}</p>
+				<p class="meta">${place(t)}${links}</p>
 			</div>
 			<a class="main${WAITS.includes(t.state) ? "" : " quiet"}" id="act" href="${url}" target="_blank" rel="noreferrer">${answer} <span aria-hidden="true">↗</span></a>
 		</header>
 		${t.tries ? `${lead(t, last)}<section><h2>What happened</h2>${timeline(t)}</section>
-			<details class="more"><summary>Cost, size and skills</summary><div class="facts">
-				<div><h2>Cost by step</h2>${bars(costBy(t.tries.map((aTry) => [aTry, t]), (step) => step[1]))}</div>
-				<div>${t.risk ? `<h2>${t.risk} risk, ${t.points} ${t.points === 1 ? "point" : "points"}</h2><p>${t.why}</p>` : ""}<h2>Skills the agent opened</h2><p>${t.skills.join(", ")}</p></div>
-			</div></details>` : ""}
+			<section class="cards">
+				<div class="card"><h2>Cost</h2><p class="figure">${usd(costOf(t.tries))}<small>${spentNote(t)}</small></p>${split(costBy(t.tries.map((aTry) => [aTry, t]), (step) => step[1]), `var(--project-${projects[t.project]})`)}</div>
+				${t.risk ? `<div class="card"><h2>Risk, for ${t.points} ${t.points === 1 ? "point" : "points"}</h2>${gauge(t.risk)}<p class="figure">${t.risk}</p><p>${t.why}</p></div>` : ""}
+			</section>
+			<p class="skills">Skills the agent opened: ${t.skills.join(", ")}</p>` : ""}
 		${t.outside ? `<p>${t.ci}. You opened this pull request without the factory, so Mira has no steps or cost for it.</p>` : ""}
 		${t.queued ? `<p>${t.has ? `PR #${t.has} already works on this issue. The factory doesn't check, so it could do the same work twice. Remove the label if you don't want that.` : ui.moment === "off" ? "The factory is off, so this won't start." : "The factory starts this when it has room."}</p>` : ""}
 	</article>`;

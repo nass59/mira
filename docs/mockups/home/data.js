@@ -2,6 +2,10 @@
 // The step `show` points at, or else the last one, is what you read first.
 window.MOCK = {
 	projects: { "atlas-shop": 1, "field-notes": 2, "tide-clock": 3 },
+	// The days before the tasks below: what each project cost, in the order above.
+	// How those days divide between the steps.
+	shares: { Triage: 0.08, Implement: 0.68, Review: 0.21, "Pull request": 0.03 },
+	before: [["2 Jan", 4.2, 0, 1.1], ["3 Jan", 0, 0, 0], ["4 Jan", 0, 2.9, 0], ["5 Jan", 6.8, 3.1, 0], ["6 Jan", 9.4, 2.2, 1.9], ["7 Jan", 5.1, 4.6, 0], ["8 Jan", 11.3, 3.8, 2.4], ["9 Jan", 7.2, 1.5, 0], ["10 Jan", 0, 0, 3.3], ["11 Jan", 2.4, 0, 0], ["12 Jan", 8.6, 5.2, 0], ["13 Jan", 6.3, 7.4, 1.6]],
 	items: [
 		{ id: "a87", project: "atlas-shop", issue: 87, pr: 93, state: "review", age: "2h", day: "Today", title: "Filter products by size and colour", points: 3, risk: "Low", why: "One page and its query. Nothing is stored.", skills: ["triage", "ui-sdk", "tdd", "review"],
 			tries: [{ when: "10:02", state: "review", ended: "10:30", steps: [

@@ -6,7 +6,7 @@
 
 ## TL;DR
 
-Mira opens on what needs you, across all your projects, and still shows the factory in depth. It gets a quiet new design, a list with the task beside it, and keyboard navigation. Trust comes first: Mira never says "all clear" unless it knows.
+Mira opens on what needs you, across all your projects, and still shows the factory in depth. It gets a bold new design, a list with the task beside it, and keyboard navigation. Trust comes first: Mira never says "all clear" unless it knows.
 
 ## Problem
 
@@ -73,11 +73,12 @@ History also gets four filters: All, Merged, Waiting and Failed. Everything work
 
 ### Look
 
-- **Quiet and precise**, close to Linear: a white reading area, a soft grey sidebar up to the top of the window, few borders and three text levels.
-- **Colour means something:** orange waits for you, blue runs, green passed or merged, red failed. Each state also has its own icon.
-- **Project colours**, now only in World, appear on every screen.
+- **Bold and easy to scan:** rounded panels on a nearly black canvas, solid blocks of colour, and a few big numbers. It follows the Mac's theme, and light mode has the same colours.
+- **One block answers first:** at the top of Home, orange says how many things need you, and green says all clear. If GitHub doesn't answer, the block loses its colour.
+- **Colour means something:** orange waits for you, blue runs, green passed or merged, red failed. Each state also has its own icon. Only what waits for you gets a solid icon in the list.
+- **Project colours** appear on every screen, and on every chart of costs. They are violet, teal, yellow and pink, so none looks like a state. World uses them too.
 - **Motion** is short, and only when something changes. Keyboard navigation doesn't animate.
-- **World keeps its design**, and stays the one expressive place.
+- **World keeps its design**, except for its project colours.
 
 ## Trust
 
