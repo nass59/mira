@@ -5,14 +5,12 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 import type { CoreStatus } from "./core-connection.ts";
 import { Why } from "./status-line.tsx";
-import { Screens } from "./screens.tsx";
+import { Mira } from "./test-mira.tsx";
 import { at, githubAt, passed, outsideWork, projectsOf, step, aTry } from "./test-tries.ts";
 
 function screen(tries: Try[], more: Partial<Snapshot> = {}, status: CoreStatus = "connected") {
 	const html = renderToStaticMarkup(
-		<Screens
-			hidden={[]}
-			onHidden={() => {}}
+		<Mira
 			status={status}
 			snapshot={{
 				tries,

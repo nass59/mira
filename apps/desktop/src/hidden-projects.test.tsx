@@ -2,7 +2,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { useHiddenProjects } from "./hidden-projects.ts";
+import { usePreferences } from "./preferences.ts";
 import { Screens } from "./screens.tsx";
 import { at, aTry, githubAt, outsideWork, passed, projectsOf } from "./test-tries.ts";
 
@@ -34,15 +34,15 @@ const snapshot = {
 };
 
 function Mira() {
-	const [hidden, setHidden] = useHiddenProjects();
+	const [preferences, remember] = usePreferences();
 
 	return (
 		<Screens
 			status="connected"
 			snapshot={snapshot}
 			now={Date.parse(at(30))}
-			hidden={hidden}
-			onHidden={setHidden}
+			preferences={preferences}
+			onRemember={remember}
 		/>
 	);
 }
