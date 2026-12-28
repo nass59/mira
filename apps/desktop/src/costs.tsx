@@ -24,7 +24,7 @@ export function Costs({ tries, colours, now }: Props) {
 	const ever = totalCost(tries);
 
 	return (
-		<article className="mx-auto grid w-full max-w-[780px] gap-3.5">
+		<article className="mx-auto grid w-full max-w-[780px] grid-cols-1 gap-3.5">
 			<header className="mb-3.5">
 				<h1 className="text-base font-normal tracking-normal text-soft">
 					Spent in the last {DAYS_SHOWN} days
