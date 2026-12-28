@@ -21,6 +21,7 @@ We will compute every screen from the factory's files, and later from GitHub, an
 - **Positive:** no state, no migration and no risk for the factory. A broken Mira loses nothing.
 - **Negative:** Mira depends on the factory's event format. It checks each event it uses, skips unknown types and reports lines it can't read.
 - **Amended on 2026-12-28 by [PRD-0003](../prd/0003-mira-shows-what-needs-you.md):** "no state" means no copy of factory or GitHub data on disk. Mira may remember small preferences, such as the last screen, hidden projects and the window size. Losing them loses nothing else.
+- **Amended on 2026-12-28 by [ADR-0023](0023-act-on-github-with-three-actions.md):** Mira may write to GitHub for three actions, each on your click. It still never writes to the factory's files.
 - **How changes are noticed:** the core looks at each file's size once a second while a window is open. This also catches a factory process that died, which writes no event.
 
 ## Revisit when
