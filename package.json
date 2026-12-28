@@ -1,6 +1,7 @@
 {
 	"name": "mira",
 	"private": true,
+	"license": "MIT",
 	"workspaces": [
 		"apps/*",
 		"packages/*"
@@ -9,6 +10,7 @@
 		"dev": "turbo run dev --filter=@mira/desktop",
 		"build": "turbo run build",
 		"build:app": "bun run --filter @mira/desktop build:app",
+		"screenshots": "bun run --filter @mira/desktop screenshots",
 		"lint": "vp check",
 		"format": "vp check --fix",
 		"typecheck": "turbo run typecheck",

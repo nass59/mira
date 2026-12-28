@@ -1,0 +1,135 @@
+<div align="center">
+
+<img src="apps/desktop/src-tauri/icons/icon.svg" alt="" width="128" height="128">
+
+# Mira
+
+**See what your agents are building, what it costs, and what needs you.**
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/home-dark.png">
+  <img src="docs/images/readme/home-light.png" alt="Mira's Home screen. An orange block says that 4 things need you. Below it are a pull request to review, a question to answer, a pull request whose CI failed and one opened outside the factory. Beside the list, the first task shows its last report, every step it went through, its cost and its risk." width="100%">
+</picture>
+
+</div>
+
+Mira is a Mac app for people who let agents work on their GitHub issues. It shows every project in one window, and takes you to the right page on GitHub when a decision is yours.
+
+> [!IMPORTANT]
+> Mira is the view of the **factory**, a separate system that runs the agents. The factory is private for now. Without it, Mira shows only [what it finds on GitHub](#without-the-factory).
+
+## Why Mira exists
+
+The factory turns GitHub issues into pull requests without you. What it can't do is decide: review a pull request, answer a question, or take over a task that failed.
+
+Those moments were spread over terminal logs and GitHub pages, one project at a time. Mira gathers them, and follows one rule: it never says "All clear" unless GitHub just confirmed it.
+
+## The three screens
+
+### Home: what needs you
+
+Home, pictured above, starts with what waits for you, the oldest first. Below are what is running, what comes next and what just finished. Choose a task to read its reports, steps and cost, then open its pull request or issue with one button.
+
+Your own pull requests are there too, marked "Outside the factory".
+
+### World: the factory at work
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/world-dark.png">
+  <img src="docs/images/readme/world-light.png" alt="Mira's World screen: the factory as a small island. Robots work in rooms named Triage, Implement, Review and Pull request. Crates with issue numbers wait at the start, sit on benches, wait for you in an orange area, or leave on a truck once merged." width="100%">
+</picture>
+
+Each room is a step and each crate is an issue. Enter a room to read what its agents do, or replay the last 24 hours.
+
+### History: what was done, and what it cost
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/history-dark.png">
+  <img src="docs/images/readme/history-light.png" alt="Mira's History screen. Tasks are listed by day, with filters for merged, waiting and failed ones. Beside them, a chart shows the cost of each of the last 14 days by project, and a bar divides it by step." width="100%">
+</picture>
+
+Every task is here, by day. The costs of the last 14 days are split by project and by step.
+
+## How it works with the factory
+
+Mira only reads. The factory works the same whether Mira is open or not, and you act on GitHub.
+
+<img src="docs/images/mira-needs-you/data-flow.svg" alt="The factory runs the agents and appends events to ~/.factory, which holds one log per try and one marker per factory process. The Mira core reads those files, and reads pull requests, titles and the queue from GitHub. It never writes to either. The core sends updates to the Mira window. The window remembers small preferences on this Mac: screen, project, hidden projects and window size. The window opens links to GitHub, where you act. Your labels on GitHub start tasks in the factory." width="100%">
+
+1. You put the labels `factory` and `ready-for-agent` on an issue. It appears in Up next.
+2. The factory picks it up, and Mira shows each step as it happens.
+3. When the task needs you, Mira sends a notification and counts it on its Dock icon.
+
+### Without the factory
+
+Mira still opens, and shows what GitHub knows:
+
+- your open pull requests, with their CI result
+- the projects you own that had a push in the last 30 days, or have your open pull request
+- issues with the two labels above, in Up next, though nothing starts them
+
+World has no work to show, and History stays empty.
+
+## Install
+
+There is no download yet: you build Mira on your Mac. You need:
+
+- macOS with the Xcode Command Line Tools
+- [Bun](https://bun.sh) 1.4 or later
+- [Rust](https://rustup.rs) 1.94 or later
+- the [GitHub CLI](https://cli.github.com), signed in: check with `gh auth status`
+
+```sh
+git clone https://github.com/nass59/mira.git
+cd mira
+bun install
+bun run build:app
+open apps/desktop/src-tauri/target/release/bundle/macos/Mira.app
+```
+
+To keep it, move `Mira.app` to your Applications folder. There is nothing to set up: Mira finds your projects in the factory's logs and on GitHub.
+
+Closing the window hides Mira, so notifications go on. <kbd>⌘</kbd><kbd>Q</kbd> quits. To stop following a project, hide it with the eye beside its name.
+
+## Shortcuts
+
+| Key | Does |
+| --- | --- |
+| <kbd>⌘</kbd><kbd>K</kbd> | Find a task, project or screen |
+| <kbd>⌘</kbd><kbd>1</kbd> <kbd>⌘</kbd><kbd>2</kbd> <kbd>⌘</kbd><kbd>3</kbd> | Go to Home, World or History |
+| <kbd>↑</kbd> <kbd>↓</kbd> | Move through the list |
+| <kbd>Enter</kbd> | Open the task's main link on GitHub |
+| <kbd>Esc</kbd> | Close what is open, or go back to the list in a narrow window |
+
+## Privacy
+
+- **It talks only to GitHub**, through the `gh` command you are already signed in with. Mira stores no token, and has no account, analytics or server of its own.
+- **It changes nothing.** It never writes to the factory's files or to GitHub.
+- **It remembers only preferences** on your Mac: the last screen and project, hidden projects, and the sizes of the window and list.
+
+## Contribute
+
+[Open an issue](https://github.com/nass59/mira/issues) before a large change, so we agree on it first.
+
+`bun run dev` opens Mira from source and reloads as you edit. Before a pull request, run what CI runs:
+
+```sh
+bun run lint
+bun run typecheck
+bun run test
+bun run boundaries
+bun run check-dependencies
+```
+
+The tests need Google Chrome, but neither the factory nor GitHub. `bun run format` fixes the formatting. `bun run screenshots` makes the pictures above again, from made-up tasks.
+
+Good places to start:
+
+- [CONTEXT.md](CONTEXT.md): the words Mira uses, such as task, try and outside work
+- [Code standards](docs/agents/code-standards.md): how code is written and tested here
+- [Decisions](docs/adr): why Mira is built this way
+- [Product plan](docs/prd/0003-mira-shows-what-needs-you.md): what Mira shows, and what it leaves out
+
+## License
+
+[MIT](LICENSE) © Nassim Afrete
