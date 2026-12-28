@@ -2,8 +2,8 @@ import type { TryState } from "@mira/contract/api";
 import type { ReactNode } from "react";
 import { type Tone, TONES } from "./tones.ts";
 
-// A labelled issue has no try yet, so no state of its own, and costs have none.
-export type Icon = TryState | "queued" | "costs";
+// A labelled issue has no try yet, so no state of its own, and costs and results have none.
+export type Icon = TryState | "queued" | "costs" | "results";
 
 const RING = <circle cx="8" cy="8" r="5.8" />;
 
@@ -82,6 +82,7 @@ const ICONS: Record<Icon, ReactNode> = {
 	closed: CROSS,
 	queued: RING,
 	costs: <path d="M3 13.5V9M8 13.5v-11M13 13.5V6" />,
+	results: <path d="m2 11.5 4-4 2.8 2.8L14 5M10.3 4.8H14v3.7" />,
 };
 
 type Props = { of: Icon; tone?: Tone | undefined; isSolid?: boolean };

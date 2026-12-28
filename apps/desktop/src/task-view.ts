@@ -1,5 +1,6 @@
 import type { Action, Step, Try, TryState } from "@mira/contract/api";
-import type { Task } from "@mira/core/tasks";
+import { type Cost, isAtWork, totalCost } from "@mira/core/costs";
+import { isRunning, type Task } from "@mira/core/tasks";
 import { clock, duration, isSameDay, usd } from "./format.ts";
 import type { Icon } from "./state-icon.tsx";
 
@@ -16,45 +17,14 @@ export const stageName = (stage: string) => STAGE_NAMES[stage] ?? stage;
 // How long an agent may stay silent before the screen says so (PRD-0002).
 const QUIET_MS = 5 * 60_000;
 
-export const isRunning = ({ state }: Try) => state === "working" || state === "paused";
-
 const sum = (steps: Step[]) => steps.reduce((total, step) => total + (step.costUsd ?? 0), 0);
-
-// `unknown` counts the steps whose cost was never logged. A step still running is not one of them.
-export type Cost = { usd: number; unknown: number };
-
-// O(n) in steps over all tries, on every tick of the clock while History is open.
-export function costBy(
-	tries: Try[],
-	keyOf: (step: Step, aTry: Try) => string,
-): (Cost & { key: string })[] {
-	const costs = new Map<string, Cost>();
-
-	for (const aTry of tries) {
-		for (const step of aTry.steps) {
-			const key = keyOf(step, aTry);
-			const cost = costs.get(key) ?? { usd: 0, unknown: 0 };
-			const isUnknown = step.costUsd === null && !isAtWork(aTry, step);
-
-			costs.set(key, {
-				usd: cost.usd + (step.costUsd ?? 0),
-				unknown: cost.unknown + Number(isUnknown),
-			});
-		}
-	}
-
-	return [...costs].map(([key, cost]) => ({ key, ...cost }));
-}
-
-export const totalCost = (tries: Try[]): Cost =>
-	costBy(tries, () => "all")[0] ?? { usd: 0, unknown: 0 };
 
 export function amountText({ usd: known, unknown }: Cost): string {
 	if (unknown === 0) {
 		return usd(known);
 	}
 
-	return known === 0 ? "cost unknown" : `${usd(known)} + unknown`;
+	return known === 0 ? "cost unknown" : `at least ${usd(known)}`;
 }
 
 export function costText(tries: Try[]): string {
@@ -73,8 +43,6 @@ export const spentOn = ({ tries }: Task) =>
 // It works on the pull request an earlier try opened.
 export const isChangeRound = ({ pullRequest }: Try, earlier: Try[]) =>
 	pullRequest !== null && earlier.some((aTry) => aTry.pullRequest === pullRequest);
-
-const isAtWork = (aTry: Try, step: Step) => isRunning(aTry) && step === aTry.steps.at(-1);
 
 export function costOn(tries: Try[], day: number): number {
 	const steps = tries.flatMap((aTry) => aTry.steps);

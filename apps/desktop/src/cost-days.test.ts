@@ -1,7 +1,7 @@
+import { totalCost } from "@mira/core/costs";
 import { describe, expect, it } from "vite-plus/test";
 import { costDays, recentOf, ticksOf } from "./cost-days.ts";
 import { at, aTry, passed, step } from "./test-tries.ts";
-import { totalCost } from "./task-view.ts";
 
 const DAY = 24 * 60;
 const now = Date.parse(at(30));

@@ -1,10 +1,11 @@
 import type { OutsideWork, Try } from "@mira/contract/api";
+import { isRunning } from "@mira/core/tasks";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { sendNotification } from "@tauri-apps/plugin-notification";
 import { projectName } from "./format.ts";
 import { outsideKey, waitsForYou } from "./outside-view.ts";
 import { titleOf } from "./task-button.tsx";
-import { ASKS, isRunning, waitsSince } from "./task-view.ts";
+import { ASKS, waitsSince } from "./task-view.ts";
 
 type Desktop = {
 	setBadge(count: number): void;

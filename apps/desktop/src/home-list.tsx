@@ -1,11 +1,11 @@
 import type { OutsideWork, QueuedIssue, Snapshot } from "@mira/contract/api";
-import { keyOf, type Task } from "@mira/core/tasks";
+import { isRunning, keyOf, type Task } from "@mira/core/tasks";
 import { CopyCommand } from "./copy-command.tsx";
 import { duration, projectName } from "./format.ts";
 import { freshnessOf, lastChecked } from "./status-line.tsx";
 import { Group, Line, OutsideLine, OutsideRow, TaskLine, WaitingRow } from "./list-rows.tsx";
 import { outsideKey, waitsForYou, workOn } from "./outside-view.ts";
-import { finishedAt, isRunning, waitsSince } from "./task-view.ts";
+import { finishedAt, waitsSince } from "./task-view.ts";
 
 // `since` is when it started to wait or to run.
 type Item = { key: string; since: number } & (

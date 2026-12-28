@@ -1,10 +1,8 @@
 import type { Step, Try } from "@mira/contract/api";
-import { type Cost, costBy } from "./task-view.ts";
+import { type Cost, costBy, timeOfStep } from "@mira/core/costs";
+import { DAYS_SHOWN, periodsOf, stepsIn } from "@mira/core/periods";
 
-export const DAYS_SHOWN = 14;
-
-// A step counts on the day it ended, as in "Spent today".
-const dayOfStep = ({ endedAt, startedAt }: Step) => new Date(endedAt ?? startedAt).toDateString();
+const dayOfStep = (step: Step) => new Date(timeOfStep(step)).toDateString();
 
 // The last days, today included, oldest first. By date and not by 24 hours, since a clock change makes a day longer.
 function lastDays(now: number): string[] {
@@ -18,14 +16,7 @@ function lastDays(now: number): string[] {
 }
 
 // The tries with only the steps of the last days.
-export function recentOf(tries: Try[], now: number): Try[] {
-	const days = new Set(lastDays(now));
-
-	return tries.map((aTry) => ({
-		...aTry,
-		steps: aTry.steps.filter((step) => days.has(dayOfStep(step))),
-	}));
-}
+export const recentOf = (tries: Try[], now: number) => stepsIn(tries, periodsOf(now).current);
 
 export type Part = Cost & { key: string };
 

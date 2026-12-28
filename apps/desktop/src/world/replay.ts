@@ -1,7 +1,8 @@
 import type { Try } from "@mira/contract/api";
 import { DAY_MS } from "@mira/core/moment";
+import { isRunning } from "@mira/core/tasks";
 import { useEffect, useState } from "react";
-import { endOf, isRunning } from "../task-view.ts";
+import { endOf } from "../task-view.ts";
 import { isRecent } from "./scene.ts";
 
 const TICK_MS = 100;

@@ -1,5 +1,7 @@
 import type { Try } from "@mira/contract/api";
 import type { Handshake } from "@mira/contract/handshake";
+import { totalCost } from "@mira/core/costs";
+import { DAYS_SHOWN } from "@mira/core/periods";
 import type { Task } from "@mira/core/tasks";
 import {
 	SegmentedControl,
@@ -7,16 +9,17 @@ import {
 	SegmentedControlItem,
 } from "@ui-sdk/react/segmented-control";
 import { useState } from "react";
-import { DAYS_SHOWN, recentOf } from "./cost-days.ts";
+import { recentOf } from "./cost-days.ts";
 import { Costs } from "./costs.tsx";
 import { CrashGuard } from "./crash-guard.tsx";
 import { dayName } from "./format.ts";
 import { Group, Line, TaskLine, WaitingRow } from "./list-rows.tsx";
 import { Panes } from "./panes.tsx";
+import { Results } from "./results.tsx";
 import { titleOf } from "./task-button.tsx";
 import { TaskPage, TITLE } from "./task-story.tsx";
 import { FILTERS, type Filter, isFilter } from "./history-filters.ts";
-import { amountText, sinceOf, totalCost } from "./task-view.ts";
+import { amountText, sinceOf } from "./task-view.ts";
 
 type Props = {
 	// The key of the task to start on, in place of the costs.
@@ -30,6 +33,8 @@ type Props = {
 
 // Not a task's key: those are `owner/repo#issue`.
 const COSTS = "costs";
+const RESULTS = "results";
+const VIEW_NAMES = { [COSTS]: "Costs", [RESULTS]: "Results" };
 
 export function History({ start, core, tries, tasks, colours, now }: Props) {
 	const [chosen, setChosen] = useState({ key: start ?? COSTS, isReading: start !== undefined });
@@ -37,7 +42,8 @@ export function History({ start, core, tries, tasks, colours, now }: Props) {
 	const listed = tasks.filter(FILTERS[filter].matches);
 	const task = tasks.find(({ key }) => key === chosen.key);
 	// A chosen task may have left with its project.
-	const opened = task?.key ?? COSTS;
+	const view = chosen.key === RESULTS ? RESULTS : COSTS;
+	const opened = task?.key ?? view;
 
 	// Only a new filter closes a task: one that you merge while you read it stays open.
 	function choose(next: Filter) {
@@ -53,7 +59,7 @@ export function History({ start, core, tries, tasks, colours, now }: Props) {
 			opened={opened}
 			isReading={chosen.isReading && opened === chosen.key}
 			onOpen={(key, isReading) => setChosen({ key, isReading })}
-			label={task === undefined ? "Costs" : "Opened task"}
+			label={task === undefined ? VIEW_NAMES[view] : "Opened task"}
 			list={(onOpen) => (
 				<>
 					<h1 className="px-2.5 pt-3 pb-3.5 text-2xl font-semibold tracking-[-0.02em]">History</h1>
@@ -67,6 +73,14 @@ export function History({ start, core, tries, tasks, colours, now }: Props) {
 							isOpened={opened === COSTS}
 							onOpen={() => onOpen(COSTS)}
 						/>
+						<Line
+							icon="results"
+							title="Results"
+							spoken={`of the last ${DAYS_SHOWN} days`}
+							row={RESULTS}
+							isOpened={opened === RESULTS}
+							onOpen={() => onOpen(RESULTS)}
+						/>
 					</ul>
 					<Filters filter={filter} onFilter={choose} />
 					{listed.length === 0 ? (
@@ -76,10 +90,16 @@ export function History({ start, core, tries, tasks, colours, now }: Props) {
 				</>
 			)}
 		>
-			{(onOpen) =>
-				task === undefined ? (
-					<Costs tries={tries} colours={colours} now={now} />
-				) : (
+			{(onOpen) => {
+				if (task === undefined) {
+					return view === RESULTS ? (
+						<Results tasks={tasks} now={now} onOpen={onOpen} />
+					) : (
+						<Costs tries={tries} colours={colours} now={now} />
+					);
+				}
+
+				return (
 					<CrashGuard heading={<h1>This task hit a problem</h1>}>
 						<TaskPage
 							core={core}
@@ -91,8 +111,8 @@ export function History({ start, core, tries, tasks, colours, now }: Props) {
 							heading={<h1 className={TITLE}>{titleOf(task)}</h1>}
 						/>
 					</CrashGuard>
-				)
-			}
+				);
+			}}
 		</Panes>
 	);
 }

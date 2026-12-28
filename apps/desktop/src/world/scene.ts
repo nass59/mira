@@ -2,10 +2,10 @@ import type { QueuedIssue, Step, Try, TryDetail } from "@mira/contract/api";
 import type { Log } from "@mira/contract/factory-log";
 import { detailFrom } from "@mira/core/detail";
 import { DAY_MS } from "@mira/core/moment";
-import { keyOf, tasksOf } from "@mira/core/tasks";
+import { isRunning, keyOf, tasksOf } from "@mira/core/tasks";
 import { duration } from "../format.ts";
 import { titleOf } from "../task-button.tsx";
-import { describe, isRunning, liveOf, RESULTS, stageName, waitsSince } from "../task-view.ts";
+import { describe, liveOf, RESULTS, stageName, waitsSince } from "../task-view.ts";
 import {
 	CRATE,
 	type PlaceName,
