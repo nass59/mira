@@ -109,7 +109,7 @@ Each step is one or more small pull requests, and is useful alone.
 
 1. **Trust:** everything in the Trust section, on today's screens. It includes a browser test of the main path: open Mira, pick a waiting task, open its link.
 2. **Tasks and tries:** one row per issue, with its tries and total cost. "Tasks today" becomes "Tries today".
-3. **New look:** a clickable mock-up first. Once approved: the sidebar, Home, and the task beside its list.
+3. **New look:** a clickable [mock-up](../mockups/home/index.html) first. Once approved: the sidebar, Home, and the task beside its list.
 4. **Moving around:** `⌘K`, shortcuts and History filters.
 5. **Projects and outside work.**
 
