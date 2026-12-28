@@ -75,6 +75,27 @@ describe("tries", () => {
 		expect(tries).toMatchObject([{ state: "merged", pullRequest: 12 }]);
 	});
 
+	it("tells a split issue from one with a question", async () => {
+		const core = startCore();
+		const created = { ts: at(4), type: "slices.created", waits: [], problem: undefined };
+
+		core.write("a", started, { ...created, tickets: ["8", "9"] }, finished(5, "needs_info"));
+		core.write("b", { ...started, ticket: "6", branch: "b" }, finished(5, "needs_info"));
+		// None could be created, so the factory asks.
+		core.write(
+			"c",
+			{ ...started, ticket: "5", branch: "c" },
+			{ ...created, tickets: [], problem: "none could be, because a call failed" },
+			finished(5, "needs_info"),
+		);
+
+		const { tries, problems } = await core.snapshot();
+
+		expect(problems).toEqual([]);
+		expect(tries.map(({ state }) => state)).toEqual(["split", "needs_info", "needs_info"]);
+		expect(tries[0]?.splitInto.map(({ issue }) => issue)).toEqual(["8", "9"]);
+	});
+
 	it("shows a running try with its steps, costs, skills and latest action", async () => {
 		const core = startCore();
 
@@ -106,6 +127,7 @@ describe("tries", () => {
 				title: null,
 				needsYou: false,
 				pullRequest: null,
+				splitInto: [],
 				dailyLimits: null,
 				steps: [
 					{

@@ -17,19 +17,38 @@ export function withGitHub(
 
 	const known = tries.map((aTry) => {
 		const repository = repositories.get(aTry.project);
+		const state = latest.has(aTry) ? stateNow(aTry, repository) : aTry.state;
 
 		return {
 			...aTry,
+			state,
 			title: repository?.titles.get(aTry.issue) ?? null,
-			needsYou: latest.has(aTry) && needsYou(aTry, repository),
+			splitInto: aTry.splitInto.map(({ issue }) => smallerIssue(issue, repository)),
+			needsYou: latest.has(aTry) && needsYou({ ...aTry, state }, repository),
 		};
 	});
 
 	return { tries: known, queue: queueOf(known, repositories) };
 }
 
+const labelsOf = ({ issue }: Try, repository: Repository | undefined) =>
+	repository?.openIssues.find((open) => open.issue === issue)?.labels;
+
+// The factory asks about a split that went wrong, or whose smaller issues were not all done, with a label only.
+const stateNow = (aTry: Try, repository: Repository | undefined): Try["state"] =>
+	aTry.state === "split" && labelsOf(aTry, repository)?.includes("needs-info") === true
+		? "needs_info"
+		: aTry.state;
+
+function smallerIssue(issue: string, repository: Repository | undefined): Try["splitInto"][number] {
+	const title = repository?.titles.get(issue) ?? null;
+	const isOpen = repository?.openIssues.some((open) => open.issue === issue) === true;
+
+	return { issue, title, isClosed: title !== null && !isOpen };
+}
+
 function needsYou(aTry: Try, repository: Repository | undefined): boolean {
-	const labels = repository?.openIssues.find(({ issue }) => issue === aTry.issue)?.labels;
+	const labels = labelsOf(aTry, repository);
 	// Without GitHub, the log is the best guess.
 	const holds = (fact: boolean) => repository === undefined || fact;
 

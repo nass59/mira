@@ -34,6 +34,8 @@ export const tryStates = [
 	"review",
 	"done",
 	"needs_info",
+	// It ended with smaller issues in place of this one, and asks nothing.
+	"split",
 	"handed_back",
 	"failed",
 	"stopped",
@@ -59,6 +61,16 @@ export const trySchema = z.object({
 	// When its pull request was merged or closed.
 	decidedAt: at.nullable(),
 	pullRequest: z.number().nullable(),
+	// The smaller issues the factory made of this one, in the order to build them. Empty for one it did not split.
+	splitInto: z.array(
+		z.object({
+			issue: z.string(),
+			// Null until GitHub gave it.
+			title: z.string().nullable(),
+			// On GitHub, whoever closed it.
+			isClosed: z.boolean(),
+		}),
+	),
 	// It ended or was interrupted, and waits for something only you can do on GitHub.
 	needsYou: z.boolean(),
 	// What its project allowed in a day when it started. Null when the log does not say.

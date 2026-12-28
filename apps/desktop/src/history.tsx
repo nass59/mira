@@ -76,19 +76,23 @@ export function History({ start, core, tries, tasks, colours, now }: Props) {
 				</>
 			)}
 		>
-			{task === undefined ? (
-				<Costs tries={tries} colours={colours} now={now} />
-			) : (
-				<CrashGuard heading={<h1>This task hit a problem</h1>}>
-					<TaskPage
-						core={core}
-						task={task}
-						colour={colours.get(task.project)}
-						now={now}
-						heading={<h1 className={TITLE}>{titleOf(task)}</h1>}
-					/>
-				</CrashGuard>
-			)}
+			{(onOpen) =>
+				task === undefined ? (
+					<Costs tries={tries} colours={colours} now={now} />
+				) : (
+					<CrashGuard heading={<h1>This task hit a problem</h1>}>
+						<TaskPage
+							core={core}
+							task={task}
+							tasks={tasks}
+							onOpen={onOpen}
+							colour={colours.get(task.project)}
+							now={now}
+							heading={<h1 className={TITLE}>{titleOf(task)}</h1>}
+						/>
+					</CrashGuard>
+				)
+			}
 		</Panes>
 	);
 }

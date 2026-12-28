@@ -2,7 +2,8 @@ import type { Try, TryDetail } from "@mira/contract/api";
 import type { Task } from "@mira/core/tasks";
 import type { Handshake } from "@mira/contract/handshake";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "@ui-sdk/react/dialog";
-import { type ComponentProps, type ReactNode, useEffect, useState } from "react";
+import { type ComponentProps, type ReactNode, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { fetchDetail } from "./core-api.ts";
 import { CopyCommand } from "./copy-command.tsx";
 import { CrashGuard } from "./crash-guard.tsx";
@@ -10,6 +11,7 @@ import { duration, projectName } from "./format.ts";
 import { IssueLink, MainLink, PullRequestLink } from "./github-links.tsx";
 import { Markdown } from "./markdown.tsx";
 import { Notice } from "./notice.tsx";
+import { PartOf, SplitInto } from "./split.tsx";
 import { StateIcon } from "./state-icon.tsx";
 import { Swatch } from "./swatch.tsx";
 import { titleOf } from "./task-button.tsx";
@@ -20,7 +22,7 @@ import {
 	liveOf,
 	mainActionOf,
 	outcomeOf,
-	RESULTS,
+	resultOf,
 	sinceOf,
 	stageName,
 	tellingStep,
@@ -30,17 +32,29 @@ import { TONES } from "./tones.ts";
 type Props = {
 	core: Handshake | undefined;
 	task: Task | undefined;
+	// Of all projects.
+	tasks: Task[];
 	// Its project's.
 	colour: string | undefined;
 	now: number;
+	onOpen: (key: string) => void;
 	onClose: () => void;
 };
 
 // Covers the screen rather than replacing it, so closing it leaves you at the same place.
-export function TaskStory({ core, task, colour, now, onClose }: Props) {
+export function TaskStory({ core, task, tasks, colour, now, onOpen, onClose }: Props) {
+	const content = useRef<HTMLDivElement>(null);
+
+	function openNext(key: string) {
+		flushSync(() => onOpen(key));
+		// What you pressed is gone with the task before.
+		content.current?.querySelector<HTMLElement>("[data-main-link]")?.focus();
+	}
+
 	return (
 		<Dialog open={task !== undefined} onOpenChange={(open) => (open ? undefined : onClose())}>
 			<DialogContent
+				ref={content}
 				className="inset-y-2 right-2 left-57 m-0 h-auto max-h-none w-auto max-w-none rounded-2xl bg-page px-7 pt-5 pb-8 shadow-none backdrop:bg-transparent"
 				initialFocus="content"
 			>
@@ -52,6 +66,8 @@ export function TaskStory({ core, task, colour, now, onClose }: Props) {
 						<TaskPage
 							core={core}
 							task={task}
+							tasks={tasks}
+							onOpen={openNext}
 							colour={colour}
 							now={now}
 							heading={<DialogTitle className={TITLE}>{titleOf(task)}</DialogTitle>}
@@ -66,6 +82,9 @@ export function TaskStory({ core, task, colour, now, onClose }: Props) {
 type PageProps = {
 	core: Handshake | undefined;
 	task: Task;
+	// Of its project at least.
+	tasks: Task[];
+	onOpen: (key: string) => void;
 	// Its project's.
 	colour: string | undefined;
 	now: number;
@@ -74,7 +93,15 @@ type PageProps = {
 };
 
 // A task and its logs. Give it the task's key: another one starts afresh.
-export function TaskPage({ core, task, colour = "project-other", now, heading }: PageProps) {
+export function TaskPage({
+	core,
+	task,
+	tasks,
+	onOpen,
+	colour = "project-other",
+	now,
+	heading,
+}: PageProps) {
 	const [details, setDetails] = useState<Details>(new Map());
 	const [failed, setFailed] = useState(false);
 
@@ -119,9 +146,11 @@ export function TaskPage({ core, task, colour = "project-other", now, heading }:
 						{projectName(task.project)}
 					</span>
 					<OtherLink task={task} />
+					<PartOf task={task} tasks={tasks} onOpen={onOpen} />
 				</p>
 			</PageTop>
 			{failed ? <Notice isAlert>Mira can't read this task's log right now.</Notice> : null}
+			<SplitInto task={task} tasks={tasks} now={now} onOpen={onOpen} />
 			<Story task={task} details={details} colour={colour} now={now} />
 		</article>
 	);
@@ -142,7 +171,7 @@ export function PageTop({ children, ...link }: PageTopProps) {
 }
 
 function Standing({ latest, now }: { latest: Try; now: number }) {
-	const { label, tone } = RESULTS[latest.state];
+	const { label, tone } = resultOf(latest);
 
 	return (
 		<p className="flex items-center gap-2.25">

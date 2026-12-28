@@ -50,6 +50,7 @@ const live = (more: Partial<Try>): Try => ({
 	needsYou: false,
 	dailyLimits: null,
 	steps: [],
+	splitInto: [],
 	...more,
 });
 

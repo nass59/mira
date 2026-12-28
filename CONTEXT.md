@@ -20,6 +20,10 @@ _Avoid_: Attempt, run, Delivery
 A try that updates the pull request an earlier try opened, instead of opening a new one.
 _Avoid_: Retry, rework
 
+**Split task**:
+A task whose issue was too big for one pull request, so the factory made smaller issues of it, each a task of its own once it starts. It asks nothing, unless the factory says that something is missing.
+_Avoid_: Epic, parent, needs an answer
+
 **Outside work**:
 A pull request the person opened without the factory. It has no tries, steps or cost, and is never called a task.
 _Avoid_: Manual task, external task

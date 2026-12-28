@@ -129,6 +129,8 @@ export function Screens({ core, status, snapshot, now, preferences, onRemember }
 			<TaskStory
 				core={core}
 				task={openedTask}
+				tasks={tasks}
+				onOpen={setOpened}
 				colour={openedTask && colours.get(openedTask.project)}
 				now={now}
 				onClose={() => setOpened(null)}

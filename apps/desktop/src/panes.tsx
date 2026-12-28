@@ -14,7 +14,7 @@ type Props = {
 	list: (onOpen: (key: string) => void) => ReactNode;
 	// Names what is beside the list.
 	label?: string;
-	children: ReactNode;
+	children: (onOpen: (key: string) => void) => ReactNode;
 };
 
 // Alone in a narrow window, whatever its size beside the other: that one is an inline style.
@@ -35,10 +35,13 @@ export function Panes({ opened, isReading, onOpen, list, label = "Opened task", 
 	}, []);
 
 	function open(key: string) {
+		// What you pressed there is gone once another item is opened.
+		const isFromOpened = openedPane.current?.contains(document.activeElement) === true;
+
 		flushSync(() => onOpen(key, true));
 
 		// In a wide window the focus stays on the row.
-		if (isShown(back.current)) {
+		if (isFromOpened || isShown(back.current)) {
 			(mainLink() ?? back.current)?.focus();
 		}
 	}
@@ -148,7 +151,7 @@ export function Panes({ opened, isReading, onOpen, list, label = "Opened task", 
 					>
 						← Back to the list
 					</button>
-					{children}
+					{children(open)}
 				</section>
 			</ResizablePanel>
 		</Resizable>
