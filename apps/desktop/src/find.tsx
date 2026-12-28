@@ -26,8 +26,9 @@ import { titleOf } from "./task-button.tsx";
 import { RESULTS } from "./task-view.ts";
 
 type Props = {
-	// Of all projects.
+	// Of all projects, also the hidden ones.
 	tasks: Task[];
+	// Without the hidden ones.
 	projects: string[];
 	colours: ReadonlyMap<string, string>;
 	onScreen: (screen: Screen) => void;

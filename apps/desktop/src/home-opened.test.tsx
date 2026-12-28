@@ -32,6 +32,8 @@ function show(tries: Try[], more: Partial<Snapshot> = {}) {
 	act(() =>
 		root.render(
 			<Screens
+				hidden={[]}
+				onHidden={() => {}}
 				status="connected"
 				snapshot={{ tries, projects: projectsOf(tries), ...rest, ...more }}
 				now={Date.parse(at(30))}

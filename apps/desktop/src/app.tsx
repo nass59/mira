@@ -3,6 +3,7 @@ import type { Handshake } from "@mira/contract/handshake";
 import { useEffect, useState } from "react";
 import { createAlerts } from "./alerts.ts";
 import type { CoreStatus } from "./core-connection.ts";
+import { useHiddenProjects } from "./hidden-projects.ts";
 import { hideOnClose } from "./hide-on-close.ts";
 import { runCore } from "./run-core.ts";
 import { Screens } from "./screens.tsx";
@@ -12,6 +13,7 @@ export function App() {
 	const [snapshot, setSnapshot] = useState<Snapshot>();
 	const [core, setCore] = useState<Handshake>();
 	const [alert] = useState(() => createAlerts());
+	const [hidden, setHidden] = useHiddenProjects();
 	const now = useNow();
 
 	useEffect(() => {
@@ -22,11 +24,20 @@ export function App() {
 
 	useEffect(() => {
 		if (snapshot !== undefined) {
-			alert(snapshot.tries, snapshot.github.unanswered, snapshot.outside);
+			alert(snapshot.tries, snapshot.github.unanswered, snapshot.outside, hidden);
 		}
-	}, [alert, snapshot]);
+	}, [alert, snapshot, hidden]);
 
-	return <Screens core={core} status={status} snapshot={snapshot} now={now} />;
+	return (
+		<Screens
+			core={core}
+			status={status}
+			snapshot={snapshot}
+			now={now}
+			hidden={hidden}
+			onHidden={setHidden}
+		/>
+	);
 }
 
 // Ages and "today" move even when the logs don't.

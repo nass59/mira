@@ -27,3 +27,7 @@ _Avoid_: Manual task, external task
 **Waiting for you**:
 Said of a task or outside work that can't go on until the person acts, such as a pull request to review, a question to answer, or a task cut short because the factory stopped.
 _Avoid_: Blocked, pending, inbox
+
+**Hidden project**:
+A project the person chose not to follow. It is on no screen and announces nothing, but the factory still works on it and its cost still counts in the day.
+_Avoid_: Muted, archived, ignored

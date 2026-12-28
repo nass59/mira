@@ -25,19 +25,28 @@ const macOS: Desktop = {
 // each thing they ask of you once. Only a try that waits since Mira opened is news: that is what keeps a restart quiet, with nothing
 // to store. The others are on the badge and on the screen. A try of an `unanswered` project is only counted: what it
 // waits for is a guess until GitHub answers, and is announced then. Outside work always comes from GitHub.
+// What waits in a `hidden` project is neither counted nor announced, not even once you show the project again.
 export function createAlerts(
 	desktop: Desktop = macOS,
 	openedAt = Date.now(),
-): (tries: Try[], unanswered?: string[], outside?: OutsideWork[]) => void {
+): (tries: Try[], unanswered?: string[], outside?: OutsideWork[], hidden?: string[]) => void {
 	const announced = new Set<string>();
 	const ran = new Set<string>();
 
-	return (tries, unanswered = [], outside = []) => {
+	return (tries, unanswered = [], outside = [], hidden = []) => {
+		const isShown = ({ project }: { project: string }) => !hidden.includes(project);
 		const confirmed = tries.filter((aTry) => !unanswered.includes(aTry.project));
 
 		const ready = outside.filter(waitsForYou);
+		const waiting = [...tries.filter(({ needsYou }) => needsYou), ...ready];
 
-		desktop.setBadge(tries.filter((aTry) => aTry.needsYou).length + ready.length);
+		function announce(project: string, title: string, text: string) {
+			if (isShown({ project })) {
+				desktop.notify({ title, body: `${text}, in ${projectName(project)}` });
+			}
+		}
+
+		desktop.setBadge(waiting.filter(isShown).length);
 
 		for (const aTry of confirmed.filter(({ needsYou }) => needsYou)) {
 			// The log does not say when a try was interrupted, but one that ran while Mira was open is news.
@@ -45,10 +54,7 @@ export function createAlerts(
 
 			if (isNews && !announced.has(askOf(aTry))) {
 				announced.add(askOf(aTry));
-				desktop.notify({
-					title: ASKS[aTry.state] ?? "A task needs you",
-					body: `${titleOf(aTry)}, in ${projectName(aTry.project)}`,
-				});
+				announce(aTry.project, ASKS[aTry.state] ?? "A task needs you", titleOf(aTry));
 			}
 		}
 
@@ -57,10 +63,7 @@ export function createAlerts(
 
 			if (isNews && !announced.has(outsideKey(work))) {
 				announced.add(outsideKey(work));
-				desktop.notify({
-					title: "Review your pull request",
-					body: `${work.title}, in ${projectName(work.project)}`,
-				});
+				announce(work.project, "Review your pull request", work.title);
 			}
 		}
 

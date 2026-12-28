@@ -50,6 +50,8 @@ beforeEach(() => {
 	act(() =>
 		root.render(
 			<Screens
+				hidden={[]}
+				onHidden={() => {}}
 				status="connected"
 				snapshot={{ tries, projects: projectsOf(tries), ...rest }}
 				now={Date.parse(at(30))}

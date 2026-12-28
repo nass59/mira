@@ -21,6 +21,8 @@ type Props = {
 	status: CoreStatus;
 	snapshot: Snapshot | undefined;
 	now: number;
+	hidden: string[];
+	onHidden: (projects: string[]) => void;
 };
 
 // One panel that scrolls. Home and World fill it instead, and Home brings its own two panels.
@@ -34,7 +36,7 @@ const MAIN = [
 // `task` is the key of the one to start on, and `visit` counts the times you went somewhere.
 type Place = { screen: Screen; task?: string; visit: number };
 
-export function Screens({ core, status, snapshot, now }: Props) {
+export function Screens({ core, status, snapshot, now, hidden, onHidden }: Props) {
 	const [{ screen, task: start, visit }, setPlace] = useState<Place>({ screen: "home", visit: 0 });
 	const [chosen, setProject] = useState<string | null>(null);
 	const [opened, setOpened] = useState<string | null>(null);
@@ -46,12 +48,24 @@ export function Screens({ core, status, snapshot, now }: Props) {
 	// One without a recent push leaves by itself.
 	const project = chosen !== null && projects.includes(chosen) ? chosen : null;
 
+	function hide(name: string) {
+		onHidden([...hidden, name]);
+		setProject(null);
+	}
+
 	function setScreen(next: Screen) {
 		setPlace((place) => (place.screen === next ? place : { screen: next, visit: place.visit + 1 }));
 	}
 
 	// Beside its list, whatever this screen and its filters showed.
 	function goToTask(task: Task) {
+		// No list has it, so it covers the screen you are on.
+		if (hidden.includes(task.project)) {
+			setOpened(task.key);
+
+			return;
+		}
+
 		if (project !== null && project !== task.project) {
 			setProject(null);
 		}
@@ -82,6 +96,9 @@ export function Screens({ core, status, snapshot, now }: Props) {
 				tries={tries}
 				tasks={tasks}
 				projects={projects}
+				hidden={hidden}
+				onHide={hide}
+				onShow={(name) => onHidden(hidden.filter((other) => other !== name))}
 				snapshot={snapshot}
 				project={project}
 				onProject={setProject}
@@ -100,8 +117,10 @@ export function Screens({ core, status, snapshot, now }: Props) {
 							start={start}
 							core={core}
 							colours={colours}
-							tasks={project === null ? tasks : tasks.filter((task) => task.project === project)}
-							snapshot={project === null ? snapshot : ofProject(snapshot, project)}
+							tasks={tasks}
+							snapshot={snapshot}
+							project={project}
+							hidden={hidden}
 							now={now}
 							onOpen={setOpened}
 						/>
@@ -119,13 +138,17 @@ export function Screens({ core, status, snapshot, now }: Props) {
 	);
 }
 
-const ofProject = (snapshot: Snapshot, project: string): Snapshot => ({
+// The chosen project, or else all but the hidden ones.
+const isShownWith = (project: string | null, hidden: string[]) => (name: string) =>
+	project === null ? !hidden.includes(name) : name === project;
+
+const onlyOf = (snapshot: Snapshot, isShown: (project: string) => boolean): Snapshot => ({
 	...snapshot,
-	tries: snapshot.tries.filter((aTry) => aTry.project === project),
-	queue: snapshot.queue.filter((issue) => issue.project === project),
-	outside: snapshot.outside.filter((work) => work.project === project),
-	projects: [project],
-	unread: snapshot.unread.filter((name) => name === project),
+	tries: snapshot.tries.filter((aTry) => isShown(aTry.project)),
+	queue: snapshot.queue.filter((issue) => isShown(issue.project)),
+	outside: snapshot.outside.filter((work) => isShown(work.project)),
+	projects: snapshot.projects.filter(isShown),
+	unread: snapshot.unread.filter(isShown),
 });
 
 type ShownProps = {
@@ -133,13 +156,26 @@ type ShownProps = {
 	start: string | undefined;
 	core: Handshake | undefined;
 	colours: ReadonlyMap<string, string>;
+	// These two are of all projects.
 	tasks: Task[];
 	snapshot: Snapshot;
+	project: string | null;
+	hidden: string[];
 	now: number;
 	onOpen: (key: string) => void;
 };
 
-function Shown({ screen, start, core, colours, tasks, snapshot, now, onOpen }: ShownProps) {
+function Shown({ screen, project, hidden, start, core, colours, now, onOpen, ...all }: ShownProps) {
+	// Kept between ticks of the clock: World reads the last day's logs again when this object changes.
+	const snapshot = useMemo(
+		() =>
+			project === null && hidden.length === 0
+				? all.snapshot
+				: onlyOf(all.snapshot, isShownWith(project, hidden)),
+		[all.snapshot, project, hidden],
+	);
+	const tasks = all.tasks.filter((task) => isShownWith(project, hidden)(task.project));
+
 	switch (screen) {
 		case "home":
 			return (
