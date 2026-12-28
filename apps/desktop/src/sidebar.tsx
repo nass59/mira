@@ -107,7 +107,7 @@ function Today({ tasks, project, now }: Pick<Props, "tasks" | "project" | "now">
 				of={`$${limits.usd}`}
 			/>
 			<Gauge
-				label="Tasks today"
+				label="Tries today"
 				value={started}
 				max={limits.tasks}
 				text={`${started}`}
