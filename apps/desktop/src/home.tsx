@@ -2,9 +2,10 @@ import type { OutsideWork, QueuedIssue, Snapshot } from "@mira/contract/api";
 import type { Handshake } from "@mira/contract/handshake";
 import { keyOf, type Task } from "@mira/core/tasks";
 import { type ReactNode, useState } from "react";
+import type { Announced } from "./alerts.ts";
 import { CrashGuard } from "./crash-guard.tsx";
 import { type Groups, groupsOf, HomeList } from "./home-list.tsx";
-import { OutsidePage } from "./outside-page.tsx";
+import { GonePage, OutsidePage } from "./outside-page.tsx";
 import { outsideKey, workOn } from "./outside-view.ts";
 import { Panes } from "./panes.tsx";
 import { freshnessOf } from "./status-line.tsx";
@@ -14,9 +15,13 @@ import { Notice } from "./notice.tsx";
 import { PageTop, TaskPage, TITLE } from "./task-story.tsx";
 import { mainActionOf } from "./task-view.ts";
 
+// Outside work a notification took you to. Without `work`, it is no longer among your open pull requests.
+export type AnnouncedWork = Announced & { work: OutsideWork | undefined };
+
 type Props = {
 	// The key of the task to start on.
 	start?: string | undefined;
+	announced?: AnnouncedWork | undefined;
 	core: Handshake | undefined;
 	tasks: Task[];
 	snapshot: Omit<Snapshot, "tries">;
@@ -24,19 +29,27 @@ type Props = {
 	now: number;
 };
 
-export function Home({ start, core, tasks, snapshot, colours, now }: Props) {
+export function Home({ start, announced, core, tasks, snapshot, colours, now }: Props) {
 	const { queue, outside, factoryOn, github } = snapshot;
 	const groups = groupsOf(tasks, queue, outside);
 	const isSettled = freshnessOf(github, now) !== "checking";
-	const { opened, isReading, open } = useOpened({ start, tasks, groups, isSettled });
-	const work = outside.find((one) => outsideKey(one) === opened);
+	const { opened, isReading, open } = useOpened({
+		start,
+		announced: announced?.key,
+		tasks,
+		groups,
+		isSettled,
+	});
+	const asked = announced?.key === opened ? announced : undefined;
+	const work = asked?.work ?? outside.find((one) => outsideKey(one) === opened);
+	const isTask = work === undefined && asked === undefined;
 
 	return (
 		<Panes
 			opened={opened}
 			isReading={isReading}
 			onOpen={open}
-			label={work === undefined ? "Opened task" : "Opened pull request"}
+			label={isTask ? "Opened task" : "Opened pull request"}
 			list={(onOpen) => (
 				<HomeList
 					groups={groups}
@@ -50,22 +63,28 @@ export function Home({ start, core, tasks, snapshot, colours, now }: Props) {
 		>
 			{(onOpen) => (
 				<CrashGuard
-					heading={
-						<h1>{work === undefined ? "This task hit a problem" : "This page hit a problem"}</h1>
-					}
+					heading={<h1>{isTask ? "This task hit a problem" : "This page hit a problem"}</h1>}
 				>
-					<Opened
-						core={core}
-						tasks={tasks}
-						onOpen={onOpen}
-						task={tasks.find(({ key }) => key === opened)}
-						issue={queue.find((issue) => keyOf(issue) === opened)}
-						work={work}
-						outside={outside}
-						colours={colours}
-						factoryOn={factoryOn}
-						now={now}
-					/>
+					{asked !== undefined && work === undefined ? (
+						<GonePage
+							of={asked}
+							colour={colours.get(asked.project)}
+							isSure={github.answeredAt !== null}
+						/>
+					) : (
+						<Opened
+							core={core}
+							tasks={tasks}
+							onOpen={onOpen}
+							task={tasks.find(({ key }) => key === opened)}
+							issue={queue.find((issue) => keyOf(issue) === opened)}
+							work={work}
+							outside={outside}
+							colours={colours}
+							factoryOn={factoryOn}
+							now={now}
+						/>
+					)}
 				</CrashGuard>
 			)}
 		</Panes>
@@ -74,6 +93,8 @@ export function Home({ start, core, tasks, snapshot, colours, now }: Props) {
 
 type OpenedState = {
 	start: string | undefined;
+	// The key of one that stays open though no list may have it.
+	announced: string | undefined;
 	tasks: Task[];
 	groups: Groups;
 	isSettled: boolean;
@@ -81,7 +102,7 @@ type OpenedState = {
 
 // The first of the list opens by itself, then stays open like a chosen one. Before GitHub's first answer the list is
 // a guess from the logs, so it may still change.
-function useOpened({ start, tasks, groups, isSettled }: OpenedState) {
+function useOpened({ start, announced, tasks, groups, isSettled }: OpenedState) {
 	const [chosen, setChosen] = useState<{ key?: string | undefined; isReading: boolean }>({
 		key: start,
 		isReading: start !== undefined,
@@ -90,8 +111,8 @@ function useOpened({ start, tasks, groups, isSettled }: OpenedState) {
 	const queued = queue.map(keyOf);
 	const listed = [...waiting, ...running].map(({ key }) => key);
 	// Not only those of the list: a chosen task may have left it.
-	const exists = [...tasks.map(({ key }) => key), ...listed, ...queued].some(
-		(key) => key === chosen.key,
+	const exists = [announced, ...tasks.map(({ key }) => key), ...listed, ...queued].some(
+		(key) => key !== undefined && key === chosen.key,
 	);
 	const first = [...listed, ...queued, ...finished.map(({ key }) => key)][0];
 	const opened = exists ? chosen.key : first;

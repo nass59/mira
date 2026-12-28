@@ -1,7 +1,7 @@
 import type { Snapshot } from "@mira/contract/api";
 import type { Handshake } from "@mira/contract/handshake";
 import { useEffect, useState } from "react";
-import { createAlerts } from "./alerts.ts";
+import { type Announced, createAlerts, onAlertClick } from "./alerts.ts";
 import type { CoreStatus } from "./core-connection.ts";
 import { hideOnClose } from "./hide-on-close.ts";
 import { usePreferences } from "./preferences.ts";
@@ -13,12 +13,14 @@ export function App() {
 	const [snapshot, setSnapshot] = useState<Snapshot>();
 	const [core, setCore] = useState<Handshake>();
 	const [alert] = useState(() => createAlerts());
+	const [clicked, setClicked] = useState<Announced>();
 	const [preferences, remember] = usePreferences();
 	const { hidden } = preferences;
 	const now = useNow();
 
 	useEffect(() => {
 		hideOnClose().catch(console.error);
+		onAlertClick(setClicked).catch(console.error);
 	}, []);
 
 	useEffect(() => runCore(setCore, setStatus, setSnapshot), []);
@@ -35,6 +37,7 @@ export function App() {
 			status={status}
 			snapshot={snapshot}
 			now={now}
+			clicked={clicked}
 			preferences={preferences}
 			onRemember={remember}
 		/>
