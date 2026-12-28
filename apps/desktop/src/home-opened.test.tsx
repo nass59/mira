@@ -1,0 +1,120 @@
+// @vitest-environment happy-dom
+import type { Snapshot, Try } from "@mira/contract/api";
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { Screens } from "./screens.tsx";
+import { at, aTry, githubAt } from "./test-tries.ts";
+
+let root: Root;
+
+beforeEach(() => {
+	vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+	root = createRoot(document.body.appendChild(document.createElement("div")));
+});
+
+afterEach(() => {
+	act(() => root.unmount());
+	document.body.replaceChildren();
+	vi.unstubAllGlobals();
+});
+
+function show(tries: Try[], more: Partial<Snapshot> = {}) {
+	const rest = { queue: [], unread: [], factoryOn: true, problems: [], github: githubAt(30) };
+
+	act(() =>
+		root.render(
+			<Screens
+				status="connected"
+				snapshot={{ tries, ...rest, ...more }}
+				now={Date.parse(at(30))}
+			/>,
+		),
+	);
+}
+
+function press(title: string) {
+	const row = [...document.querySelectorAll<HTMLElement>(".row")].find((button) =>
+		button.textContent.includes(title),
+	);
+
+	expect(row, title).toBeDefined();
+	act(() => row?.click());
+}
+
+const opened = () => document.querySelector(".pane h1")?.textContent;
+const mainLink = () => document.querySelector<HTMLAnchorElement>(".main-link");
+
+const review = aTry({
+	title: "Sort notes",
+	state: "review",
+	needsYou: true,
+	pullRequest: 8,
+	endedAt: at(20),
+});
+const running = aTry({ id: "b", issue: "8", title: "Export notes" });
+const older = aTry({
+	id: "c",
+	issue: "9",
+	title: "Sync notes",
+	state: "needs_info",
+	needsYou: true,
+	endedAt: at(5),
+});
+
+describe("the opened task", () => {
+	it("is the first of the list, and stays open when another one comes before it", () => {
+		show([running, review]);
+
+		expect(opened()).toBe("Sort notes");
+
+		show([older, running, review]);
+
+		expect(opened()).toBe("Sort notes");
+	});
+
+	it("is the one you chose, also once it has moved to another group", () => {
+		show([running, review]);
+		press("Export notes");
+
+		expect(opened()).toBe("Export notes");
+
+		show([review, { ...running, state: "merged", endedAt: at(29) }]);
+
+		expect(opened()).toBe("Export notes");
+	});
+
+	it("follows a queued issue once the factory starts it", () => {
+		show([review], { queue: [{ project: "acme/shop", issue: "8", title: "Export notes" }] });
+		press("Export notes");
+
+		expect(mainLink()?.href).toBe("https://github.com/acme/shop/issues/8");
+
+		show([review, running]);
+
+		expect(opened()).toBe("Export notes");
+		expect(document.querySelector(".pane")?.textContent).toContain("Starting");
+	});
+
+	it("still changes before GitHub's first answer, when the list is a guess", () => {
+		show([running, review], { github: githubAt(30, { answeredAt: null }) });
+
+		expect(opened()).toBe("Sort notes");
+
+		show([running, { ...review, state: "merged", needsYou: false }]);
+
+		expect(opened()).toBe("Export notes");
+	});
+
+	it("gives way to the first of the list when its project is filtered out", () => {
+		show([review, { ...older, project: "acme/notes" }]);
+
+		expect(opened()).toBe("Sync notes");
+
+		const shop = document.querySelector<HTMLElement>('[aria-label="shop, 1 waiting"]');
+
+		act(() => shop?.click());
+
+		expect(opened()).toBe("Sort notes");
+	});
+});

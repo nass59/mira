@@ -28,7 +28,7 @@ function screen(tries: Try[], more: Partial<Snapshot> = {}, status: CoreStatus =
 	return { html, text: html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ") };
 }
 
-describe("Now", () => {
+describe("Home", () => {
 	// A target on a link hands its click to the shell plugin, which may not open it: nothing would happen.
 	it("leaves opening its links to the page's <base>", () => {
 		const { html } = screen([aTry({ pullRequest: 8 })]);
@@ -41,7 +41,7 @@ describe("Now", () => {
 	it("shows running tasks, and links to GitHub", () => {
 		const { html, text } = screen([aTry({ steps: [step("triage", 29)] })]);
 
-		expect(text).toContain("1 task running");
+		expect(text).toContain("Running 1 Issue #7");
 		expect(html).toContain('href="https://github.com/acme/shop/issues/7"');
 	});
 
@@ -85,7 +85,7 @@ describe("Now", () => {
 			aTry({ id: "b", issue: "8", project: "acme/notes" }),
 		]);
 
-		expect(text).toContain("Now 1 waiting");
+		expect(text).toContain("Home 1 waiting");
 		expect(html).toContain('aria-label="shop, 1 waiting"');
 		expect(html).toContain('aria-label="notes"');
 	});
@@ -106,22 +106,31 @@ describe("Now", () => {
 		expect(text).not.toContain("Tries today");
 	});
 
-	it("lists the tasks finished today, newest first, and not older ones", () => {
-		const done = (issue: string, end: number) =>
+	it("lists the last 10 finished tasks, the latest end first, whatever the day", () => {
+		const done = (issue: number, end: number) =>
 			aTry({
-				id: issue,
-				issue,
+				id: `${issue}`,
+				issue: `${issue}`,
+				title: `Task ${issue}.`,
 				state: "merged",
+				startedAt: at(-3 * 24 * 60),
 				endedAt: at(end),
-				pullRequest: Number(issue) + 1,
-				steps: [passed("implement", 0, end, 2, "end")],
 			});
-		const { text } = screen([done("1", -2 * 24 * 60), done("2", 5), done("3", 9)]);
+		const older = Array.from({ length: 10 }, (_, index) => done(index + 10, -60 * (index + 24)));
+		const { html } = screen([...older.reverse(), done(2, 5), done(3, 9)]);
+		const list = html.slice(html.indexOf("Recently finished"), html.indexOf('aria-label="Opened'));
 
-		expect(text).toContain("Nothing is running");
-		expect(text).toMatch(/Merged.*Issue # ?3.*PR # ?4.*Merged.*Issue # ?2/);
-		expect(text).not.toMatch(/Issue # ?1\b/);
-		expect(text).toContain("Spent today $4.00");
+		expect(list.match(/Task \d+\./g)?.slice(0, 3)).toEqual(["Task 3.", "Task 2.", "Task 10."]);
+		expect(list.match(/Task \d+\./g)).toHaveLength(10);
+	});
+
+	it("ranks a finished task by when its pull request was merged", () => {
+		const { text } = screen([
+			aTry({ title: "A", state: "merged", endedAt: at(1), decidedAt: at(20) }),
+			aTry({ id: "b", issue: "8", title: "B", state: "merged", endedAt: at(10) }),
+		]);
+
+		expect(text).toMatch(/Recently finished 2 A Merged, shop 10m B Merged, shop 20m/);
 	});
 
 	it("shows an issue once while a new try runs, with the cost of all its tries", () => {
@@ -135,9 +144,18 @@ describe("Now", () => {
 			aTry({ id: "b", startedAt: at(20), steps: [step("triage", 20)] }),
 		]);
 
-		expect(text).toContain("1 task running");
+		expect(text).toContain("Running 1 ");
 		expect(text).toContain("10m, $2.00 + this step, 2 tries");
-		expect(text).not.toContain("Finished today");
+		expect(text).not.toContain("Recently finished");
+	});
+
+	it("shows a finished task the factory starts again only in Up next", () => {
+		const { text } = screen([aTry({ state: "stopped", endedAt: at(5) })], {
+			queue: [{ project: "acme/shop", issue: "7", title: "Sort notes" }],
+		});
+
+		expect(text).toContain("Up next 1 Sort notes");
+		expect(text).not.toContain("Recently finished");
 	});
 
 	it("asks you to start the factory again for an interrupted task, with the command to copy", () => {
@@ -145,10 +163,10 @@ describe("Now", () => {
 			aTry({ state: "interrupted", needsYou: true, steps: [step("implement", 20)] }),
 		]);
 
-		expect(text).toContain("Nothing is running");
 		expect(text).toMatch(
-			/Waiting for you 1 The factory stopped during this task .* for 10m factory dev Copy/,
+			/1 thing needs you Waiting for up to 10m Issue #7 shop Interrupted for 10m/,
 		);
+		expect(text).toMatch(/Start the factory again to go on: factory dev Copy/);
 	});
 
 	it("says when a log can't be read, and when the core is gone, without hiding the tasks", () => {
@@ -160,7 +178,7 @@ describe("Now", () => {
 
 		expect(text).toContain("The log of try b can&#x27;t be opened");
 		expect(text).toContain("This screen may be out of date");
-		expect(text).toContain("1 task running");
+		expect(text).toContain("Running 1 ");
 	});
 
 	it("says what to do when the core stopped for good", () => {
@@ -168,13 +186,12 @@ describe("Now", () => {
 	});
 
 	it("names a task by its issue's title, and by its number while the title is unknown", () => {
-		const { html } = screen([
+		const { text } = screen([
 			aTry({ id: "a", title: "Remember the currency" }),
 			aTry({ id: "b", issue: "8" }),
 		]);
 
-		expect(html).toMatch(/<h2><button[^>]*>Remember the currency<\/button><\/h2>/);
-		expect(html).toMatch(/<h2><button[^>]*>Issue #8<\/button><\/h2>/);
+		expect(text).toMatch(/Running 2 Remember the currency .* Issue #8 /);
 	});
 
 	it("says what each task waits for, the longest wait first", () => {
@@ -191,27 +208,23 @@ describe("Now", () => {
 			}),
 		]);
 
-		expect(text).toMatch(
-			/Waiting for you 2 .*Answer the question on the issue Sync notes shop, for 25m/,
-		);
-		expect(text).toMatch(/for 25m.*Review the pull request.*for 10m/);
-		expect(html).toContain('href="https://github.com/acme/shop/pull/8"');
+		expect(text).toMatch(/2 things need you Waiting for up to 25m Sync notes shop Needs an answer/);
+		expect(text).toMatch(/for 25m Issue #7 shop PR to review for 10m/);
+		expect(html.match(/data-solid="true"/g)).toHaveLength(2);
 	});
 
-	it("shows a draft as waiting for CI, then counts your wait from when it was ready", () => {
+	it("shows a draft as running until its CI ends, then counts your wait from when it was ready", () => {
 		const ended = { pullRequest: 8, endedAt: at(10) };
-
 		const inCi = screen([aTry({ ...ended, state: "ci" })]).text;
 
-		expect(inCi).toContain("Waiting for CI");
-		expect(inCi).toContain("All clear. Nothing needs you.");
+		expect(inCi).toMatch(/All clear Nothing needs you\. Running 1 Issue #7 Waiting for CI/);
 
 		const isReady = { ...ended, state: "review" as const, readyAt: at(25), needsYou: true };
 
-		expect(screen([aTry(isReady)]).text).toMatch(/Review the pull request.*for 5m/);
+		expect(screen([aTry(isReady)]).text).toContain("PR to review for 5m");
 	});
 
-	it("asks you to fix a draft whose CI failed, with a link to it", () => {
+	it("asks you to fix a draft whose CI failed, since it failed", () => {
 		const failed = aTry({
 			state: "ci_failed",
 			pullRequest: 8,
@@ -219,20 +232,15 @@ describe("Now", () => {
 			ciFailedAt: at(25),
 			needsYou: true,
 		});
-		const { html, text } = screen([failed]);
-		// The task's own card links to it too.
-		const waiting = html.slice(html.indexOf('id="waiting"'), html.indexOf('id="next"'));
 
-		expect(text).toMatch(/Fix the pull request: CI failed.*for 5m/);
-		expect(waiting).toContain('href="https://github.com/acme/shop/pull/8"');
+		expect(screen([failed]).text).toContain("CI failed for 5m");
 	});
 
 	it("lists the issues that start next", () => {
 		const queue = [{ project: "acme/notes", issue: "38", title: "Sort notes by last edit" }];
-		const { html, text } = screen([aTry()], { queue });
+		const { text } = screen([aTry()], { queue });
 
-		expect(text).toMatch(/Up next 1 .*Sort notes by last edit/);
-		expect(html).toContain('href="https://github.com/acme/notes/issues/38"');
+		expect(text).toMatch(/Up next 1 Sort notes by last edit/);
 	});
 
 	it("says the queue won't start while the factory is off, with the command to copy", () => {
@@ -250,20 +258,6 @@ describe("Now", () => {
 		expect(on).not.toContain("factory dev");
 	});
 
-	it("only says so in the status line while nothing is queued", () => {
-		const { text } = screen([], { factoryOn: false });
-
-		expect(text).toContain("Factory off");
-		expect(text).not.toContain("factory dev");
-	});
-
-	it("does not call the queue empty when GitHub gave nothing", () => {
-		const { text } = screen([aTry()], { unread: ["acme/shop"] });
-
-		expect(text).not.toContain("No labelled issue is waiting");
-		expect(text).toContain("Nothing from GitHub for acme/shop");
-	});
-
 	const clock = (minute: number) =>
 		new Date(at(minute)).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 
@@ -271,33 +265,54 @@ describe("Now", () => {
 		const problem = { text: "The gh command is signed out.", command: "gh auth login" };
 		const { text } = screen([aTry()], { github: githubAt(29, { problem }) });
 
-		expect(text).toContain("All clear. Nothing needs you.");
+		expect(text).toContain("All clear Nothing needs you.");
 		expect(text).toContain(`GitHub checked ${clock(29)}`);
 		expect(text).not.toContain("Can&#x27;t check GitHub");
 	});
 
-	it("says it can't check GitHub after 2 minutes, not that all is clear or the queue empty", () => {
+	it("says it can't check GitHub after 2 minutes, not that all is clear", () => {
 		const { html, text } = screen([aTry()], { github: githubAt(28) });
 
-		expect(text).toContain(`Can&#x27;t check GitHub. Last checked ${clock(28)}`);
+		expect(text).toContain(`Can&#x27;t check GitHub Last checked ${clock(28)}`);
 		expect(html).toMatch(/class="status"[^>]*data-tone="warn"|data-tone="warn"[^>]*class="status"/);
+		expect(html).toContain('<header class="hero">');
 		expect(text).not.toContain("All clear");
-		expect(text).not.toContain("No labelled issue is waiting");
 	});
 
-	it("keeps the last known list while it can't check GitHub", () => {
-		const { text } = screen(
+	it("keeps the last known list, without its colour, while it can't check GitHub", () => {
+		const { html, text } = screen(
 			[aTry({ state: "review", needsYou: true, endedAt: at(5), pullRequest: 8 })],
 			{ github: githubAt(20) },
 		);
 
-		expect(text).toMatch(/Can&#x27;t check GitHub\. Last checked .*Review the pull request/);
+		expect(text).toMatch(
+			/1 thing needs you Can&#x27;t check GitHub\. Last checked \S+ Issue #7 shop PR to review/,
+		);
+		expect(html).toContain('<header class="hero">');
+	});
+
+	it("folds what needs nothing from you, unless nothing waits or the factory is off", () => {
+		const queue = [{ project: "acme/notes", issue: "38", title: "Sort notes" }];
+		const merged = aTry({ state: "merged", endedAt: at(5) });
+		const waits = aTry({ id: "b", issue: "8", state: "failed", needsYou: true, endedAt: at(9) });
+		const openGroups = (tries: Try[], factoryOn: boolean) =>
+			[
+				...screen(tries, { queue, factoryOn }).html.matchAll(
+					/class="group"( open="")?><summary>([^<]+)/g,
+				),
+			]
+				.filter(([, open]) => open)
+				.map(([, , name]) => name?.trim());
+
+		expect(openGroups([merged, waits], true)).toEqual([]);
+		expect(openGroups([merged, waits], false)).toEqual(["Up next"]);
+		expect(openGroups([merged], true)).toEqual(["Up next", "Recently finished"]);
 	});
 
 	it("does not say all is clear before GitHub's first answer", () => {
 		const { text } = screen([aTry()], { github: githubAt(29, { answeredAt: null }) });
 
-		expect(text).toContain("Checking GitHub…");
+		expect(text).toContain("Checking GitHub… What needs you");
 		expect(text).not.toContain("All clear");
 	});
 

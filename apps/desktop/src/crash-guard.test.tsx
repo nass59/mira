@@ -66,11 +66,11 @@ describe("a crash", () => {
 		expect(text()).not.toContain("This screen hit a problem");
 		expect(text()).toContain("Sort notes");
 
-		press("Now");
+		press("Home");
 		app.show(snapshot());
 		press("Reload");
 
-		expect(text()).toContain("All clear. Nothing needs you.");
+		expect(text()).toContain("All clear");
 	});
 
 	it("in a task leaves the screen behind it usable", () => {
@@ -79,17 +79,23 @@ describe("a crash", () => {
 		app = open(
 			snapshot({ tries: [aTry({ title: "Sort notes", state: "merged", endedAt: at(9), steps })] }),
 		);
+
+		// Home opens its first task by itself.
+		expect(text()).toContain("This task hit a problem");
+		expect(text()).not.toContain("This screen hit a problem");
+		expect(text()).toContain("All clear");
+
+		press("History");
+
+		expect(text()).not.toContain("This task hit a problem");
+
 		press("Sort notes");
 
 		expect(text()).toContain("This task hit a problem");
-		expect(text()).not.toContain("This screen hit a problem");
 
 		press("← Back");
 
 		expect(text()).not.toContain("This task hit a problem");
-
-		press("History");
-
 		expect(text()).toContain("Sort notes");
 	});
 });

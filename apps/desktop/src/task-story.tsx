@@ -2,11 +2,13 @@ import type { Action, Step, StepDetail, Try, TryDetail } from "@mira/contract/ap
 import type { Task } from "@mira/core/tasks";
 import type { Handshake } from "@mira/contract/handshake";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "@ui-sdk/react/dialog";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { fetchDetail } from "./core-api.ts";
+import { CopyCommand } from "./copy-command.tsx";
 import { CostBars } from "./cost-bars.tsx";
 import { CrashGuard } from "./crash-guard.tsx";
 import { clock, duration, moment, usd } from "./format.ts";
+import { MainLink } from "./github-links.tsx";
 import { Markdown } from "./markdown.tsx";
 import { titleOf } from "./task-button.tsx";
 import { TaskCard } from "./task-card.tsx";
@@ -35,7 +37,12 @@ export function TaskStory({ core, task, now, onClose }: Props) {
 				<DialogClose className="back">← Back</DialogClose>
 				{task === undefined ? null : (
 					<CrashGuard key={task.key} heading={<DialogTitle>This task hit a problem</DialogTitle>}>
-						<LoadedStory core={core} task={task} now={now} />
+						<TaskPage
+							core={core}
+							task={task}
+							now={now}
+							heading={<DialogTitle>{titleOf(task)}</DialogTitle>}
+						/>
 					</CrashGuard>
 				)}
 			</DialogContent>
@@ -43,9 +50,16 @@ export function TaskStory({ core, task, now, onClose }: Props) {
 	);
 }
 
-type LoadedProps = { core: Handshake | undefined; task: Task; now: number };
+type PageProps = {
+	core: Handshake | undefined;
+	task: Task;
+	now: number;
+	// Its title: a dialog needs its own kind.
+	heading: ReactNode;
+};
 
-function LoadedStory({ core, task, now }: LoadedProps) {
+// A task and its logs. Give it the task's key: another one starts afresh.
+export function TaskPage({ core, task, now, heading }: PageProps) {
 	const [details, setDetails] = useState<Details>(new Map());
 	const [failed, setFailed] = useState(false);
 
@@ -81,27 +95,36 @@ function LoadedStory({ core, task, now }: LoadedProps) {
 
 	return (
 		<>
+			<header className="page-top">
+				{heading}
+				<MainLink of={task} />
+			</header>
+			{task.latest.state === "interrupted" ? <StartAgain /> : null}
 			{failed ? (
 				<p className="notice" role="alert">
 					Mira can't read this task's log right now.
 				</p>
 			) : null}
-			<Story
-				task={task}
-				details={details}
-				now={now}
-				heading={<DialogTitle>{titleOf(task)}</DialogTitle>}
-			/>
+			<Story task={task} details={details} now={now} />
 		</>
+	);
+}
+
+function StartAgain() {
+	return (
+		<div>
+			<p>Start the factory again to go on:</p>
+			<CopyCommand command="factory dev" />
+		</div>
 	);
 }
 
 // By try. One is missing while it loads.
 type Details = ReadonlyMap<string, TryDetail>;
 
-type StoryProps = { task: Task; details: Details; now: number; heading: React.ReactNode };
+type StoryProps = { task: Task; details: Details; now: number };
 
-export function Story({ task, details, now, heading }: StoryProps) {
+export function Story({ task, details, now }: StoryProps) {
 	const { tries, latest } = task;
 	// A try that skips triage says nothing about size or risk, so the last one that did counts.
 	const estimate = tries.flatMap(({ id }) => details.get(id)?.estimate ?? []).at(-1);
@@ -109,7 +132,7 @@ export function Story({ task, details, now, heading }: StoryProps) {
 	return (
 		<div className="columns">
 			<div className="open">
-				<TaskCard task={task} now={now} heading={heading} />
+				<TaskCard task={task} now={now} />
 				<Result aTry={latest} detail={details.get(latest.id)} now={now} />
 			</div>
 			<Facts tries={tries} estimate={estimate ?? null} />
@@ -125,7 +148,7 @@ export function Story({ task, details, now, heading }: StoryProps) {
 	);
 }
 
-function Tries({ task: { tries, latest }, details, now }: Omit<StoryProps, "heading">) {
+function Tries({ task: { tries, latest }, details, now }: StoryProps) {
 	return (
 		<ol className="tries">
 			{tries.map((aTry, index) => {

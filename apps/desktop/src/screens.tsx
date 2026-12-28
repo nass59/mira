@@ -1,11 +1,11 @@
 import type { Snapshot } from "@mira/contract/api";
 import type { Handshake } from "@mira/contract/handshake";
-import { tasksOf } from "@mira/core/tasks";
+import { type Task, tasksOf } from "@mira/core/tasks";
 import { useMemo, useState } from "react";
 import type { CoreStatus } from "./core-connection.ts";
 import { CrashGuard } from "./crash-guard.tsx";
 import { History } from "./history.tsx";
-import { Now } from "./now.tsx";
+import { Home } from "./home.tsx";
 import { type Screen, Sidebar } from "./sidebar.tsx";
 import { TaskStory } from "./task-story.tsx";
 import { projectColours } from "./world/colours.ts";
@@ -20,7 +20,7 @@ type Props = {
 };
 
 export function Screens({ core, status, snapshot, now }: Props) {
-	const [screen, setScreen] = useState<Screen>("now");
+	const [screen, setScreen] = useState<Screen>("home");
 	const [project, setProject] = useState<string | null>(null);
 	const [opened, setOpened] = useState<string | null>(null);
 	const tries = snapshot?.tries ?? [];
@@ -53,6 +53,7 @@ export function Screens({ core, status, snapshot, now }: Props) {
 							screen={screen}
 							core={core}
 							colours={colours}
+							tasks={project === null ? tasks : tasks.filter((task) => task.project === project)}
 							snapshot={project === null ? snapshot : ofProject(snapshot, project)}
 							now={now}
 							onOpen={setOpened}
@@ -81,15 +82,16 @@ type ShownProps = {
 	screen: Screen;
 	core: Handshake | undefined;
 	colours: ReadonlyMap<string, string>;
+	tasks: Task[];
 	snapshot: Snapshot;
 	now: number;
 	onOpen: (key: string) => void;
 };
 
-function Shown({ screen, core, colours, snapshot, now, onOpen }: ShownProps) {
+function Shown({ screen, core, colours, tasks, snapshot, now, onOpen }: ShownProps) {
 	switch (screen) {
-		case "now":
-			return <Now snapshot={snapshot} now={now} onOpen={onOpen} />;
+		case "home":
+			return <Home core={core} tasks={tasks} snapshot={snapshot} colours={colours} now={now} />;
 		case "world":
 			return <World core={core} snapshot={snapshot} colours={colours} now={now} onOpen={onOpen} />;
 		case "history":
