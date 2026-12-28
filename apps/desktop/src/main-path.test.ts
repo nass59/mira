@@ -8,6 +8,17 @@ const BRANCH = "factory/7-a";
 // Wider than any pane, with nowhere to break.
 const LONG = `/var/${"folder/".repeat(60)}notes.ts`;
 
+const FILES = Array.from({ length: 300 }, (_, index) => ({
+	filename: index === 0 ? LONG.slice(1) : `src/${index}.ts`,
+	status: "modified" as const,
+	additions: 1_500,
+	deletions: 0,
+	patch: `@@ -0,0 +1,1500 @@\n${`+${LONG}\n`.repeat(1_500).trimEnd()}`.slice(
+		0,
+		index < 2 ? undefined : 40,
+	),
+}));
+
 let temp: string;
 let mira: TestWindow;
 
@@ -34,6 +45,7 @@ beforeAll(async () => {
 					{ number: 8, title: "Search notes" },
 				],
 				pullRequests: [11],
+				files: { 11: FILES },
 				branch: { number: 11, headRefName: BRANCH, state: "OPEN", closedAt: null },
 			},
 			"acme/notes": { open: [], pullRequests: [] },
@@ -66,6 +78,23 @@ it("opens a waiting task, whose main link leads to its pull request", async () =
 
 	// The factory never ran in this one.
 	await page.getByRole("option", { name: "notes" }).waitFor();
+}, 15_000);
+
+it("shows what the pull request changes, with the keyboard alone", async () => {
+	const page = await mira.open();
+	const changes = page.getByRole("region", { name: "Opened task" }).getByLabel("Changes");
+
+	await page.getByRole("button", { name: "Sort notes" }).click();
+	await changes.getByText("300 files").waitFor();
+	await changes.locator("summary").first().focus();
+	await page.keyboard.press("Enter");
+	await page.keyboard.press("Tab");
+	await page.keyboard.press("Tab");
+	await page.keyboard.press("Enter");
+
+	await changes.getByText("Added: ").first().waitFor({ state: "attached" });
+	expect(await changes.getByRole("listitem").count()).toBe(300);
+	expect(await changes.getByText("Added: ").count()).toBe(1_500);
 }, 15_000);
 
 it.each(["Sort notes", "Search notes"])(

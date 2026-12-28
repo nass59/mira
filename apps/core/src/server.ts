@@ -1,10 +1,12 @@
 import { timingSafeEqual } from "node:crypto";
+import type { ChangesOf } from "./changes.ts";
 import type { FactoryLogs } from "./factory-logs.ts";
 
 type Options = {
 	token: string;
 	allowedOrigins: ReadonlySet<string>;
 	logs: FactoryLogs;
+	changes: ChangesOf;
 	heartbeatMs?: number;
 };
 
@@ -15,6 +17,7 @@ export function createHandler({
 	token,
 	allowedOrigins,
 	logs,
+	changes,
 	heartbeatMs = 5_000,
 }: Options): Handler {
 	const expected = Buffer.from(token);
@@ -52,7 +55,11 @@ export function createHandler({
 			return new Response("Unauthorized", { status: 401, headers: cors });
 		}
 
-		const response = route(request, logs, heartbeatMs);
+		const asked = request.method === "GET" ? CHANGES.exec(new URL(request.url).pathname) : null;
+		const response =
+			asked === null
+				? route(request, logs, heartbeatMs)
+				: await changesResponse(changes, asked[1] ?? "", Number(asked[2]));
 
 		for (const [name, value] of Object.entries(cors)) {
 			response.headers.set(name, value);
@@ -63,6 +70,23 @@ export function createHandler({
 }
 
 const TRY = "/tries/";
+
+// `/changes/owner/repo/12`. The name goes into a path of GitHub's API, so only its own characters pass.
+const CHANGES = /^\/changes\/([\w.-]+\/[\w.-]+)\/(\d+)$/;
+
+async function changesResponse(
+	changes: ChangesOf,
+	project: string,
+	pullRequest: number,
+): Promise<Response> {
+	try {
+		return Response.json(await changes(project, pullRequest));
+	} catch (error) {
+		console.error(error instanceof Error ? error.message : error);
+
+		return new Response("GitHub gave no answer", { status: 502 });
+	}
+}
 
 function route(request: Request, logs: FactoryLogs, heartbeatMs: number): Response {
 	const { pathname } = new URL(request.url);

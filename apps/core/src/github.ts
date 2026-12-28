@@ -192,15 +192,20 @@ const run = promisify(execFile);
 const PATH = [process.env["PATH"], "/opt/homebrew/bin", "/usr/local/bin"].filter(Boolean).join(":");
 
 // `gh` is already signed in on this Mac, so Mira holds no token (PRD-0002).
-async function queryWithGh(fields: string[]): Promise<string> {
-	const args = ["api", "graphql", ...fields.flatMap((field) => ["--raw-field", field])];
-	const { stdout } = await run("gh", args, {
-		timeout: 15_000,
+export async function callGitHub(args: string[]): Promise<string> {
+	const { stdout } = await run("gh", ["api", ...args], {
+		// Two in a row must end before the core's own 30 seconds without a byte.
+		timeout: 14_000,
+		// Node stops at 1 MB, which the diffs of 100 files can pass.
+		maxBuffer: 64 * 1024 * 1024,
 		env: { ...process.env, GH_PROMPT_DISABLED: "1", PATH },
 	});
 
 	return stdout;
 }
+
+const queryWithGh = (fields: string[]) =>
+	callGitHub(["graphql", ...fields.flatMap((field) => ["--raw-field", field])]);
 
 function askWithGh(project: string, branches: string[]): Promise<string> {
 	const [owner = "", name = ""] = project.split("/");

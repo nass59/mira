@@ -153,7 +153,7 @@ function Opened({
 	}
 
 	if (work !== undefined) {
-		return <OutsidePage work={work} colour={colours.get(work.project)} now={now} />;
+		return <OutsidePage core={core} work={work} colour={colours.get(work.project)} now={now} />;
 	}
 
 	if (issue === undefined) {

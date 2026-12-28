@@ -2,8 +2,9 @@ import { randomBytes } from "node:crypto";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { formatHandshake } from "@mira/contract/handshake";
+import { openChanges } from "./changes.ts";
 import { openFactoryLogs } from "./factory-logs.ts";
-import { openGitHub } from "./github.ts";
+import { callGitHub, openGitHub } from "./github.ts";
 import { createHandler } from "./server.ts";
 
 // The packaged app's WebView, and the Vite dev server that `tauri dev` loads.
@@ -14,7 +15,12 @@ const FACTORY_HOME = process.env["FACTORY_HOME"] ?? join(homedir(), ".factory");
 
 const token = randomBytes(32).toString("base64url");
 const logs = openFactoryLogs({ home: FACTORY_HOME, github: openGitHub() });
-const handler = createHandler({ token, allowedOrigins: ALLOWED_ORIGINS, logs });
+const handler = createHandler({
+	token,
+	allowedOrigins: ALLOWED_ORIGINS,
+	logs,
+	changes: openChanges((path) => callGitHub([path])),
+});
 
 const server = Bun.serve({
 	hostname: "127.0.0.1",
