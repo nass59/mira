@@ -7,12 +7,14 @@ import { hideOnClose } from "./hide-on-close.ts";
 import { usePreferences } from "./preferences.ts";
 import { runCore } from "./run-core.ts";
 import { Screens } from "./screens.tsx";
+import { createStuckAlerts } from "./stuck.ts";
 
 export function App() {
 	const [status, setStatus] = useState<CoreStatus>("connecting");
 	const [snapshot, setSnapshot] = useState<Snapshot>();
 	const [core, setCore] = useState<Handshake>();
 	const [alert] = useState(() => createAlerts());
+	const [alertIfStuck] = useState(() => createStuckAlerts());
 	const [clicked, setClicked] = useState<Announced>();
 	const [preferences, remember] = usePreferences();
 	const { hidden } = preferences;
@@ -30,6 +32,13 @@ export function App() {
 			alert(snapshot.tries, snapshot.github.unanswered, snapshot.outside, hidden);
 		}
 	}, [alert, snapshot, hidden]);
+
+	useEffect(() => {
+		// Without the core, an old snapshot would make every agent look silent.
+		if (snapshot !== undefined && status === "connected") {
+			alertIfStuck(snapshot, hidden, now);
+		}
+	}, [alertIfStuck, snapshot, status, hidden, now]);
 
 	return (
 		<Screens

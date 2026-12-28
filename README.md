@@ -62,6 +62,8 @@ Mira only reads. The factory works the same whether Mira is open or not, and you
 2. The factory picks it up, and Mira shows each step as it happens.
 3. When the task needs you, Mira sends a notification and counts it on its Dock icon. Click the notification to open the task.
 
+Mira also notifies you when work stops: the factory has been off for 10 minutes or the day's limit is reached while issues are in Up next, or an agent has been silent for 15 minutes. These don't count on the Dock icon.
+
 ### Without the factory
 
 Mira still opens, and shows what GitHub knows:

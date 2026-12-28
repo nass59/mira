@@ -88,6 +88,7 @@ History also gets four filters: All, Merged, Waiting and Failed. Everything work
 - **Factory off:** if issues are queued, Up next says they won't start and gives the `factory dev` command.
 - **Interrupted tasks** move to Waiting for you, count on the Dock icon and notify you once.
 - **Notifications** only announce what the log or GitHub confirmed.
+- **Stopped work** notifies you once too, but never counts on the Dock icon: a factory off for 10 minutes or a daily limit reached while issues are in Up next, and an agent silent for 15 minutes.
 - **Closing the window hides Mira**, so notifications go on. `⌘Q` quits.
 - **A screen that crashes** shows a Reload button, and the rest of Mira keeps working.
 - **Core restarts** are limited to 3 per hour, instead of 3 for as long as Mira is open.
