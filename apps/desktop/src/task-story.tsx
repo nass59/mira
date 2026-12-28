@@ -4,6 +4,7 @@ import type { Handshake } from "@mira/contract/handshake";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "@ui-sdk/react/dialog";
 import { type ComponentProps, type ReactNode, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { Changes } from "./changes.tsx";
 import { fetchDetail } from "./core-api.ts";
 import { CopyCommand } from "./copy-command.tsx";
 import { CrashGuard } from "./crash-guard.tsx";
@@ -151,7 +152,15 @@ export function TaskPage({
 			</PageTop>
 			{failed ? <Notice isAlert>Mira can't read this task's log right now.</Notice> : null}
 			<SplitInto task={task} tasks={tasks} now={now} onOpen={onOpen} />
-			<Story task={task} details={details} colour={colour} now={now} />
+			<Story
+				task={task}
+				details={details}
+				colour={colour}
+				now={now}
+				changes={
+					<Changes core={core} project={task.project} pullRequest={task.latest.pullRequest} />
+				}
+			/>
 		</article>
 	);
 }
@@ -197,10 +206,17 @@ function OtherLink({ task }: { task: Task }) {
 	);
 }
 
-type StoryProps = { task: Task; details: Details; colour: string; now: number };
+type StoryProps = {
+	task: Task;
+	details: Details;
+	colour: string;
+	now: number;
+	// What its pull request changes.
+	changes?: ReactNode;
+};
 
 // What you need to decide comes first, then how it got there.
-export function Story({ task, details, colour, now }: StoryProps) {
+export function Story({ task, details, colour, now, changes }: StoryProps) {
 	const { tries, latest } = task;
 	// A try that skips triage says nothing about size or risk, so the last one that did counts.
 	const estimate = tries.flatMap(({ id }) => details.get(id)?.estimate ?? []).at(-1);
@@ -213,6 +229,7 @@ export function Story({ task, details, colour, now }: StoryProps) {
 			) : (
 				<Lead aTry={latest} detail={details.get(latest.id)} />
 			)}
+			{changes}
 			<section aria-labelledby="happened">
 				<h2 id="happened" className="mb-2.5 font-normal text-soft">
 					What happened

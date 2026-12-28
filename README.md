@@ -28,7 +28,7 @@ Those moments were spread over terminal logs and GitHub pages, one project at a 
 
 ### Home: what needs you
 
-Home, pictured above, starts with what waits for you, the oldest first. Below are what is running, what comes next and what just finished. Choose a task to read its reports, steps and cost, then open its pull request or issue with one button.
+Home, pictured above, starts with what waits for you, the oldest first. Below are what is running, what comes next and what just finished. Choose a task to read its reports, what its pull request changes, its steps and its cost, then open its pull request or issue with one button.
 
 Your own pull requests are there too, marked "Outside the factory".
 

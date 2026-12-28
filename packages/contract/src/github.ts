@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { OutsideWork, PullRequestState } from "./api.ts";
+import type { ChangedFile, OutsideWork, PullRequestState } from "./api.ts";
 
 // What decides how an open pull request stands.
 const STANDING = "isDraft mergeable reviewDecision headRefOid statusCheckRollup { state }";
@@ -288,4 +288,49 @@ function decisionOf({
 	const decision = state === "MERGED" ? "approved" : "abandoned";
 
 	return [[headRefName, { decision, at: closedAt, number: pullRequest }]];
+}
+
+const sizeSchema = z.object({
+	head: z.object({ sha: z.string() }),
+	changed_files: z.number().int(),
+	additions: z.number().int(),
+	deletions: z.number().int(),
+});
+
+export type Size = { head: string; fileCount: number; added: number; removed: number };
+
+// GitHub's REST answer about one pull request.
+export function parseSize(json: string): Size {
+	const found = sizeSchema.parse(JSON.parse(json));
+
+	return {
+		head: found.head.sha,
+		fileCount: found.changed_files,
+		added: found.additions,
+		removed: found.deletions,
+	};
+}
+
+const filesSchema = z.array(
+	z.object({
+		filename: z.string(),
+		previous_filename: z.string().optional(),
+		status: z.string(),
+		additions: z.number().int(),
+		deletions: z.number().int(),
+		// Missing for a binary file, one too large, and one without a changed line.
+		patch: z.string().optional(),
+	}),
+);
+
+// One page of GitHub's REST answer about its files.
+export function parseFiles(json: string): ChangedFile[] {
+	return filesSchema.parse(JSON.parse(json)).map((file) => ({
+		path: file.filename,
+		oldPath: file.status === "renamed" ? (file.previous_filename ?? null) : null,
+		change: file.status === "added" || file.status === "removed" ? file.status : "changed",
+		added: file.additions,
+		removed: file.deletions,
+		diff: file.patch ?? null,
+	}));
 }

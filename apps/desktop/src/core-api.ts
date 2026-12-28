@@ -1,4 +1,11 @@
-import { type Snapshot, snapshotSchema, type TryDetail, tryDetailSchema } from "@mira/contract/api";
+import {
+	type Changes,
+	changesSchema,
+	type Snapshot,
+	snapshotSchema,
+	type TryDetail,
+	tryDetailSchema,
+} from "@mira/contract/api";
 import { type Log, logSchema } from "@mira/contract/factory-log";
 import type { Handshake } from "@mira/contract/handshake";
 
@@ -9,6 +16,14 @@ export async function fetchSnapshot(core: Handshake): Promise<Snapshot> {
 
 export async function fetchDetail(core: Handshake, id: string): Promise<TryDetail> {
 	return tryDetailSchema.parse(await get(core, `/tries/${id}`));
+}
+
+export async function fetchChanges(
+	core: Handshake,
+	project: string,
+	pullRequest: number,
+): Promise<Changes> {
+	return changesSchema.parse(await get(core, `/changes/${project}/${pullRequest}`));
 }
 
 export async function fetchRecent(core: Handshake): Promise<Log[]> {

@@ -350,6 +350,16 @@ function eventsOf(step: Step, after: (minutes: number) => string): FactoryEvent[
 
 const QUEUED = ["factory", "ready-for-agent"];
 
+const FILTERS = `@@ -12,6 +12,9 @@ export function filterProducts(products: Product[], chosen: Filters) {
+ \treturn products.filter(
+ \t\t(product) =>
+-\t\t\tproduct.category === chosen.category,
++\t\t\tproduct.category === chosen.category &&
++\t\t\tmatches(product.sizes, chosen.size) &&
++\t\t\tmatches(product.colours, chosen.colour),
+ \t);
+ }`;
+
 const mergedIn = (project: string) =>
 	MERGED.filter(([of]) => of === project).map(([, number, title]) => ({ number, title }));
 
@@ -364,6 +374,19 @@ export const madeUpGitHub = (now: number): FakeGitHub => ({
 			closed: [{ number: 84, title: "Empty basket page says what to do next" }, ...mergedIn(SHOP)],
 			pullRequests: [93, 97, 98],
 			drafts: [97, 98],
+			files: {
+				93: [
+					{
+						filename: "src/filters.ts",
+						status: "modified",
+						additions: 3,
+						deletions: 1,
+						patch: FILTERS,
+					},
+					{ filename: "src/filter-menu.tsx", status: "added", additions: 74, deletions: 0 },
+					{ filename: "src/filters.test.ts", status: "modified", additions: 41, deletions: 6 },
+				],
+			},
 		},
 		[NOTES]: {
 			open: [

@@ -46,7 +46,9 @@
 	--color-warn-wash: var(--warn-wash);
 	--color-ok: var(--ok);
 	--color-ok-fill: var(--ok-fill);
+	--color-ok-wash: var(--ok-wash);
 	--color-bad: var(--bad);
+	--color-bad-wash: var(--bad-wash);
 	--color-you: var(--you);
 	--color-on-you: var(--on-you);
 
@@ -88,7 +90,9 @@
 	--warn: light-dark(#a83e00, #ff8f5a);
 	--warn-wash: light-dark(#ffeadf, #36200f);
 	--ok: light-dark(#167a45, #62d99b);
+	--ok-wash: light-dark(#e2f6ea, #12291d);
 	--bad: light-dark(#c4233f, #ff8391);
+	--bad-wash: light-dark(#fde8eb, #361a1f);
 	--you: #ff7a3d;
 	/* A fill, never text. What sits on it is nearly black too. */
 	--ok-fill: light-dark(#4fcf8b, #62d99b);

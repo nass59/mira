@@ -167,6 +167,28 @@ export const tryDetailSchema = z.object({
 	),
 });
 
+// What a pull request changes, fetched only for the one on screen.
+export const changesSchema = z.object({
+	// Of the whole pull request: GitHub lists 3,000 files at most.
+	fileCount: z.number(),
+	added: z.number(),
+	removed: z.number(),
+	files: z.array(
+		z.object({
+			path: z.string(),
+			// Null unless it was renamed.
+			oldPath: z.string().nullable(),
+			change: z.enum(["added", "removed", "changed"]),
+			added: z.number(),
+			removed: z.number(),
+			// A unified diff without its file header. Null when GitHub gives none.
+			diff: z.string().nullable(),
+		}),
+	),
+});
+
+export type Changes = z.infer<typeof changesSchema>;
+export type ChangedFile = Changes["files"][number];
 export type Action = z.infer<typeof actionSchema>;
 export type TryDetail = z.infer<typeof tryDetailSchema>;
 export type StepDetail = TryDetail["steps"][number];

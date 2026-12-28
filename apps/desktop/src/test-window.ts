@@ -9,6 +9,14 @@ const desktop = join(import.meta.dirname, "..");
 // The core allows this Origin. Nothing listens there: `serveWindow` answers for it, so `bun run dev` can stay open.
 const ORIGIN = "http://localhost:1420";
 
+type FakeFile = {
+	filename: string;
+	status: "added" | "modified" | "removed";
+	additions: number;
+	deletions: number;
+	patch?: string;
+};
+
 type FakeProject = {
 	open: { number: number; title: string; labels?: string[] }[];
 	closed?: { number: number; title: string }[];
@@ -16,6 +24,8 @@ type FakeProject = {
 	pullRequests: number[];
 	// Those of them that are drafts.
 	drafts?: number[];
+	// The files of each, as GitHub's REST API gives them. Without them, it does not answer.
+	files?: Record<number, FakeFile[]>;
 	branch?: { number: number; headRefName: string; state: "OPEN"; closedAt: null };
 };
 
@@ -146,13 +156,43 @@ function writeFakeGh(home: string, { projects, yours }: FakeGitHub): void {
 		},
 	);
 
+	const changes = Object.entries(projects).flatMap(([project, { files = {} }]) =>
+		Object.entries(files).flatMap(([number, all]) => writeChanges(answers, project, number, all)),
+	);
+
 	mkdirSync(join(home, "bin"));
 	writeFileSync(join(answers, "yours.json"), JSON.stringify({ data: { viewer } }));
 	writeFileSync(
 		join(home, "bin/gh"),
-		`#!/bin/sh\ncase "$*" in *viewer*) cat "${answers}/yours.json";; ${cases.join(" ")} *) exit 1;; esac\n`,
+		`#!/bin/sh\ncase "$*" in *viewer*) cat "${answers}/yours.json";; ${cases.join(" ")} ${changes.join(" ")} *) exit 1;; esac\n`,
 		{ mode: 0o755 },
 	);
+}
+
+// The answers about one pull request, and the cases of the fake gh that print them.
+function writeChanges(answers: string, project: string, number: string, files: FakeFile[]) {
+	const path = `repos/${project}/pulls/${number}`;
+	const name = join(answers, `${project.replace("/", "-")}-${number}`);
+	const sum = (key: "additions" | "deletions") =>
+		files.reduce((total, file) => total + file[key], 0);
+	const size = {
+		head: { sha: `commit-${number}` },
+		changed_files: files.length,
+		additions: sum("additions"),
+		deletions: sum("deletions"),
+	};
+
+	writeFileSync(`${name}.json`, JSON.stringify(size));
+
+	const pages = Array.from({ length: Math.ceil(files.length / 100) }, (_, index) => {
+		const page = `${name}-${index + 1}.json`;
+
+		writeFileSync(page, JSON.stringify(files.slice(index * 100, (index + 1) * 100)));
+
+		return `*"${path}/files?per_page=100&page=${index + 1}") cat "${page}";;`;
+	});
+
+	return [`*"${path}") cat "${name}.json";;`, ...pages];
 }
 
 // One that is ready for review.

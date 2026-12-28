@@ -1,4 +1,6 @@
 import type { OutsideWork } from "@mira/contract/api";
+import type { Handshake } from "@mira/contract/handshake";
+import { Changes } from "./changes.tsx";
 import { duration, projectName } from "./format.ts";
 import { IssueLink } from "./github-links.tsx";
 import { ciOf, OUTSIDE, outsideAction, standingOf, waitsForYou } from "./outside-view.ts";
@@ -8,13 +10,14 @@ import { PageTop, TITLE } from "./task-story.tsx";
 import { TONES } from "./tones.ts";
 
 type Props = {
+	core: Handshake | undefined;
 	work: OutsideWork;
 	// Its project's.
 	colour: string | undefined;
 	now: number;
 };
 
-export function OutsidePage({ work, colour = "project-other", now }: Props) {
+export function OutsidePage({ core, work, colour = "project-other", now }: Props) {
 	const { project, title, issues, since } = work;
 	const { label, tone, icon } = standingOf(work);
 	const ci = ciOf(work);
@@ -47,6 +50,7 @@ export function OutsidePage({ work, colour = "project-other", now }: Props) {
 					You opened it without the factory, so Mira has no steps or cost for it.
 				</p>
 			</div>
+			<Changes core={core} project={project} pullRequest={work.pullRequest} />
 		</article>
 	);
 }
