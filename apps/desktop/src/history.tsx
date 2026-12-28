@@ -1,6 +1,11 @@
 import type { Try } from "@mira/contract/api";
 import type { Handshake } from "@mira/contract/handshake";
 import type { Task } from "@mira/core/tasks";
+import {
+	SegmentedControl,
+	SegmentedControlIndicator,
+	SegmentedControlItem,
+} from "@ui-sdk/react/segmented-control";
 import { useState } from "react";
 import { DAYS_SHOWN, recentOf } from "./cost-days.ts";
 import { Costs } from "./costs.tsx";
@@ -10,6 +15,7 @@ import { Group, Line, TaskLine, WaitingRow } from "./list-rows.tsx";
 import { Panes } from "./panes.tsx";
 import { titleOf } from "./task-button.tsx";
 import { TaskPage, TITLE } from "./task-story.tsx";
+import { FILTERS, type Filter, isFilter } from "./history-filters.ts";
 import { amountText, sinceOf, totalCost } from "./task-view.ts";
 
 type Props = {
@@ -25,9 +31,20 @@ const COSTS = "costs";
 
 export function History({ core, tries, tasks, colours, now }: Props) {
 	const [chosen, setChosen] = useState({ key: COSTS, isReading: false });
+	const [filter, setFilter] = useState<Filter>("all");
+	const listed = tasks.filter(FILTERS[filter].matches);
 	const task = tasks.find(({ key }) => key === chosen.key);
 	// A chosen task may have left with its project.
 	const opened = task?.key ?? COSTS;
+
+	// Only a new filter closes a task: one that you merge while you read it stays open.
+	function choose(next: Filter) {
+		setFilter(next);
+
+		if (task !== undefined && !FILTERS[next].matches(task)) {
+			setChosen({ key: COSTS, isReading: false });
+		}
+	}
 
 	return (
 		<Panes
@@ -49,7 +66,11 @@ export function History({ core, tries, tasks, colours, now }: Props) {
 							onOpen={() => onOpen(COSTS)}
 						/>
 					</ul>
-					<Days tasks={tasks} colours={colours} now={now} opened={opened} onOpen={onOpen} />
+					<Filters filter={filter} onFilter={choose} />
+					{listed.length === 0 && filter !== "all" ? (
+						<p className="px-2.5 pt-3.5 text-soft">{FILTERS[filter].none}</p>
+					) : null}
+					<Days tasks={listed} colours={colours} now={now} opened={opened} onOpen={onOpen} />
 				</>
 			)}
 		>
@@ -67,6 +88,30 @@ export function History({ core, tries, tasks, colours, now }: Props) {
 				</CrashGuard>
 			)}
 		</Panes>
+	);
+}
+
+type FiltersProps = { filter: Filter; onFilter: (filter: Filter) => void };
+
+function Filters({ filter, onFilter }: FiltersProps) {
+	return (
+		<SegmentedControl
+			aria-label="Tasks to show"
+			className="mt-3 flex"
+			value={filter}
+			onValueChange={(value) => {
+				if (isFilter(value)) {
+					onFilter(value);
+				}
+			}}
+		>
+			<SegmentedControlIndicator />
+			{Object.entries(FILTERS).map(([value, { label }]) => (
+				<SegmentedControlItem key={value} value={value}>
+					{label}
+				</SegmentedControlItem>
+			))}
+		</SegmentedControl>
 	);
 }
 
