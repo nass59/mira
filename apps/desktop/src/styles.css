@@ -324,6 +324,27 @@ main > * {
 	font-weight: 550;
 }
 
+.crash {
+	display: grid;
+	justify-items: start;
+	gap: 12px;
+}
+
+.crash button {
+	min-block-size: 32px;
+	padding: 4px 14px;
+	border: 1px solid var(--ui-border);
+	border-radius: var(--ui-radius);
+	background: var(--ui-background);
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+}
+
+.crash button:hover {
+	background: var(--ui-muted);
+}
+
 .empty {
 	padding: 28px 20px;
 	color: var(--ui-muted-foreground);

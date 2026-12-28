@@ -2,6 +2,7 @@ import type { Snapshot } from "@mira/contract/api";
 import type { Handshake } from "@mira/contract/handshake";
 import { useState } from "react";
 import type { CoreStatus } from "./core-connection.ts";
+import { CrashGuard } from "./crash-guard.tsx";
 import { History } from "./history.tsx";
 import { Now } from "./now.tsx";
 import { type Screen, Sidebar } from "./sidebar.tsx";
@@ -42,14 +43,16 @@ export function Screens({ core, status, snapshot, now }: Props) {
 				{snapshot === undefined ? (
 					<h1>Reading the factory's logs…</h1>
 				) : (
-					<Shown
-						screen={screen}
-						core={core}
-						colours={colours}
-						snapshot={project === null ? snapshot : ofProject(snapshot, project)}
-						now={now}
-						onOpen={setOpened}
-					/>
+					<CrashGuard heading={<h1>This screen hit a problem</h1>}>
+						<Shown
+							screen={screen}
+							core={core}
+							colours={colours}
+							snapshot={project === null ? snapshot : ofProject(snapshot, project)}
+							now={now}
+							onOpen={setOpened}
+						/>
+					</CrashGuard>
 				)}
 			</main>
 			<TaskStory
