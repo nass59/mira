@@ -38,8 +38,14 @@ export function StatusLine({ github, factoryOn, now }: Props & { factoryOn: bool
 
 	return (
 		<Popover>
-			<PopoverTrigger className="status" data-tone={freshness === "silent" ? "warn" : undefined}>
-				<span className="factory" data-on={factoryOn}>
+			<PopoverTrigger
+				className="grid h-auto flex-none justify-start justify-items-start gap-0 rounded-md border-0 bg-transparent px-2.5 py-1.5 text-start text-sm font-normal text-soft shadow-none hover:bg-hover data-[tone=warn]:bg-warn-wash data-[tone=warn]:text-warn [&>:not(:first-child)]:ml-4.5"
+				data-tone={freshness === "silent" ? "warn" : undefined}
+			>
+				<span
+					className="before:mr-2.5 before:inline-block before:size-2 before:rounded-full before:bg-soft data-[on=true]:before:bg-ok"
+					data-on={factoryOn}
+				>
 					{factoryOn ? "Factory on" : "Factory off"}
 				</span>
 				{freshness === "checking" ? <span>Checking GitHub…</span> : null}
@@ -51,8 +57,8 @@ export function StatusLine({ github, factoryOn, now }: Props & { factoryOn: bool
 					</>
 				) : null}
 			</PopoverTrigger>
-			<PopoverContent className="status-why" side="top" align="start">
-				<PopoverTitle>Factory and GitHub</PopoverTitle>
+			<PopoverContent side="top" align="start">
+				<PopoverTitle className="text-sm font-medium text-soft">Factory and GitHub</PopoverTitle>
 				<Why github={github} factoryOn={factoryOn} now={now} />
 			</PopoverContent>
 		</Popover>
@@ -76,7 +82,7 @@ export function Why({ github, factoryOn, now }: Props & { factoryOn: boolean }) 
 function WhyGitHub({ github, now }: Props) {
 	if (freshnessOf(github, now) !== "silent") {
 		return (
-			<p className="muted">
+			<p className="text-sm text-soft">
 				Mira asks GitHub about your pull requests and issues every 30 seconds.
 			</p>
 		);
@@ -84,7 +90,7 @@ function WhyGitHub({ github, now }: Props) {
 
 	return (
 		<>
-			<p className="muted">
+			<p className="text-sm text-soft">
 				{github.problem?.text ?? "Mira has no news from GitHub."} Until GitHub answers, titles and
 				what waits for you may be out of date.
 			</p>

@@ -34,7 +34,7 @@ function show(tries: Try[], more: Partial<Snapshot> = {}) {
 }
 
 function press(title: string) {
-	const row = [...document.querySelectorAll<HTMLElement>(".row")].find((button) =>
+	const row = [...document.querySelectorAll("button")].find((button) =>
 		button.textContent.includes(title),
 	);
 
@@ -42,8 +42,9 @@ function press(title: string) {
 	act(() => row?.click());
 }
 
-const opened = () => document.querySelector(".pane h1")?.textContent;
-const mainLink = () => document.querySelector<HTMLAnchorElement>(".main-link");
+const pane = () => document.querySelector('[aria-label="Opened task"]');
+const opened = () => pane()?.querySelector("h1")?.textContent;
+const mainLink = () => pane()?.querySelector<HTMLAnchorElement>("header a");
 
 const review = aTry({
 	title: "Sort notes",
@@ -93,7 +94,7 @@ describe("the opened task", () => {
 		show([review, running]);
 
 		expect(opened()).toBe("Export notes");
-		expect(document.querySelector(".pane")?.textContent).toContain("Starting");
+		expect(pane()?.textContent).toContain("Starting");
 	});
 
 	it("still changes before GitHub's first answer, when the list is a guess", () => {

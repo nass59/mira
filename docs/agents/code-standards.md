@@ -66,6 +66,7 @@ Vitest through `vp test`, at the seams the PRD names:
 
 - **Pick the right structure up front** (a `Map` for lookups, not `.find()` in a loop). It costs nothing.
 - **No micro-optimisation without a measurement.** Memoisation, caching or hand-tuned loops need a comment saying what was measured.
+- **Styles:** Tailwind utilities, with only the colours and sizes in `apps/desktop/src/styles.css`. Plain CSS is for what they can't reach, such as World's drawing ([ADR-0022](../adr/0022-style-screens-with-tailwind.md)).
 - **UI:** a Vite single-page app in the Tauri WebView. Follow the `ui-sdk` skill for components, and keep lists of events virtualized once they can pass a few hundred rows.
 
 ## Architecture

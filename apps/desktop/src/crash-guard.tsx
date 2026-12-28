@@ -20,10 +20,14 @@ export class CrashGuard extends Component<Props, { hasCrashed: boolean }> {
 		}
 
 		return (
-			<div className="crash" role="alert">
+			<div className="grid justify-items-start gap-3" role="alert">
 				{this.props.heading}
 				{/* Only this part starts over: reloading the window would start another core. */}
-				<button type="button" onClick={() => this.setState({ hasCrashed: false })}>
+				<button
+					type="button"
+					className="min-h-8 rounded-md border border-line bg-panel px-3.5 py-1 hover:bg-hover"
+					onClick={() => this.setState({ hasCrashed: false })}
+				>
 					Reload
 				</button>
 			</div>

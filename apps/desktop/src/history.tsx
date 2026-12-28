@@ -18,14 +18,16 @@ export function History({ tries, now, onOpen }: Props) {
 
 	return (
 		<>
-			<header className="screen-header">
+			<header className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
 				<h1>{headline(tasks.length, total)}</h1>
-				<p className="muted">{unknownText(total.unknown)}</p>
+				<p className="text-soft">{unknownText(total.unknown)}</p>
 			</header>
 			{tasks.length === 0 ? (
-				<p className="panel empty">Tasks appear here once the factory starts them.</p>
+				<p className="rounded-lg border border-line bg-panel px-5 py-7 text-center text-soft">
+					Tasks appear here once the factory starts them.
+				</p>
 			) : (
-				<div className="columns">
+				<div className="grid grid-cols-1 gap-x-7 split:grid-cols-[minmax(0,1fr)_288px] split:grid-rows-[max-content_1fr]">
 					<Costs tries={tries} now={now} />
 					<Days tasks={tasks} now={now} onOpen={onOpen} />
 				</div>
@@ -61,19 +63,25 @@ function Costs({ tries, now }: Omit<Props, "onOpen">) {
 	days.sort((a, b) => Date.parse(b.key) - Date.parse(a.key));
 
 	return (
-		<div className="needs facts">
+		<div className="split:col-start-2 split:row-span-2 split:row-start-1 split:[&>:first-child>h2]:mt-0">
 			<section aria-labelledby="by-project">
-				<h2 id="by-project">Cost by project</h2>
+				<h2 id="by-project" className="mt-3.5 mb-2.5">
+					Cost by project
+				</h2>
 				<CostBars costs={projects} nameOf={projectName} />
 			</section>
 			<section aria-labelledby="by-step">
-				<h2 id="by-step">Cost by step</h2>
+				<h2 id="by-step" className="mt-3.5 mb-2.5">
+					Cost by step
+				</h2>
 				<CostBars costs={stages} nameOf={stageName} />
 			</section>
 			<section aria-labelledby="by-day">
-				<h2 id="by-day">
+				<h2 id="by-day" className="mt-3.5 mb-2.5">
 					Cost by day
-					{days.length > DAYS_SHOWN ? <span className="muted"> latest {DAYS_SHOWN}</span> : null}
+					{days.length > DAYS_SHOWN ? (
+						<span className="text-soft"> latest {DAYS_SHOWN}</span>
+					) : null}
 				</h2>
 				<CostBars costs={days.slice(0, DAYS_SHOWN)} nameOf={(day) => dayName(day, now)} />
 			</section>
@@ -92,13 +100,13 @@ function Days({ tasks, now, onOpen }: Omit<Props, "tries"> & { tasks: Task[] }) 
 	}
 
 	return (
-		<div>
+		<div className="split:[&>:first-child>h2]:mt-0">
 			{[...days].map(([day, started]) => (
-				<section key={day} className="day" aria-label={dayName(day, now)}>
-					<h2>
-						{dayName(day, now)} <span className="muted">{started.length}</span>
+				<section key={day} aria-label={dayName(day, now)}>
+					<h2 className="mt-3.5 mb-2.5">
+						{dayName(day, now)} <span className="text-soft">{started.length}</span>
 					</h2>
-					<ul className="panel rows">
+					<ul className="rounded-lg border border-line bg-panel">
 						{started.map((task) => (
 							<TaskRow key={task.key} task={task} when={whenOf(task.latest)} onOpen={onOpen} />
 						))}

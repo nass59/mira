@@ -138,9 +138,9 @@ describe("the story of a task", () => {
 		});
 
 		it("opens the latest and folds the others", () => {
-			const folds = html.match(/<details[^>]*><summary><strong>Try/g);
+			const folds = html.match(/<details[^>]*><summary[^>]*><strong>Try/g);
 
-			expect(folds?.map((tag) => tag.includes("open"))).toEqual([false, false, true]);
+			expect(folds?.map((tag) => tag.includes('open=""'))).toEqual([false, false, true]);
 		});
 
 		it("adds up the cost and the skills of all, and keeps the last estimate given", () => {

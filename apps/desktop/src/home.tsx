@@ -4,11 +4,10 @@ import { keyOf, type Task } from "@mira/core/tasks";
 import { type ReactNode, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { CrashGuard } from "./crash-guard.tsx";
-import { MainLink } from "./github-links.tsx";
 import { type Groups, groupsOf, HomeList } from "./home-list.tsx";
 import { freshnessOf } from "./status-line.tsx";
 import { titleOf } from "./task-button.tsx";
-import { TaskPage } from "./task-story.tsx";
+import { PageTop, TaskPage, TITLE } from "./task-story.tsx";
 
 type Props = {
 	core: Handshake | undefined;
@@ -28,8 +27,15 @@ export function Home({ core, tasks, snapshot, colours, now }: Props) {
 	const back = useRef<HTMLButtonElement>(null);
 
 	return (
-		<div className="home" data-reading={isReading}>
-			<section ref={list} className="list" aria-label="Tasks">
+		<div
+			className="grid min-h-0 flex-1 grid-cols-1 gap-2 wide:grid-cols-[396px_minmax(0,1fr)]"
+			data-full="panes"
+		>
+			<section
+				ref={list}
+				className={`overflow-y-auto rounded-2xl border border-line bg-page px-2 pt-2 pb-5 **:focus-visible:-outline-offset-2 ${isReading ? "max-wide:hidden" : ""}`}
+				aria-label="Tasks"
+			>
 				<HomeList
 					groups={groups}
 					snapshot={snapshot}
@@ -44,11 +50,16 @@ export function Home({ core, tasks, snapshot, colours, now }: Props) {
 				/>
 			</section>
 			{/* Another task starts at its top. */}
-			<section key={opened} className="pane" aria-label="Opened task">
+			<section
+				key={opened}
+				className={`grid content-start gap-3.5 overflow-y-auto rounded-2xl border border-line bg-page px-7 pt-6 pb-8 ${isReading ? "" : "max-wide:hidden"}`}
+				data-beside
+				aria-label="Opened task"
+			>
 				<button
 					ref={back}
 					type="button"
-					className="back"
+					className="w-max py-1 text-work wide:hidden"
 					onClick={() => {
 						flushSync(goBack);
 						list.current?.querySelector<HTMLElement>("[aria-current]")?.focus();
@@ -106,20 +117,26 @@ type OpenedProps = {
 
 function Opened({ core, task, issue, factoryOn, now }: OpenedProps): ReactNode {
 	if (task !== undefined) {
-		return <TaskPage core={core} task={task} now={now} heading={<h1>{titleOf(task)}</h1>} />;
+		return (
+			<TaskPage
+				core={core}
+				task={task}
+				now={now}
+				heading={<h1 className={TITLE}>{titleOf(task)}</h1>}
+			/>
+		);
 	}
 
 	if (issue === undefined) {
-		return <p className="empty">Label an issue on GitHub to start a task.</p>;
+		return (
+			<p className="px-5 py-7 text-center text-soft">Label an issue on GitHub to start a task.</p>
+		);
 	}
 
 	return (
 		<>
-			<header className="page-top">
-				<h1>{issue.title}</h1>
-				<MainLink of={issue} />
-			</header>
-			<p className="muted">
+			<PageTop heading={<h1 className={TITLE}>{issue.title}</h1>} of={issue} />
+			<p className="text-soft">
 				{factoryOn
 					? "The factory starts this when it has room."
 					: "The factory is off, so this won't start."}

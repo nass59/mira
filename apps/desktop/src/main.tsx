@@ -1,5 +1,3 @@
-import "@ui-sdk/core/layer.css";
-import "@ui-sdk/core/web.css";
 import "./styles.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";

@@ -15,9 +15,14 @@ export function CopyCommand({ command }: { command: string }) {
 	}
 
 	return (
-		<p className="copy-command">
-			<code>{command}</code>
-			<button type="button" aria-live="polite" onClick={() => void copy()}>
+		<p className="mt-1.5 flex items-center gap-2">
+			<code className="select-all">{command}</code>
+			<button
+				type="button"
+				className="text-xs text-work"
+				aria-live="polite"
+				onClick={() => void copy()}
+			>
 				{label}
 			</button>
 		</p>

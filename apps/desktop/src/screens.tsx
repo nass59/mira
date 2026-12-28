@@ -6,6 +6,7 @@ import type { CoreStatus } from "./core-connection.ts";
 import { CrashGuard } from "./crash-guard.tsx";
 import { History } from "./history.tsx";
 import { Home } from "./home.tsx";
+import { Notice } from "./notice.tsx";
 import { type Screen, Sidebar } from "./sidebar.tsx";
 import { TaskStory } from "./task-story.tsx";
 import { projectColours } from "./world/colours.ts";
@@ -19,6 +20,14 @@ type Props = {
 	now: number;
 };
 
+// One panel that scrolls. Home and World fill it instead, and Home brings its own two panels.
+const MAIN = [
+	"grid auto-rows-max content-start gap-3.5 overflow-y-auto rounded-2xl border border-line bg-page px-7 pt-6 pb-8",
+	"*:w-full [&>:not([data-full])]:max-w-[1180px]",
+	"has-[>[data-full]]:flex has-[>[data-full]]:flex-col has-[>[data-full=island]]:pb-4",
+	"panes:gap-2 panes:overflow-hidden panes:rounded-none panes:border-0 panes:bg-transparent panes:p-0",
+].join(" ");
+
 export function Screens({ core, status, snapshot, now }: Props) {
 	const [screen, setScreen] = useState<Screen>("home");
 	const [project, setProject] = useState<string | null>(null);
@@ -30,7 +39,10 @@ export function Screens({ core, status, snapshot, now }: Props) {
 
 	return (
 		// The window has no title bar of its own, so its empty edges move it.
-		<div className="app" data-tauri-drag-region>
+		<div
+			className="grid h-dvh grid-cols-[220px_minmax(0,1fr)] gap-2 py-2 pr-2"
+			data-tauri-drag-region
+		>
 			<Sidebar
 				screen={screen}
 				onScreen={setScreen}
@@ -43,7 +55,7 @@ export function Screens({ core, status, snapshot, now }: Props) {
 				now={now}
 			/>
 			{/* A new screen starts at its top. */}
-			<main key={screen}>
+			<main key={screen} className={MAIN}>
 				<Notices status={status} problems={snapshot?.problems ?? []} />
 				{snapshot === undefined ? (
 					<h1>Reading the factory's logs…</h1>
@@ -103,19 +115,15 @@ function Notices({ status, problems }: { status: CoreStatus; problems: string[] 
 	return (
 		<>
 			{status === "disconnected" ? (
-				<p className="notice" role="alert">
-					Mira's core is not answering. This screen may be out of date.
-				</p>
+				<Notice isAlert>Mira's core is not answering. This screen may be out of date.</Notice>
 			) : null}
 			{status === "stopped" ? (
-				<p className="notice" role="alert">
+				<Notice isAlert>
 					Mira's core keeps stopping, so this screen is out of date. Quit Mira and open it again.
-				</p>
+				</Notice>
 			) : null}
 			{problems.map((problem) => (
-				<p key={problem} className="notice">
-					{problem}
-				</p>
+				<Notice key={problem}>{problem}</Notice>
 			))}
 		</>
 	);
