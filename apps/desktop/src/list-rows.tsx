@@ -32,7 +32,8 @@ const ROW =
 	"group relative grid w-full grid-cols-[26px_minmax(0,1fr)_auto] items-center gap-x-3 rounded-lg px-2.5 text-start hover:bg-panel aria-[current]:bg-hover";
 const AGE = "col-start-3 row-start-1 text-xs text-soft";
 
-type RowProps = { isOpened: boolean; onOpen: () => void };
+// `row` is its key in the list.
+type RowProps = { row: string; isOpened: boolean; onOpen: () => void };
 
 type WaitingRowProps = RowProps & { task: Task; colour: string | undefined; now: number };
 
@@ -40,6 +41,7 @@ export function WaitingRow({
 	task,
 	colour = "project-other",
 	now,
+	row,
 	isOpened,
 	onOpen,
 }: WaitingRowProps) {
@@ -50,6 +52,7 @@ export function WaitingRow({
 			<button
 				type="button"
 				className={`${ROW} py-2.5`}
+				data-row={row}
 				aria-current={isOpened || undefined}
 				onClick={onOpen}
 			>
@@ -73,7 +76,7 @@ export function WaitingRow({
 
 type TaskLineProps = RowProps & { task: Task; since: number; now: number };
 
-export function TaskLine({ task, since, now, ...row }: TaskLineProps) {
+export function TaskLine({ task, since, now, ...rest }: TaskLineProps) {
 	const { label, tone } = RESULTS[task.latest.state];
 
 	return (
@@ -83,7 +86,7 @@ export function TaskLine({ task, since, now, ...row }: TaskLineProps) {
 			title={titleOf(task)}
 			spoken={`${label}, ${projectName(task.project)}`}
 			age={duration(now - since)}
-			{...row}
+			{...rest}
 		/>
 	);
 }
@@ -97,12 +100,13 @@ type LineProps = RowProps & {
 	age?: string;
 };
 
-export function Line({ icon, tone, title, spoken, age, isOpened, onOpen }: LineProps) {
+export function Line({ icon, tone, title, spoken, age, row, isOpened, onOpen }: LineProps) {
 	return (
 		<li>
 			<button
 				type="button"
 				className={`${ROW} py-1.25`}
+				data-row={row}
 				aria-current={isOpened || undefined}
 				onClick={onOpen}
 			>

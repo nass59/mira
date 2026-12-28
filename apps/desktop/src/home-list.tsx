@@ -42,7 +42,11 @@ export function HomeList({ groups, snapshot, colours, now, opened, onOpen }: Pro
 	const { waiting, running, queue, finished } = groups;
 	const { factoryOn, unread } = snapshot;
 	const isClear = waiting.length === 0;
-	const rowOf = (key: string) => ({ isOpened: key === opened, onOpen: () => onOpen(key) });
+	const rowOf = (key: string) => ({
+		row: key,
+		isOpened: key === opened,
+		onOpen: () => onOpen(key),
+	});
 
 	return (
 		<>

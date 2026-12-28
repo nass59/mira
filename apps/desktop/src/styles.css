@@ -28,18 +28,6 @@
 	--radius-lg: 12px;
 	--radius-xl: 14px;
 	--radius-2xl: 18px;
-
-	--animate-beat: beat 1.6s ease-out infinite;
-
-	@keyframes beat {
-		from {
-			box-shadow: 0 0 0 0 color-mix(in srgb, var(--work) 50%, transparent);
-		}
-
-		to {
-			box-shadow: 0 0 0 11px transparent;
-		}
-	}
 }
 
 @theme inline {

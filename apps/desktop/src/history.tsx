@@ -33,8 +33,7 @@ export function History({ core, tries, tasks, colours, now }: Props) {
 		<Panes
 			opened={opened}
 			isReading={chosen.isReading && opened === chosen.key}
-			onOpen={(key) => setChosen({ key, isReading: true })}
-			onBack={() => setChosen({ key: opened, isReading: false })}
+			onOpen={(key, isReading) => setChosen({ key, isReading })}
 			label={task === undefined ? "Costs" : "Opened task"}
 			list={(onOpen) => (
 				<>
@@ -45,6 +44,7 @@ export function History({ core, tries, tasks, colours, now }: Props) {
 							title="Costs"
 							spoken={`in the last ${DAYS_SHOWN} days`}
 							age={amountText(totalCost(recentOf(tries, now)))}
+							row={COSTS}
 							isOpened={opened === COSTS}
 							onOpen={() => onOpen(COSTS)}
 						/>
@@ -91,7 +91,13 @@ function Days({ tasks, colours, now, opened, onOpen }: DaysProps) {
 	return [...days].map(([day, started]) => (
 		<Group key={day} name={dayName(day, now)} count={started.length} isOpen>
 			{started.map((task) => {
-				const row = { task, now, isOpened: task.key === opened, onOpen: () => onOpen(task.key) };
+				const row = {
+					task,
+					now,
+					row: task.key,
+					isOpened: task.key === opened,
+					onOpen: () => onOpen(task.key),
+				};
 
 				return task.latest.needsYou ? (
 					<WaitingRow key={task.key} colour={colours.get(task.project)} {...row} />

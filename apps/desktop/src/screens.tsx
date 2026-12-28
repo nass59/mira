@@ -1,6 +1,7 @@
 import type { Snapshot } from "@mira/contract/api";
 import type { Handshake } from "@mira/contract/handshake";
 import { type Task, tasksOf } from "@mira/core/tasks";
+import { useShortcut } from "@ui-sdk/react/shortcuts";
 import { useMemo, useState } from "react";
 import type { CoreStatus } from "./core-connection.ts";
 import { CrashGuard } from "./crash-guard.tsx";
@@ -36,6 +37,11 @@ export function Screens({ core, status, snapshot, now }: Props) {
 	// Kept between ticks of the clock: an opened task reads its logs again when its object changes.
 	const tasks = useMemo(() => tasksOf(snapshot?.tries ?? []), [snapshot]);
 	const colours = projectColours(tries);
+
+	useShortcut("mod+1", () => setScreen("home"));
+	useShortcut("mod+2", () => setScreen("world"));
+	useShortcut("mod+3", () => setScreen("history"));
+
 	const openedTask = tasks.find((task) => task.key === opened);
 
 	return (
