@@ -109,7 +109,9 @@ function Shown({ screen, core, colours, tasks, snapshot, now, onOpen }: ShownPro
 		case "world":
 			return <World core={core} snapshot={snapshot} colours={colours} now={now} onOpen={onOpen} />;
 		case "history":
-			return <History tries={snapshot.tries} now={now} onOpen={onOpen} />;
+			return (
+				<History core={core} tries={snapshot.tries} tasks={tasks} colours={colours} now={now} />
+			);
 	}
 }
 

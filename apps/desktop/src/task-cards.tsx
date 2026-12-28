@@ -3,30 +3,30 @@ import type { ReactNode } from "react";
 import { usd } from "./format.ts";
 import { amountText, costBy, isRunning, stageName, totalCost } from "./task-view.ts";
 
-type CardProps = { name: string; figure: string; note?: string; children: ReactNode };
+type CardProps = { name: string; figure?: string; note?: string; children: ReactNode };
 
-function Card({ name, figure, note, children }: CardProps) {
+export function Card({ name, figure, note, children }: CardProps) {
 	return (
 		<section
 			className="rounded-xl border border-line bg-panel px-4.5 pt-4 pb-4.5 text-soft"
 			aria-label={name}
 		>
 			<h2 className="font-normal">{name}</h2>
-			<p className="mt-0.5 mb-3 flex flex-wrap items-baseline gap-x-2 text-3xl leading-[1.2] font-medium tracking-[-0.03em] text-ink">
-				{figure} {note ? <small className="text-sm tracking-normal text-soft">{note}</small> : null}
-			</p>
+			{figure === undefined ? null : (
+				<p className="mt-0.5 mb-3 flex flex-wrap items-baseline gap-x-2 text-3xl leading-[1.2] font-medium tracking-[-0.03em] text-ink">
+					{figure}{" "}
+					{note ? <small className="text-sm tracking-normal text-soft">{note}</small> : null}
+				</p>
+			)}
 			{children}
 		</section>
 	);
 }
 
-// The colour is the project's: the steps are parts of one cost, so they are tints of it.
+// The colour is the project's.
 export function CostCard({ tries, colour }: { tries: Try[]; colour: string }) {
 	const { usd: known, unknown } = totalCost(tries);
 	const isUnknown = known === 0 && unknown > 0;
-	const costs = costBy(tries, (step) => step.stage).filter((cost) => cost.usd + cost.unknown > 0);
-	const tint = (index: number) =>
-		`color-mix(in oklab, var(--${colour}) ${Math.max(20, 100 - index * 20)}%, var(--ui-background))`;
 	const notes = [
 		tries.some(isRunning) ? "so far" : "",
 		unknown > 0 && !isUnknown ? "+ unknown" : "",
@@ -39,6 +39,19 @@ export function CostCard({ tries, colour }: { tries: Try[]; colour: string }) {
 			figure={isUnknown ? "Unknown" : usd(known)}
 			note={notes.filter(Boolean).join(" ")}
 		>
+			<StepSplit tries={tries} colour={colour} />
+		</Card>
+	);
+}
+
+// The steps are parts of one cost, so they are tints of one colour.
+export function StepSplit({ tries, colour }: { tries: Try[]; colour: string }) {
+	const costs = costBy(tries, (step) => step.stage).filter((cost) => cost.usd + cost.unknown > 0);
+	const tint = (index: number) =>
+		`color-mix(in oklab, var(--${colour}) ${Math.max(20, 100 - index * 20)}%, var(--ui-background))`;
+
+	return (
+		<>
 			<div className="mb-3 flex h-3.5 gap-0.5" aria-hidden="true">
 				{costs.map((cost, index) =>
 					cost.usd === 0 ? null : (
@@ -63,7 +76,7 @@ export function CostCard({ tries, colour }: { tries: Try[]; colour: string }) {
 					</li>
 				))}
 			</ul>
-		</Card>
+		</>
 	);
 }
 

@@ -30,8 +30,8 @@ function open(first: Snapshot) {
 }
 
 function press(name: string) {
-	const button = [...document.querySelectorAll("button")].find(
-		({ textContent }) => textContent === name,
+	const button = [...document.querySelectorAll("button")].find(({ textContent }) =>
+		textContent.startsWith(name),
 	);
 
 	expect(button, name).toBeDefined();
@@ -93,7 +93,7 @@ describe("a crash", () => {
 
 		expect(text()).toContain("This task hit a problem");
 
-		press("← Back");
+		press("Costs");
 
 		expect(text()).not.toContain("This task hit a problem");
 		expect(text()).toContain("Sort notes");

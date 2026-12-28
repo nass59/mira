@@ -279,6 +279,15 @@ export const waitsSince = (aTry: Try) =>
 // GitHub knows when a pull request was merged or closed.
 export const finishedAt = (aTry: Try) => Date.parse(aTry.decidedAt ?? endOf(aTry));
 
+// Since when it waits for you, runs, or is finished.
+export function sinceOf(aTry: Try): number {
+	if (aTry.needsYou) {
+		return waitsSince(aTry);
+	}
+
+	return isRunning(aTry) ? Date.parse(aTry.startedAt) : finishedAt(aTry);
+}
+
 // The states where the pull request, not the issue, is the place to go.
 const ON_PULL_REQUEST: ReadonlySet<TryState> = new Set([
 	"review",
