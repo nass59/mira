@@ -335,8 +335,27 @@ describe("logs Mira can't fully read", () => {
 			queue: [],
 			unread: [],
 			github: { answeredAt: null, silentSince: null, unanswered: [], problem: null },
+			factoryOn: false,
 			problems: [],
 		});
+	});
+});
+
+describe("the factory", () => {
+	it("is on while a marked process lives, and off when a crash left only its marker", async () => {
+		const core = startCore();
+
+		core.mark(999);
+
+		expect((await core.snapshot()).factoryOn).toBe(false);
+
+		core.mark(PID);
+
+		expect((await core.snapshot()).factoryOn).toBe(true);
+
+		core.alive.clear();
+
+		expect((await core.snapshot()).factoryOn).toBe(false);
 	});
 });
 
@@ -368,12 +387,15 @@ describe("event stream", () => {
 		const core = startCore();
 
 		core.write("task-a", started);
+		core.mark(999);
 		await core.snapshot();
 
 		expect(readdirSync(core.home, { recursive: true }).sort()).toEqual([
 			"deliveries",
 			"deliveries/task-a",
 			"deliveries/task-a/events.jsonl",
+			"pids",
+			"pids/999",
 		]);
 	});
 });

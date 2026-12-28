@@ -41,6 +41,7 @@ export function openFactoryLogs({
 	isAlive = processIsAlive,
 }: Options): FactoryLogs {
 	const dir = join(home, "deliveries");
+	const pidsDir = join(home, "pids");
 	const cache = new Map<string, Parsed & { size: number }>();
 	const listeners = new Set<() => void>();
 	let timer: NodeJS.Timeout | undefined;
@@ -85,8 +86,25 @@ export function openFactoryLogs({
 			...withGitHub(tasks, repositories),
 			unread: [...branches.keys()].filter((project) => !repositories.has(project)),
 			github: status,
+			factoryOn: factoryIsOn(),
 			problems: [problem, ...logs.map((log) => log.problem)].filter((text) => text !== undefined),
 		};
+	}
+
+	// Each factory process leaves an empty file named after its pid, which stays behind after a crash.
+	// ponytail: the pid of a crashed one may be reused by another program, as in `factory stop`. Compare start times
+	// if that bites.
+	function factoryIsOn(): boolean {
+		try {
+			return readdirSync(pidsDir).some((name) => /^\d+$/.test(name) && isAlive(Number(name)));
+		} catch (error) {
+			// No factory has run yet.
+			if (isMissing(error)) {
+				return false;
+			}
+
+			throw error;
+		}
 	}
 
 	function detail(id: string): TaskDetail | undefined {

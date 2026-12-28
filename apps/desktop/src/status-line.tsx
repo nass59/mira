@@ -33,18 +33,15 @@ export function freshnessOf(
 export const lastChecked = ({ answeredAt }: GitHubStatus, now: number, subject = "Last") =>
 	answeredAt === null ? "No answer yet" : `${subject} checked ${moment(answeredAt, now)}`;
 
-export function StatusLine({ github, now }: Props) {
+export function StatusLine({ github, factoryOn, now }: Props & { factoryOn: boolean }) {
 	const freshness = freshnessOf(github, now);
-
-	if (freshness === "none") {
-		return null;
-	}
 
 	return (
 		<Popover>
 			<PopoverTrigger className="status" data-tone={freshness === "silent" ? "warn" : undefined}>
-				{freshness === "checking" ? "Checking GitHub…" : null}
-				{freshness === "fresh" ? lastChecked(github, now, "GitHub") : null}
+				<span>{factoryOn ? "Factory on" : "Factory off"}</span>
+				{freshness === "checking" ? <span>Checking GitHub…</span> : null}
+				{freshness === "fresh" ? <span>{lastChecked(github, now, "GitHub")}</span> : null}
 				{freshness === "silent" ? (
 					<>
 						<strong>Can't check GitHub</strong>
@@ -53,28 +50,42 @@ export function StatusLine({ github, now }: Props) {
 				) : null}
 			</PopoverTrigger>
 			<PopoverContent className="status-why" side="top" align="start">
-				<PopoverTitle>GitHub</PopoverTitle>
-				<Why github={github} now={now} />
+				<PopoverTitle>Factory and GitHub</PopoverTitle>
+				<Why github={github} factoryOn={factoryOn} now={now} />
 			</PopoverContent>
 		</Popover>
 	);
 }
 
-export function Why({ github, now }: Props) {
+export function Why({ github, factoryOn, now }: Props & { factoryOn: boolean }) {
+	return (
+		<>
+			<PopoverDescription>
+				{factoryOn
+					? "A factory is running. Mira can't tell for which project."
+					: "The factory is off, so labelled issues don't start."}
+			</PopoverDescription>
+			{factoryOn ? null : <CopyCommand command="factory dev" />}
+			<WhyGitHub github={github} now={now} />
+		</>
+	);
+}
+
+function WhyGitHub({ github, now }: Props) {
 	if (freshnessOf(github, now) !== "silent") {
 		return (
-			<PopoverDescription>
+			<p className="muted">
 				Mira asks GitHub about your pull requests and issues every 30 seconds.
-			</PopoverDescription>
+			</p>
 		);
 	}
 
 	return (
 		<>
-			<PopoverDescription>
+			<p className="muted">
 				{github.problem?.text ?? "Mira has no news from GitHub."} Until GitHub answers, titles and
 				what waits for you may be out of date.
-			</PopoverDescription>
+			</p>
 			{github.problem === null ? null : <CopyCommand command={github.problem.command} />}
 		</>
 	);

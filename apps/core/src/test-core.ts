@@ -1,4 +1,4 @@
-import { appendFileSync, mkdirSync, mkdtempSync } from "node:fs";
+import { appendFileSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type Snapshot, snapshotSchema } from "@mira/contract/api";
@@ -40,6 +40,11 @@ export function startCore(ask: (project: string, branches: string[]) => Promise<
 		alive,
 		handler,
 		snapshot,
+		// Marks a factory process the way the factory does.
+		mark(pid: number) {
+			mkdirSync(join(home, "pids"), { recursive: true });
+			writeFileSync(join(home, "pids", String(pid)), "");
+		},
 		write: (id: string, ...lines: (object | string)[]) => writeLog(home, id, lines),
 	};
 }
