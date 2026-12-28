@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mira: the new look (mock-up)</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app" id="app">
+	<aside class="side" id="side"></aside>
+	<section class="list" id="list" aria-label="List"></section>
+	<main class="pane" id="pane" tabindex="-1"></main>
+</div>
+<footer class="controls" aria-label="Mock-up controls">
+	<strong>Mock-up</strong>
+	<label>Moment
+		<select id="moment">
+			<option value="busy">Busy day</option>
+			<option value="clear">All clear</option>
+			<option value="silent">GitHub doesn't answer</option>
+			<option value="off">Factory off</option>
+		</select>
+	</label>
+	<label>Theme
+		<select id="theme">
+			<option value="dark">Dark</option>
+			<option value="light">Light</option>
+			<option value="light dark">Same as the Mac</option>
+		</select>
+	</label>
+	<button type="button" id="event">Finish the running task</button>
+</footer>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
