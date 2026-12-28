@@ -1,20 +1,23 @@
 import type { Try } from "@mira/contract/api";
+import type { Task } from "@mira/core/tasks";
 import type { ReactNode } from "react";
 import { duration, projectName } from "./format.ts";
 import { IssueLink, PullRequestLink } from "./github-links.tsx";
 import {
 	isRunning,
 	liveOf,
+	spentOn,
 	type Station,
 	type StationState,
 	stationsOf,
 	timesSentBack,
 } from "./task-view.ts";
 
-// `spent` comes from outside: the card draws one try, and its task may have more.
-type Props = { aTry: Try; spent: string; now: number; heading: ReactNode };
+// Its steps are those of the latest try, its cost that of them all.
+type Props = { task: Task; now: number; heading: ReactNode };
 
-export function TaskCard({ aTry, spent, now, heading }: Props) {
+export function TaskCard({ task, now, heading }: Props) {
+	const aTry = task.latest;
 	const { model = null, skills = [] } = aTry.steps.at(-1) ?? {};
 	const open = aTry.endedAt === null;
 
@@ -30,7 +33,7 @@ export function TaskCard({ aTry, spent, now, heading }: Props) {
 					<PullRequestLink of={aTry} />
 					<span className="so-far">
 						{isRunning(aTry) ? `${duration(now - Date.parse(aTry.startedAt))}, ` : null}
-						{spent}
+						{spentOn(task)}
 					</span>
 				</p>
 				{heading}

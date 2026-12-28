@@ -1,4 +1,5 @@
 import type { StepDetail, Try, TryDetail } from "@mira/contract/api";
+import { tasksOf } from "@mira/core/tasks";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 import { Markdown } from "./markdown.tsx";
@@ -13,14 +14,22 @@ const stepDetail = (more: Partial<StepDetail> = {}): StepDetail => ({
 	...more,
 });
 
-function story(shown: Try, detail?: TryDetail) {
+function storyOf(tries: Try[], details: ReadonlyMap<string, TryDetail> = new Map()) {
 	const now = Date.parse(at(30));
-	const html = renderToStaticMarkup(
-		<Story aTry={shown} detail={detail} now={now} heading={<h2>Title</h2>} />,
-	);
 
-	return html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+	return renderToStaticMarkup(
+		<>
+			{tasksOf(tries).map((task) => (
+				<Story key={task.key} task={task} details={details} now={now} heading={<h2>Title</h2>} />
+			))}
+		</>,
+	);
 }
+
+const textOf = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+
+const story = (shown: Try, detail?: TryDetail) =>
+	textOf(storyOf([shown], detail && new Map([[shown.id, detail]])));
 
 describe("the story of a task", () => {
 	it("tells each step's outcome, time, cost, report, checks and actions", () => {
@@ -87,6 +96,63 @@ describe("the story of a task", () => {
 		expect(story(aTry(), { reason: null, estimate, steps: [] })).toMatch(
 			/Points not given Risk none/,
 		);
+	});
+
+	describe("with several tries", () => {
+		const refused = aTry({ id: "a", state: "handed_back", endedAt: at(0) });
+		const opened = aTry({
+			id: "b",
+			state: "merged",
+			startedAt: at(1),
+			endedAt: at(9),
+			pullRequest: 8,
+			steps: [step("implement", 1, { endedAt: at(9), costUsd: 2, next: "end", skills: ["tdd"] })],
+		});
+		const round = aTry({
+			...opened,
+			id: "c",
+			startedAt: at(20),
+			endedAt: at(25),
+			steps: [step("implement", 20, { endedAt: at(25), costUsd: 1, next: "end", skills: ["qa"] })],
+		});
+		const estimate = { points: 3, pointsWhy: null, risk: "none", riskWhy: null };
+		const html = storyOf(
+			[refused, opened, round],
+			new Map([
+				["a", { reason: "the daily limit", estimate: null, steps: [] }],
+				["b", { reason: null, estimate, steps: [stepDetail()] }],
+				["c", { reason: null, estimate: null, steps: [stepDetail()] }],
+			]),
+		);
+		const text = textOf(html);
+
+		it("tells them oldest first, each with its start, result and cost", () => {
+			expect(text).toMatch(
+				/Try 1 \d\d:00 Handed back \$0\.00 .*: the daily limit No step has started.* Try 2 \d\d:01 Merged \$2\.00 .* Try 3 \d\d:20 Merged/,
+			);
+		});
+
+		it("marks only the try that updates an earlier one's pull request as a change round", () => {
+			expect(text.match(/Change round/g)).toHaveLength(1);
+			expect(text).toMatch(/Try 3 .*Change round on PR # ?8 \$1\.00/);
+		});
+
+		it("opens the latest and folds the others", () => {
+			const folds = html.match(/<details[^>]*><summary><strong>Try/g);
+
+			expect(folds?.map((tag) => tag.includes("open"))).toEqual([false, false, true]);
+		});
+
+		it("adds up the cost and the skills of all, and keeps the last estimate given", () => {
+			expect(text).toContain("$3.00, 3 tries");
+			expect(text).toMatch(
+				/Cost \$3\.00 Implement \$3\.00 Skills the agent opened tdd, qa Points 3/,
+			);
+		});
+	});
+
+	it("does not number the try of a task that had one", () => {
+		expect(story(aTry({ steps: [step("implement", 0)] }))).not.toMatch(/Try 1|1 tries/);
 	});
 
 	it("leaves points and risk out for a log without them", () => {

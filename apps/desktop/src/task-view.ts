@@ -69,6 +69,10 @@ export function costText(tries: Try[]): string {
 export const spentOn = ({ tries }: Task) =>
 	tries.length === 1 ? costText(tries) : `${costText(tries)}, ${tries.length} tries`;
 
+// It works on the pull request an earlier try opened.
+export const isChangeRound = ({ pullRequest }: Try, earlier: Try[]) =>
+	pullRequest !== null && earlier.some((aTry) => aTry.pullRequest === pullRequest);
+
 const isAtWork = (aTry: Try, step: Step) => isRunning(aTry) && step === aTry.steps.at(-1);
 
 export function costOn(tries: Try[], day: number): number {

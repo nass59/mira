@@ -1,7 +1,7 @@
 import type { Snapshot } from "@mira/contract/api";
 import type { Handshake } from "@mira/contract/handshake";
 import { tasksOf } from "@mira/core/tasks";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { CoreStatus } from "./core-connection.ts";
 import { CrashGuard } from "./crash-guard.tsx";
 import { History } from "./history.tsx";
@@ -24,6 +24,8 @@ export function Screens({ core, status, snapshot, now }: Props) {
 	const [project, setProject] = useState<string | null>(null);
 	const [opened, setOpened] = useState<string | null>(null);
 	const tries = snapshot?.tries ?? [];
+	// Kept between ticks of the clock: an opened task reads its logs again when its object changes.
+	const tasks = useMemo(() => tasksOf(snapshot?.tries ?? []), [snapshot]);
 	const colours = projectColours(tries);
 
 	return (
@@ -58,7 +60,7 @@ export function Screens({ core, status, snapshot, now }: Props) {
 			</main>
 			<TaskStory
 				core={core}
-				task={tasksOf(tries).find((task) => task.key === opened)}
+				task={tasks.find((task) => task.key === opened)}
 				now={now}
 				onClose={() => setOpened(null)}
 			/>
