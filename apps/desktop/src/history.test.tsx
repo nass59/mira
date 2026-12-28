@@ -109,6 +109,110 @@ describe("History's list", () => {
 	});
 });
 
+describe("History's filters", () => {
+	const failed = aTry({ id: "failed", issue: "3", title: "Print notes", state: "failed" });
+	const filters = () => [...document.querySelectorAll<HTMLElement>('[role="radio"]')];
+	const checked = () =>
+		[...document.querySelectorAll('[role="radio"][aria-checked="true"]')].map(
+			({ textContent }) => textContent,
+		);
+	const opened = () => document.querySelector('[aria-label="Opened task"] h1')?.textContent;
+
+	function type(key: string) {
+		const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
+
+		act(() => void document.activeElement?.dispatchEvent(event));
+	}
+
+	it("show every task first, then only those that match, without the empty days", () => {
+		show([old, recent, failed]);
+
+		expect(checked()).toEqual(["All"]);
+
+		press("Merged");
+
+		expect(checked()).toEqual(["Merged"]);
+		expect(list()).toContain("13 January 1 Export notes");
+		expect(list()).not.toContain("Today");
+
+		press("Waiting");
+
+		expect(list()).toContain("Today 1 Sort notes");
+		expect(list()).not.toContain("13 January");
+
+		press("Failed");
+
+		expect(list()).toContain("Today 1 Print notes");
+	});
+
+	it.each(["failed", "ci_failed", "interrupted", "stopped", "closed"] as const)(
+		"count %s as failed, also while it waits for you",
+		(state) => {
+			show([{ ...recent, state }]);
+			press("Failed");
+
+			expect(list()).toContain("Sort notes");
+
+			press("Waiting");
+
+			expect(list()).toContain("Sort notes");
+		},
+	);
+
+	it("say so when no task matches, and leave the costs alone", () => {
+		show([recent]);
+
+		const before = costs();
+
+		press("Merged");
+
+		expect(list()).toContain("No merged task");
+		expect(list()).toContain("Costs in the last 14 days $4.00");
+		expect(costs()).toBe(before);
+	});
+
+	it("keep the opened task while it matches, and go back to the costs when it does not", () => {
+		show([old, recent]);
+		press("Export notes");
+		press("Merged");
+
+		expect(opened()).toBe("Export notes");
+
+		press("Waiting");
+
+		expect(costs()).toContain("Spent in the last 14 days");
+	});
+
+	it("keep a task open when it stops matching while you read it", () => {
+		show([recent]);
+		press("Waiting");
+		press("Sort notes");
+		show([{ ...recent, state: "merged", needsYou: false }]);
+
+		expect(opened()).toBe("Sort notes");
+		expect(list()).toContain("No task waits for you");
+	});
+
+	it("change with the arrows, which then go through the matching tasks only", () => {
+		show([old, recent]);
+		act(() => filters()[0]?.focus());
+		type("ArrowRight");
+
+		expect(checked()).toEqual(["Merged"]);
+
+		type("ArrowDown");
+
+		expect(checked()).toEqual(["Waiting"]);
+		expect(opened()).toBeUndefined();
+
+		act(() => document.querySelector<HTMLElement>("[data-row]")?.focus());
+		type("ArrowDown");
+		type("ArrowDown");
+
+		expect(opened()).toBe("Sort notes");
+	});
+});
+
 describe("the costs", () => {
 	it("are the same numbers by day, by project, by step and as a table", () => {
 		show([old, recent]);
