@@ -45,7 +45,9 @@ Vitest through `vp test`, at the seams the PRD names:
 
 1. **The core API, headless:** call the HTTP handler and read the SSE stream, over factory logs written in a temp folder.
 2. **What the screens compute from tasks**, as pure functions, and each screen rendered to HTML.
-3. **One UI smoke test** in the packaged app.
+3. **One browser test of the main path**, `apps/desktop/src/main-path.test.ts`: open Mira, click a waiting task, and find the link to its pull request. The built window runs in Chrome over the real core, with factory logs in a temp folder. Only `gh` and the Tauri shell are fakes, so it does not cover the packaged app itself.
+
+`bun run test` runs them all. The browser test needs Google Chrome installed, but no network, `gh` or factory. To run it alone: `cd apps/desktop && bun run test src/main-path.test.ts`.
 
 - **New logic ships with tests**, written against its public functions, not its internals.
 - **Every bug fix starts with a failing test** that reproduces the bug.
