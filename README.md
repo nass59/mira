@@ -91,8 +91,6 @@ To keep it, move `Mira.app` to your Applications folder. There is nothing to set
 
 Closing the window hides Mira, so notifications go on. <kbd>⌘</kbd><kbd>Q</kbd> quits. To stop following a project, hide it with the eye beside its name.
 
-If the factory keeps its files somewhere other than `~/.factory`, set `FACTORY_HOME` to that folder for Mira too.
-
 ## Shortcuts
 
 | Key | Does |
