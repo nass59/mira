@@ -1,5 +1,11 @@
 {
 	"$schema": "https://turbo.build/schema.json",
 	"extends": ["//"],
-	"tags": ["app"]
+	"tags": ["app"],
+	"tasks": {
+		"test": {
+			// The browser test runs the core from its source.
+			"inputs": ["$TURBO_DEFAULT$", "../core/src/**"]
+		}
+	}
 }
