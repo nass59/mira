@@ -6,7 +6,7 @@ import { describe, expect, it } from "vite-plus/test";
 import type { CoreStatus } from "./core-connection.ts";
 import { Why } from "./status-line.tsx";
 import { Screens } from "./screens.tsx";
-import { at, githubAt, passed, step, aTry } from "./test-tries.ts";
+import { at, githubAt, passed, projectsOf, step, aTry } from "./test-tries.ts";
 
 function screen(tries: Try[], more: Partial<Snapshot> = {}, status: CoreStatus = "connected") {
 	const html = renderToStaticMarkup(
@@ -15,6 +15,7 @@ function screen(tries: Try[], more: Partial<Snapshot> = {}, status: CoreStatus =
 			snapshot={{
 				tries,
 				queue: [],
+				projects: projectsOf(tries),
 				unread: [],
 				github: githubAt(30),
 				factoryOn: true,
@@ -51,6 +52,13 @@ describe("Home", () => {
 		expect(screen([aTry({ steps })]).text).toMatch(
 			/Implement on claude-opus-5-5 .*Skills the agent opened: tdd/,
 		);
+	});
+
+	it("shows a project without tasks, in its own colour, and says there is none yet", () => {
+		const { html, text } = screen([], { projects: ["acme/notes"] });
+
+		expect(html).toMatch(/aria-label="notes".*?var\(--project-1\)/);
+		expect(text).toContain("All clear Nothing needs you. No task yet");
 	});
 
 	it("measures the day against the latest limits, without the tries the factory refused", () => {

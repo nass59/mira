@@ -7,6 +7,7 @@
 		"./decisions": "./src/decisions.ts",
 		"./detail": "./src/detail.ts",
 		"./moment": "./src/moment.ts",
+		"./projects": "./src/projects.ts",
 		"./queue": "./src/queue.ts",
 		"./tasks": "./src/tasks.ts",
 		"./tries": "./src/tries.ts"

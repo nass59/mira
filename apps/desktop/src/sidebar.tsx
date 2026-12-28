@@ -15,6 +15,7 @@ type Props = {
 	onTask: (task: Task) => void;
 	tries: Try[];
 	tasks: Task[];
+	projects: string[];
 	// Undefined until the core answers.
 	snapshot: Pick<Snapshot, "github" | "factoryOn"> | undefined;
 	project: string | null;
@@ -36,13 +37,14 @@ export function Sidebar({
 	onTask,
 	tries,
 	tasks,
+	projects,
 	snapshot,
 	project,
 	onProject,
 	colours,
 	now,
 }: Props) {
-	const projects = [...new Set(tries.map((aTry) => aTry.project))].sort();
+	const byName = [...projects].sort();
 	const waiting = tasks.filter(({ latest }) => latest.needsYou);
 	const waitingIn = (name: string) => waiting.filter((task) => task.project === name).length;
 
@@ -58,7 +60,7 @@ export function Sidebar({
 			</p>
 			<Find
 				tasks={tasks}
-				projects={projects}
+				projects={byName}
 				colours={colours}
 				onScreen={onScreen}
 				onProject={onProject}
@@ -98,7 +100,7 @@ export function Sidebar({
 					}
 				>
 					<ProjectItem value={ALL} label="All projects" />
-					{projects.map((name) => (
+					{byName.map((name) => (
 						<ProjectItem
 							key={name}
 							value={name}

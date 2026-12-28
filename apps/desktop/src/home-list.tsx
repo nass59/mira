@@ -108,6 +108,9 @@ export function HomeList({ groups, snapshot, colours, now, opened, onOpen }: Pro
 					/>
 				))}
 			</Group>
+			{waiting.length + running.length + queue.length + finished.length === 0 ? (
+				<p className="px-2.5 pt-3.5 text-soft">No task yet</p>
+			) : null}
 			{unread.length === 0 ? null : (
 				<p className="px-2.5 pt-3.5 text-xs wrap-anywhere text-soft">
 					Nothing from GitHub for {unread.join(", ")}
@@ -149,7 +152,6 @@ function Hero({ waiting, github, now }: HeroProps) {
 	}
 
 	const { title, text } = {
-		none: { title: "No task yet", text: "No task has run yet." },
 		checking: { title: "Checking GitHub…", text: "What needs you shows here." },
 		fresh: { title: "All clear", text: "Nothing needs you." },
 		silent: { title: "Can't check GitHub", text: lastChecked(github, now) },

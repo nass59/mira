@@ -36,12 +36,15 @@ type Place = { screen: Screen; task?: string; visit: number };
 
 export function Screens({ core, status, snapshot, now }: Props) {
 	const [{ screen, task: start, visit }, setPlace] = useState<Place>({ screen: "home", visit: 0 });
-	const [project, setProject] = useState<string | null>(null);
+	const [chosen, setProject] = useState<string | null>(null);
 	const [opened, setOpened] = useState<string | null>(null);
 	const tries = snapshot?.tries ?? [];
 	// Kept between ticks of the clock: an opened task reads its logs again when its object changes.
 	const tasks = useMemo(() => tasksOf(snapshot?.tries ?? []), [snapshot]);
-	const colours = projectColours(tries);
+	const projects = snapshot?.projects ?? [];
+	const colours = projectColours(projects);
+	// One without a recent push leaves by itself.
+	const project = chosen !== null && projects.includes(chosen) ? chosen : null;
 
 	function setScreen(next: Screen) {
 		setPlace((place) => (place.screen === next ? place : { screen: next, visit: place.visit + 1 }));
@@ -78,6 +81,7 @@ export function Screens({ core, status, snapshot, now }: Props) {
 				onTask={goToTask}
 				tries={tries}
 				tasks={tasks}
+				projects={projects}
 				snapshot={snapshot}
 				project={project}
 				onProject={setProject}
@@ -119,6 +123,7 @@ const ofProject = (snapshot: Snapshot, project: string): Snapshot => ({
 	...snapshot,
 	tries: snapshot.tries.filter((aTry) => aTry.project === project),
 	queue: snapshot.queue.filter((issue) => issue.project === project),
+	projects: [project],
 	unread: snapshot.unread.filter((name) => name === project),
 });
 

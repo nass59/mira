@@ -350,9 +350,7 @@ describe("the light", () => {
 
 describe("the colours of projects", () => {
 	it("stay as projects arrive, and turn grey beyond four", () => {
-		const tries = ["d", "a", "c", "b", "e"].map((project) => aTry({ project }));
-
-		expect([...projectColours(tries)]).toEqual([
+		expect([...projectColours(["d", "a", "c", "b", "e"])]).toEqual([
 			["d", "project-1"],
 			["a", "project-2"],
 			["c", "project-3"],
@@ -367,6 +365,7 @@ describe("the World", () => {
 		const snapshot = {
 			tries: [],
 			queue: [],
+			projects: ["acme/shop"],
 			unread: [],
 			github: githubAt(30),
 			factoryOn: true,
@@ -378,7 +377,7 @@ describe("the World", () => {
 			<Island
 				snapshot={snapshot}
 				logs={logs}
-				colours={projectColours(snapshot.tries)}
+				colours={projectColours(snapshot.projects)}
 				now={NOW}
 				onOpen={() => {}}
 			/>,
@@ -407,6 +406,10 @@ describe("the World", () => {
 
 		expect(html).toContain("&lt;img");
 		expect(html).not.toContain("<img");
+	});
+
+	it("says there is no task yet, and not that nothing runs", () => {
+		expect(island({})).toContain("<h1>No task yet</h1>");
 	});
 
 	it("can't replay a day without tries", () => {

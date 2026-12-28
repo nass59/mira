@@ -128,6 +128,10 @@ export function Island({ snapshot, logs, colours, now, onOpen }: IslandProps) {
 }
 
 function headline(tasks: Task[]): string {
+	if (tasks.length === 0) {
+		return "No task yet";
+	}
+
 	const running = tasks.filter(({ latest }) => isRunning(latest)).length;
 
 	if (running === 0) {

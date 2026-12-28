@@ -78,13 +78,13 @@ export function openFactoryLogs({
 	function snapshot(): Snapshot {
 		const { ids, problem } = listLogs(dir);
 		const logs = ids.map((id) => ({ id, ...read(id) }));
-		const branches = branchesToAsk(logs);
-		const { repositories, status } = github.read(branches);
+		const { projects, repositories, status } = github.read(branchesToAsk(logs));
 		const tries = triesFrom(withDecisions(logs, repositories), isAlive);
 
 		return {
 			...withGitHub(tries, repositories),
-			unread: [...branches.keys()].filter((project) => !repositories.has(project)),
+			projects,
+			unread: projects.filter((project) => !repositories.has(project)),
 			github: status,
 			factoryOn: factoryIsOn(),
 			problems: [problem, ...logs.map((log) => log.problem)].filter((text) => text !== undefined),

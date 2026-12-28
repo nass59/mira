@@ -58,6 +58,9 @@ it("opens a waiting task, whose main link leads to its pull request", async () =
 	const link = task.getByRole("link", { name: "Review PR #11" });
 
 	expect(await link.getAttribute("href")).toBe("https://github.com/acme/shop/pull/11");
+
+	// The factory never ran in this one.
+	await page.getByRole("option", { name: "notes" }).waitFor();
 }, 15_000);
 
 function writeFactoryLog(): void {
@@ -78,6 +81,7 @@ function writeFactoryLog(): void {
 
 // First in the core's PATH, so the real gh is never run.
 function writeFakeGh(): void {
+	const now = new Date().toISOString();
 	const pullRequest = { number: 11, headRefName: BRANCH, state: "OPEN", closedAt: null };
 	const repository = {
 		open: { nodes: [{ number: 7, title: "Sort notes", labels: { nodes: [] } }] },
@@ -86,9 +90,17 @@ function writeFakeGh(): void {
 		branch0: { nodes: [pullRequest] },
 	};
 
+	const owned = { nameWithOwner: "acme/notes", createdAt: now, pushedAt: now };
+	const projects = { viewer: { repositories: { nodes: [owned] } }, search: { nodes: [] } };
+
 	mkdirSync(join(temp, "bin"));
+	writeFileSync(join(temp, "projects.json"), JSON.stringify({ data: projects }));
 	writeFileSync(join(temp, "answer.json"), JSON.stringify({ data: { repository } }));
-	writeFileSync(join(temp, "bin/gh"), `#!/bin/sh\ncat "${temp}/answer.json"\n`, { mode: 0o755 });
+	writeFileSync(
+		join(temp, "bin/gh"),
+		`#!/bin/sh\ncase "$*" in *viewer*) cat "${temp}/projects.json";; *) cat "${temp}/answer.json";; esac\n`,
+		{ mode: 0o755 },
+	);
 }
 
 async function handshakeLine(): Promise<string> {

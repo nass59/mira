@@ -46,3 +46,5 @@ export const aTry = (more: Partial<Try> = {}): Try => ({
 	steps: [],
 	...more,
 });
+
+export const projectsOf = (tries: Try[]) => [...new Set(tries.map(({ project }) => project))];

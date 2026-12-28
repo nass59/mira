@@ -69,7 +69,7 @@ export function History({ start, core, tries, tasks, colours, now }: Props) {
 						/>
 					</ul>
 					<Filters filter={filter} onFilter={choose} />
-					{listed.length === 0 && filter !== "all" ? (
+					{listed.length === 0 ? (
 						<p className="px-2.5 pt-3.5 text-soft">{FILTERS[filter].none}</p>
 					) : null}
 					<Days tasks={listed} colours={colours} now={now} opened={opened} onOpen={onOpen} />
