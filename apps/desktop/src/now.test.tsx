@@ -1,16 +1,18 @@
 import { readFileSync } from "node:fs";
 import type { Snapshot, Task } from "@mira/contract/api";
+import { Popover } from "@ui-sdk/react/popover";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 import type { CoreStatus } from "./core-connection.ts";
+import { Why } from "./github-status.tsx";
 import { Screens } from "./screens.tsx";
-import { at, passed, step, task } from "./test-tasks.ts";
+import { at, githubAt, passed, step, task } from "./test-tasks.ts";
 
 function screen(tasks: Task[], more: Partial<Snapshot> = {}, status: CoreStatus = "connected") {
 	const html = renderToStaticMarkup(
 		<Screens
 			status={status}
-			snapshot={{ tasks, queue: [], unread: [], problems: [], ...more }}
+			snapshot={{ tasks, queue: [], unread: [], github: githubAt(30), problems: [], ...more }}
 			now={Date.parse(at(30))}
 		/>,
 	);
@@ -144,7 +146,7 @@ describe("Now", () => {
 		const inCi = screen([task({ ...ended, state: "ci" })]).text;
 
 		expect(inCi).toContain("Waiting for CI");
-		expect(inCi).toContain("Nothing needs you.");
+		expect(inCi).toContain("All clear. Nothing needs you.");
 
 		const isReady = { ...ended, state: "review" as const, readyAt: at(25), needsYou: true };
 
@@ -180,6 +182,55 @@ describe("Now", () => {
 
 		expect(text).not.toContain("No labelled issue is waiting");
 		expect(text).toContain("Nothing from GitHub for acme/shop");
+	});
+
+	const clock = (minute: number) =>
+		new Date(at(minute)).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+
+	it("changes nothing on screen for a silence shorter than 2 minutes", () => {
+		const problem = { text: "The gh command is signed out.", command: "gh auth login" };
+		const { text } = screen([task()], { github: githubAt(29, { problem }) });
+
+		expect(text).toContain("All clear. Nothing needs you.");
+		expect(text).toContain(`GitHub checked ${clock(29)}`);
+		expect(text).not.toContain("Can&#x27;t check GitHub");
+	});
+
+	it("says it can't check GitHub after 2 minutes, not that all is clear or the queue empty", () => {
+		const { html, text } = screen([task()], { github: githubAt(28) });
+
+		expect(text).toContain(`Can&#x27;t check GitHub. Last checked ${clock(28)}`);
+		expect(html).toMatch(/class="status"[^>]*data-tone="warn"|data-tone="warn"[^>]*class="status"/);
+		expect(text).not.toContain("All clear");
+		expect(text).not.toContain("No labelled issue is waiting");
+	});
+
+	it("keeps the last known list while it can't check GitHub", () => {
+		const { text } = screen(
+			[task({ state: "review", needsYou: true, endedAt: at(5), pullRequest: 8 })],
+			{ github: githubAt(20) },
+		);
+
+		expect(text).toMatch(/Can&#x27;t check GitHub\. Last checked .*Review the pull request/);
+	});
+
+	it("does not say all is clear before GitHub's first answer", () => {
+		const { text } = screen([task()], { github: githubAt(29, { answeredAt: null }) });
+
+		expect(text).toContain("Checking GitHub…");
+		expect(text).not.toContain("All clear");
+	});
+
+	it("explains why it can't check GitHub, with the command to copy", () => {
+		const problem = { text: "The gh command is signed out.", command: "gh auth login" };
+		const html = renderToStaticMarkup(
+			<Popover>
+				<Why github={githubAt(20, { problem })} now={Date.parse(at(30))} />
+			</Popover>,
+		);
+
+		expect(html).toContain("The gh command is signed out.");
+		expect(html).toContain("<code>gh auth login</code>");
 	});
 
 	it("shows words from a log as text, never as markup", () => {

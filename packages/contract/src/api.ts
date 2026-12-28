@@ -73,13 +73,26 @@ export const queuedIssueSchema = z.object({
 	title: z.string(),
 });
 
+// How fresh the answers from GitHub are. An answer that it does not know a project counts as one.
+export const githubStatusSchema = z.object({
+	// When all projects had their latest answer: the oldest of them. Null while a project never had one.
+	answeredAt: at.nullable(),
+	// Since when a project has no newer answer, or waits for its first. Null without projects.
+	silentSince: at.nullable(),
+	// Projects GitHub never answered about, so what waits for you there is a guess from the logs.
+	unanswered: z.array(z.string()),
+	// Why the project silent the longest got no answer the last time.
+	problem: z.object({ text: z.string(), command: z.string() }).nullable(),
+});
+
 export const snapshotSchema = z.object({
 	// Oldest first.
 	tasks: z.array(taskSchema),
 	queue: z.array(queuedIssueSchema),
 	// Projects without an answer from GitHub: not asked yet, unreachable, or unknown there.
 	unread: z.array(z.string()),
-	// What Mira could not read, in words for the user.
+	github: githubStatusSchema,
+	// What Mira could not read in the logs, in words for the user.
 	problems: z.array(z.string()),
 });
 
@@ -116,5 +129,6 @@ export type StepDetail = TaskDetail["steps"][number];
 export type Step = z.infer<typeof stepSchema>;
 export type Task = z.infer<typeof taskSchema>;
 export type QueuedIssue = z.infer<typeof queuedIssueSchema>;
+export type GitHubStatus = z.infer<typeof githubStatusSchema>;
 export type TaskState = Task["state"];
 export type Snapshot = z.infer<typeof snapshotSchema>;

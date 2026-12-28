@@ -96,6 +96,22 @@ describe("alerts", () => {
 		expect(badges).toEqual([0, 1, 1]);
 	});
 
+	it("counts what GitHub never confirmed, and announces it once GitHub did", () => {
+		const { alert, badges, notes } = open(0);
+		const handedBack = waiting("a", at(5), { state: "handed_back" });
+
+		alert([interrupted("a")], ["acme/shop"]);
+		alert([handedBack], ["acme/shop"]);
+
+		expect(notes).toEqual([]);
+		expect(badges).toEqual([1, 1]);
+
+		alert([handedBack], []);
+		alert([handedBack], []);
+
+		expect(notes).toEqual([expect.stringContaining("Task a, in shop")]);
+	});
+
 	it("stays quiet when the factory hands an interrupted task back", () => {
 		const { alert, badges, notes } = open(10);
 		const handedBack = (id: string) => waiting(id, at(20), { state: "handed_back" });

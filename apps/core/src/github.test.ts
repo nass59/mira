@@ -285,7 +285,7 @@ describe("tasks with GitHub", () => {
 		expect(waiting(snapshot)).toEqual(["4"]);
 	});
 
-	it("goes by the logs while GitHub can't be read, says so once, and recovers", async () => {
+	it("goes by the logs while GitHub can't be read, says why, and recovers", async () => {
 		let online = false;
 		const core = startCore(async () => {
 			if (!online) {
@@ -299,9 +299,14 @@ describe("tasks with GitHub", () => {
 		core.write("b", { ...tried(1)[0], project: "acme/notes" });
 
 		await vi.waitFor(async () => {
-			const { problems, unread, tasks } = await core.snapshot();
+			const { github, problems, unread, tasks } = await core.snapshot();
 
-			expect(problems).toEqual([expect.stringContaining("GitHub can't be read right now")]);
+			expect(github).toMatchObject({
+				answeredAt: null,
+				unanswered: ["acme/shop", "acme/notes"],
+				problem: { command: "gh auth status" },
+			});
+			expect(problems).toEqual([]);
 			expect(unread).toEqual(["acme/shop", "acme/notes"]);
 			expect(tasks[0]?.needsYou).toBe(true);
 		});
@@ -309,37 +314,74 @@ describe("tasks with GitHub", () => {
 		online = true;
 
 		await vi.waitFor(async () => {
-			const { problems, unread, tasks } = await core.snapshot();
+			const { github, unread, tasks } = await core.snapshot();
 
-			expect([problems, unread]).toEqual([[], []]);
+			expect(github).toMatchObject({ unanswered: [], problem: null });
+			expect(github.answeredAt).not.toBeNull();
+			expect(unread).toEqual([]);
 			expect(tasks[0]?.needsYou).toBe(false);
 		});
 	});
 
+	it("is only as fresh as the project silent the longest, and keeps what GitHub last said", async () => {
+		let online = true;
+		const core = startCore(async (project) => {
+			if (!online && project === "acme/shop") {
+				throw new Error("offline");
+			}
+
+			return answer([issue(1)]);
+		});
+
+		core.write("a", ...tried(1));
+		core.write("b", { ...tried(1)[0], project: "acme/notes" });
+		await answered(core);
+		online = false;
+
+		const failed = await vi.waitFor(async () => {
+			const snapshot = await core.snapshot();
+
+			expect(snapshot.github.problem).not.toBeNull();
+
+			return snapshot;
+		});
+
+		await new Promise((resolve) => setTimeout(resolve, 50));
+
+		const later = await core.snapshot();
+
+		expect(later.github.answeredAt).toBe(failed.github.answeredAt);
+		expect(later.tasks[0]?.title).toBe("Title 1");
+	});
+
 	it.each([
-		[{ code: "ENOENT" }, "can't find the gh command"],
+		[{ code: "ENOENT" }, "brew install gh"],
 		[{ code: 4 }, "gh auth login"],
-	])("says what to fix when gh fails with %o", async (failure, words) => {
+		[{ code: 1, stderr: "gh: Bad credentials (HTTP 401)" }, "gh auth login"],
+	])("gives the command that fixes gh failing with %o", async (failure, command) => {
 		const core = startCore(() => Promise.reject(Object.assign(new Error("gh"), failure)));
 
 		core.write("a", ...tried(1));
 
 		await vi.waitFor(async () => {
-			expect((await core.snapshot()).problems).toEqual([expect.stringContaining(words)]);
+			expect((await core.snapshot()).github.problem?.command).toBe(command);
 		});
 	});
 
-	it("lists a project GitHub does not know as unread, without a warning", async () => {
+	it("takes not knowing a project as an answer, and lists it as unread", async () => {
 		const stdout = '{"data":{"repository":null},"errors":[{"type":"NOT_FOUND"}]}';
-		const ask = vi.fn(() => Promise.reject(Object.assign(new Error("gh"), { code: 1, stdout })));
-		const core = startCore(ask);
+		const core = startCore(() =>
+			Promise.reject(Object.assign(new Error("gh"), { code: 1, stdout })),
+		);
 
 		core.write("a", ...tried(1));
-		await core.snapshot();
-		await vi.waitFor(() => expect(ask).toHaveBeenCalled());
 
-		const { problems, unread } = await core.snapshot();
+		await vi.waitFor(async () => {
+			const { github, unread } = await core.snapshot();
 
-		expect([problems, unread]).toEqual([[], ["acme/shop"]]);
+			expect(github).toMatchObject({ unanswered: [], problem: null });
+			expect(github.answeredAt).not.toBeNull();
+			expect(unread).toEqual(["acme/shop"]);
+		});
 	});
 });

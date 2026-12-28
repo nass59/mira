@@ -1,5 +1,6 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import type { GitHubStatus } from "@mira/contract/api";
 import { parseRepository, projectQuery, type Repository } from "@mira/contract/github";
 
 export type GitHub = {
@@ -7,7 +8,7 @@ export type GitHub = {
 	// `branches` lists, for each project to read, the ones whose pull request to look up.
 	read(branches: ReadonlyMap<string, string[]>): {
 		repositories: Map<string, Repository>;
-		problems: string[];
+		status: GitHubStatus;
 	};
 };
 
@@ -21,7 +22,10 @@ type Entry = {
 	askedAt: number;
 	asking: boolean;
 	repository?: Repository;
-	problem?: string | undefined;
+	// When GitHub last answered, or when the project was first seen.
+	silentSince: number;
+	hasAnswer: boolean;
+	problem: GitHubStatus["problem"];
 };
 
 export function openGitHub({ ask = askWithGh, maxAgeMs = 30_000 }: Options = {}): GitHub {
@@ -33,10 +37,14 @@ export function openGitHub({ ask = askWithGh, maxAgeMs = 30_000 }: Options = {})
 
 		try {
 			entry.repository = parseRepository(await ask(project, branches));
-			entry.problem = undefined;
+			answered(entry);
 		} catch (error) {
 			// Keeps the last answer: old titles beat none.
-			entry.problem = problemOf(error);
+			if (isUnknownProject(error)) {
+				answered(entry);
+			} else {
+				entry.problem = problemOf(error);
+			}
 		} finally {
 			entry.asking = false;
 		}
@@ -44,12 +52,13 @@ export function openGitHub({ ask = askWithGh, maxAgeMs = 30_000 }: Options = {})
 
 	function read(branches: ReadonlyMap<string, string[]>) {
 		const repositories = new Map<string, Repository>();
-		const problems = new Set<string>();
+		const seen: [string, Entry][] = [];
 
 		for (const [project, asked] of branches) {
-			const entry = entries.get(project) ?? { askedAt: Number.NEGATIVE_INFINITY, asking: false };
+			const entry = entries.get(project) ?? newEntry();
 
 			entries.set(project, entry);
+			seen.push([project, entry]);
 
 			if (!entry.asking && Date.now() - entry.askedAt >= maxAgeMs) {
 				void refresh(project, asked, entry);
@@ -58,36 +67,71 @@ export function openGitHub({ ask = askWithGh, maxAgeMs = 30_000 }: Options = {})
 			if (entry.repository !== undefined) {
 				repositories.set(project, entry.repository);
 			}
-
-			if (entry.problem !== undefined) {
-				problems.add(entry.problem);
-			}
 		}
 
-		return { repositories, problems: [...problems] };
+		return { repositories, status: statusOf(seen) };
 	}
 
 	return { read };
 }
 
-// Undefined for a project GitHub does not know, such as a trial on a made-up one: the snapshot lists it as unread.
-function problemOf(error: unknown): string | undefined {
-	// Safe: both fields stay unknown until checked. A failed command's error carries its exit code and output.
-	const { code, stdout } = (error ?? {}) as { code?: unknown; stdout?: unknown };
+const newEntry = (): Entry => ({
+	askedAt: Number.NEGATIVE_INFINITY,
+	asking: false,
+	silentSince: Date.now(),
+	hasAnswer: false,
+	problem: null,
+});
+
+function answered(entry: Entry): void {
+	entry.silentSince = Date.now();
+	entry.hasAnswer = true;
+	entry.problem = null;
+}
+
+function statusOf(seen: [string, Entry][]): GitHubStatus {
+	const [oldest] = seen.map(([, entry]) => entry).sort((a, b) => a.silentSince - b.silentSince);
+	const unanswered = seen.filter(([, entry]) => !entry.hasAnswer).map(([project]) => project);
+	const silentSince = oldest === undefined ? null : new Date(oldest.silentSince).toISOString();
+
+	return {
+		answeredAt: unanswered.length === 0 ? silentSince : null,
+		silentSince,
+		unanswered,
+		problem: oldest?.problem ?? null,
+	};
+}
+
+// Safe: the fields stay unknown until checked. A failed command's error carries its exit code and output.
+const failureOf = (error: unknown) =>
+	(error ?? {}) as { code?: unknown; stdout?: unknown; stderr?: unknown };
+
+// Such as a trial on a made-up project: the snapshot lists it as unread.
+function isUnknownProject(error: unknown): boolean {
+	const { stdout } = failureOf(error);
+
+	return typeof stdout === "string" && stdout.includes('"NOT_FOUND"');
+}
+
+function problemOf(error: unknown): GitHubStatus["problem"] {
+	const { code, stderr } = failureOf(error);
+	const isRejected = typeof stderr === "string" && stderr.includes("HTTP 401");
 
 	if (code === "ENOENT") {
-		return "Mira can't find the gh command, which it needs to read GitHub";
+		return {
+			text: "Mira can't find the gh command, which it needs to read GitHub.",
+			command: "brew install gh",
+		};
 	}
 
-	if (code === GH_SIGNED_OUT) {
-		return "gh is signed out: run gh auth login in a terminal";
+	if (code === GH_SIGNED_OUT || isRejected) {
+		return { text: "The gh command is signed out of GitHub.", command: "gh auth login" };
 	}
 
-	if (typeof stdout === "string" && stdout.includes('"NOT_FOUND"')) {
-		return undefined;
-	}
-
-	return "GitHub can't be read right now, so titles and what waits for you may be out of date";
+	return {
+		text: "GitHub does not answer. Check your connection, and what gh says about it.",
+		command: "gh auth status",
+	};
 }
 
 // `gh help exit-codes`

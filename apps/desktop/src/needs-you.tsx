@@ -1,6 +1,7 @@
-import type { QueuedIssue, Task } from "@mira/contract/api";
+import type { GitHubStatus, QueuedIssue, Task } from "@mira/contract/api";
 import { CopyCommand } from "./copy-command.tsx";
 import { duration, projectName } from "./format.ts";
+import { freshnessOf, lastChecked } from "./github-status.tsx";
 import { TaskButton } from "./task-button.tsx";
 import { IssueLink, PullRequestLink } from "./github-links.tsx";
 import { ASKS, waitsSince } from "./task-view.ts";
@@ -8,10 +9,15 @@ import { ASKS, waitsSince } from "./task-view.ts";
 // The states that ask you to act on the pull request.
 const HAS_PULL_REQUEST: ReadonlySet<Task["state"]> = new Set(["review", "ci_failed"]);
 
-type WaitingProps = { tasks: Task[]; now: number; onOpen: (id: string) => void };
+type WaitingProps = {
+	tasks: Task[];
+	github: GitHubStatus;
+	now: number;
+	onOpen: (id: string) => void;
+};
 
 // The one that waited longest comes first.
-export function WaitingForYou({ tasks, now, onOpen }: WaitingProps) {
+export function WaitingForYou({ tasks, github, now, onOpen }: WaitingProps) {
 	const waiting = tasks
 		.filter((task) => task.needsYou)
 		.sort((a, b) => waitsSince(a) - waitsSince(b));
@@ -21,9 +27,8 @@ export function WaitingForYou({ tasks, now, onOpen }: WaitingProps) {
 			<h2 id="waiting">
 				Waiting for you <Count of={waiting.length} />
 			</h2>
-			{waiting.length === 0 ? (
-				<p className="panel empty">Nothing needs you.</p>
-			) : (
+			<Certainty github={github} now={now} isEmpty={waiting.length === 0} />
+			{waiting.length === 0 ? null : (
 				<ul className="panel asks">
 					{waiting.map((task) => (
 						<li key={task.id} data-tone="you">
@@ -45,21 +50,43 @@ export function WaitingForYou({ tasks, now, onOpen }: WaitingProps) {
 	);
 }
 
+type CertaintyProps = { github: GitHubStatus; now: number; isEmpty: boolean };
+
+// Whether the list can be trusted. It says nothing beside a list that can.
+function Certainty({ github, now, isEmpty }: CertaintyProps) {
+	const freshness = freshnessOf(github, now);
+
+	if (freshness === "silent") {
+		return <p className="notice">Can't check GitHub. {lastChecked(github, now)}</p>;
+	}
+
+	return isEmpty ? <p className="panel empty">{EMPTY[freshness]}</p> : null;
+}
+
+const EMPTY = {
+	none: "No task has run yet.",
+	checking: "Checking GitHub…",
+	fresh: "All clear. Nothing needs you.",
+};
+
 type UpNextProps = {
 	queue: QueuedIssue[];
 	// Projects GitHub gave nothing for, and whether that is all of them.
 	unread: string[];
 	allUnread: boolean;
+	isFresh: boolean;
 };
 
-export function UpNext({ queue, unread, allUnread }: UpNextProps) {
+export function UpNext({ queue, unread, allUnread, isFresh }: UpNextProps) {
 	return (
 		<section aria-labelledby="next">
 			<h2 id="next">
 				Up next <Count of={queue.length} />
 			</h2>
 			{queue.length === 0 && !allUnread ? (
-				<p className="panel empty">No labelled issue is waiting to start.</p>
+				<p className="panel empty">
+					{isFresh ? "No labelled issue is waiting to start." : "Unknown until GitHub answers."}
+				</p>
 			) : null}
 			{queue.length === 0 ? null : (
 				<ul className="panel asks">
