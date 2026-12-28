@@ -187,6 +187,17 @@ export const changesSchema = z.object({
 	),
 });
 
+// Where to try what a pull request does, fetched only for the one on screen. One per app.
+export const previewsSchema = z.array(
+	z.object({
+		name: z.string(),
+		state: z.enum(["building", "ready", "failed"]),
+		// Null unless it is ready. The shell opens any https address, so nothing else may pass here.
+		url: z.url({ protocol: /^https$/ }).nullable(),
+	}),
+);
+
+export type Previews = z.infer<typeof previewsSchema>;
 export type Changes = z.infer<typeof changesSchema>;
 export type ChangedFile = Changes["files"][number];
 export type Action = z.infer<typeof actionSchema>;

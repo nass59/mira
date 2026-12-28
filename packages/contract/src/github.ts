@@ -1,5 +1,11 @@
 import { z } from "zod";
-import type { ChangedFile, OutsideWork, PullRequestState } from "./api.ts";
+import {
+	type ChangedFile,
+	type OutsideWork,
+	type Previews,
+	previewsSchema,
+	type PullRequestState,
+} from "./api.ts";
 
 // What decides how an open pull request stands.
 const STANDING = "isDraft mergeable reviewDecision headRefOid statusCheckRollup { state }";
@@ -333,4 +339,113 @@ export function parseFiles(json: string): ChangedFile[] {
 		removed: file.deletions,
 		diff: file.patch ?? null,
 	}));
+}
+
+// The deployments of its last commit only, so an older preview never shows.
+export const previewsQuery = (pullRequest: number) => `query ($owner: String!, $name: String!) {
+	repository(owner: $owner, name: $name) {
+		pullRequest(number: ${pullRequest}) {
+			state
+			commits(last: 1) {
+				nodes {
+					commit {
+						deployments(first: 100, orderBy: { field: CREATED_AT, direction: DESC }) {
+							nodes { environment state latestStatus { environmentUrl } }
+						}
+					}
+				}
+			}
+		}
+	}
+}`;
+
+const deploymentSchema = z.object({
+	environment: z.string().nullable(),
+	state: z.string().nullable(),
+	// Null until the deployment system says something.
+	latestStatus: z.object({ environmentUrl: z.string().nullable() }).nullable(),
+});
+
+const deploymentsSchema = z.object({
+	data: z.object({
+		repository: z.object({
+			pullRequest: z.object({
+				state: z.enum(["OPEN", "MERGED", "CLOSED"]),
+				commits: nodes(z.object({ commit: z.object({ deployments: nodes(deploymentSchema) }) })),
+			}),
+		}),
+	}),
+});
+
+// Such as "Preview", "Preview – web", "web (Preview)" or "web-pr-12". Only the name tells: Vercel does not mark its
+// production deployments as such. One that says neither is left out, as it may be production.
+const PREVIEW = /(?<![a-z])(?:previews?|pr[\s#/_-]*\d+)(?![a-z])/i;
+const PRODUCTION = /(?<![a-z])prod(?:uction)?(?![a-z])/i;
+
+// What Vercel and Cloudflare put around the name of the app.
+const AROUND_APP = /^preview\s+[–-]\s+|\s+\(preview\)$/i;
+
+// A state that is not here, such as INACTIVE, is of a preview that was taken down.
+const PREVIEW_STATES = new Map<string | null, Previews[number]["state"]>([
+	[null, "building"],
+	["PENDING", "building"],
+	["QUEUED", "building"],
+	["IN_PROGRESS", "building"],
+	["WAITING", "building"],
+	["ACTIVE", "ready"],
+	["SUCCESS", "ready"],
+	["ERROR", "failed"],
+	["FAILURE", "failed"],
+	["ABANDONED", "failed"],
+]);
+
+export function parsePreviews(json: string): Previews {
+	const { state, commits } = deploymentsSchema.parse(JSON.parse(json)).data.repository.pullRequest;
+
+	// Vercel deletes the preview some time after, and GitHub goes on calling it active.
+	if (state !== "OPEN") {
+		return [];
+	}
+
+	const newest = new Map<string, z.infer<typeof deploymentSchema>>();
+
+	// Newest first. A newer one that is not ready hides the older one of the same app.
+	for (const deployment of commits.nodes.flatMap(({ commit }) => commit.deployments.nodes)) {
+		const { environment } = deployment;
+
+		if (
+			environment !== null &&
+			PREVIEW.test(environment) &&
+			!PRODUCTION.test(environment) &&
+			!newest.has(environment)
+		) {
+			newest.set(environment, deployment);
+		}
+	}
+
+	return [...newest]
+		.flatMap(([environment, deployment]) => previewOf(environment, deployment))
+		.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+function previewOf(
+	environment: string,
+	{ state: said, latestStatus }: z.infer<typeof deploymentSchema>,
+): Previews {
+	const state = PREVIEW_STATES.get(said);
+
+	if (state === undefined) {
+		return [];
+	}
+
+	const name = environment.replace(AROUND_APP, "");
+
+	if (state !== "ready") {
+		return [{ name, state, url: null }];
+	}
+
+	// Without an address that Mira may open, there is nothing to offer.
+	const url = previewsSchema.element.shape.url.safeParse(latestStatus?.environmentUrl ?? null).data;
+
+	return url ? [{ name, state, url }] : [];
 }

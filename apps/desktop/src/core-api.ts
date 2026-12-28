@@ -1,6 +1,8 @@
 import {
 	type Changes,
 	changesSchema,
+	type Previews,
+	previewsSchema,
 	type Snapshot,
 	snapshotSchema,
 	type TryDetail,
@@ -24,6 +26,14 @@ export async function fetchChanges(
 	pullRequest: number,
 ): Promise<Changes> {
 	return changesSchema.parse(await get(core, `/changes/${project}/${pullRequest}`));
+}
+
+export async function fetchPreviews(
+	core: Handshake,
+	project: string,
+	pullRequest: number,
+): Promise<Previews> {
+	return previewsSchema.parse(await get(core, `/previews/${project}/${pullRequest}`));
 }
 
 export async function fetchRecent(core: Handshake): Promise<Log[]> {
