@@ -32,10 +32,10 @@ export function Costs({ tries, colours, now }: Props) {
 					Spent in the last {DAYS_SHOWN} days
 				</h1>
 				<p className="text-[54px] leading-[1.1] font-medium tracking-[-0.04em]">
-					{total.usd === 0 && total.unknown > 0 ? "Unknown" : usd(total.usd)}
 					{total.usd > 0 && total.unknown > 0 ? (
-						<small className="text-lg tracking-normal text-soft"> + unknown</small>
+						<small className="text-lg tracking-normal text-soft">at least </small>
 					) : null}
+					{total.usd === 0 && total.unknown > 0 ? "Unknown" : usd(total.usd)}
 				</p>
 				{ever.usd === total.usd && ever.unknown === total.unknown ? null : (
 					<p className="text-soft">{amountText(ever)} since the first task</p>

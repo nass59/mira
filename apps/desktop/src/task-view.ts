@@ -24,7 +24,7 @@ export function amountText({ usd: known, unknown }: Cost): string {
 		return usd(known);
 	}
 
-	return known === 0 ? "cost unknown" : `${usd(known)} + unknown`;
+	return known === 0 ? "cost unknown" : `at least ${usd(known)}`;
 }
 
 export function costText(tries: Try[]): string {

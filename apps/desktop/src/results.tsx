@@ -72,7 +72,7 @@ function costText(value: number, { usd: known, unknown }: Cost): string {
 		return usd(value);
 	}
 
-	return known === 0 ? "Unknown" : `${usd(value)} + unknown`;
+	return known === 0 ? "Unknown" : `at least ${usd(value)}`;
 }
 
 type ShareWords = { of: string; hit: string; isBetterHigh?: boolean };

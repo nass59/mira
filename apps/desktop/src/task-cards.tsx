@@ -28,17 +28,16 @@ export function Card({ name, figure, note, children }: CardProps) {
 // The colour is the project's.
 export function CostCard({ tries, colour }: { tries: Try[]; colour: string }) {
 	const { usd: known, unknown } = totalCost(tries);
-	const isUnknown = known === 0 && unknown > 0;
+	const amount = unknown > 0 ? `At least ${usd(known)}` : usd(known);
 	const notes = [
 		tries.some(isRunning) ? "so far" : "",
-		unknown > 0 && !isUnknown ? "+ unknown" : "",
 		tries.length > 1 ? `over ${tries.length} tries` : "",
 	];
 
 	return (
 		<Card
 			name="Cost"
-			figure={isUnknown ? "Unknown" : usd(known)}
+			figure={known === 0 && unknown > 0 ? "Unknown" : amount}
 			note={notes.filter(Boolean).join(" ")}
 		>
 			<StepSplit tries={tries} colour={colour} />

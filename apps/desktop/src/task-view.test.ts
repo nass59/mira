@@ -129,7 +129,7 @@ describe("what the agent is doing", () => {
 describe("costs", () => {
 	it("says what is not known yet, and what never will be", () => {
 		expect(costText([sentBack])).toBe("$4.25 + this step");
-		expect(costText([{ ...sentBack, state: "stopped" }])).toBe("$4.25 + unknown");
+		expect(costText([{ ...sentBack, state: "stopped" }])).toBe("at least $4.25");
 		expect(costText([aTry({ state: "stopped", steps: [step("triage", 0)] })])).toBe("cost unknown");
 	});
 

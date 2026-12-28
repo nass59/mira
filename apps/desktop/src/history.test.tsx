@@ -231,10 +231,10 @@ describe("the costs", () => {
 
 		show([recent, { ...cut, steps: [step("review", 5)] }]);
 
-		expect(costs()).toContain("$4.00 + unknown");
+		expect(costs()).toContain("at least $4.00");
 		expect(costs()).toContain("The cost of 1 step was never logged");
 		expect(costs()).toMatch(/By step Implement \$4\.00 Review cost unknown/);
-		expect(days().at(-1)).toBe("Today: $4.00 + unknown, shop $4.00 + unknown");
+		expect(days().at(-1)).toBe("Today: at least $4.00, shop at least $4.00");
 	});
 
 	it("do not call the cost of a step that still runs unknown", () => {
@@ -302,7 +302,7 @@ describe("the results", () => {
 		show([{ ...merged, decidedAt: at(20), steps: [...merged.steps, step("review", 5)] }]);
 		press("Results");
 
-		expect(results()).toContain("$4.00 + unknown");
+		expect(results()).toContain("at least $4.00");
 		expect(results()).toContain("The cost of 1 step was never logged");
 		expect(results()).not.toContain("Better");
 	});
