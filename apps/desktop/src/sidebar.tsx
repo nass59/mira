@@ -1,6 +1,7 @@
-import type { Task } from "@mira/contract/api";
+import type { GitHubStatus, Task } from "@mira/contract/api";
 import { Listbox, ListboxItem } from "@ui-sdk/react/listbox";
 import { projectName, usd } from "./format.ts";
+import { StatusLine } from "./github-status.tsx";
 import { costOn, dailyLimits, isRunning, startedOn } from "./task-view.ts";
 
 export type Screen = "now" | "world" | "history";
@@ -9,6 +10,8 @@ type Props = {
 	screen: Screen;
 	onScreen: (screen: Screen) => void;
 	tasks: Task[];
+	// Undefined until the core answers.
+	github: GitHubStatus | undefined;
 	project: string | null;
 	onProject: (project: string | null) => void;
 	// The World draws each project in its colour, so its names carry them. Undefined on the other screens.
@@ -21,7 +24,16 @@ const ALL = "all";
 
 const SCREENS: Record<Screen, string> = { now: "Now", world: "World", history: "History" };
 
-export function Sidebar({ screen, onScreen, tasks, project, onProject, colours, now }: Props) {
+export function Sidebar({
+	screen,
+	onScreen,
+	tasks,
+	github,
+	project,
+	onProject,
+	colours,
+	now,
+}: Props) {
 	const projects = [...new Set(tasks.map((task) => task.project))].sort();
 	const running = tasks.filter(isRunning);
 
@@ -62,6 +74,7 @@ export function Sidebar({ screen, onScreen, tasks, project, onProject, colours, 
 				</Listbox>
 			</section>
 			<Today tasks={tasks} project={project} now={now} />
+			{github === undefined ? null : <StatusLine github={github} now={now} />}
 		</aside>
 	);
 }

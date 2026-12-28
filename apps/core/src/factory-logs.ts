@@ -78,15 +78,14 @@ export function openFactoryLogs({
 		const { ids, problem } = listLogs(dir);
 		const logs = ids.map((id) => ({ id, ...read(id) }));
 		const branches = branchesToAsk(logs);
-		const { repositories, problems } = github.read(branches);
+		const { repositories, status } = github.read(branches);
 		const tasks = tasksFrom(withDecisions(logs, repositories), isAlive);
 
 		return {
 			...withGitHub(tasks, repositories),
 			unread: [...branches.keys()].filter((project) => !repositories.has(project)),
-			problems: [problem, ...logs.map((log) => log.problem), ...problems].filter(
-				(text) => text !== undefined,
-			),
+			github: status,
+			problems: [problem, ...logs.map((log) => log.problem)].filter((text) => text !== undefined),
 		};
 	}
 

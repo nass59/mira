@@ -206,6 +206,41 @@ a {
 	white-space: nowrap;
 }
 
+.status {
+	display: grid;
+	justify-content: start;
+	justify-items: start;
+	gap: 0;
+	block-size: auto;
+	padding: 6px 10px;
+	border: 0;
+	border-radius: var(--ui-radius);
+	background: none;
+	box-shadow: none;
+	color: var(--ui-muted-foreground);
+	font: inherit;
+	font-size: 13px;
+	text-align: start;
+	cursor: pointer;
+}
+
+.status:hover {
+	background: var(--ui-muted);
+}
+
+.sidebar .status-why h2 {
+	padding: 0;
+}
+
+.notice + .asks {
+	margin-block-start: 8px;
+}
+
+.status[data-tone="warn"] {
+	background: var(--warn-wash);
+	color: var(--warn);
+}
+
 meter {
 	display: block;
 	inline-size: 100%;

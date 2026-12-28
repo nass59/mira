@@ -1,5 +1,6 @@
 import type { Snapshot, Task } from "@mira/contract/api";
 import { clock, duration, isSameDay } from "./format.ts";
+import { freshnessOf } from "./github-status.tsx";
 import { UpNext, WaitingForYou } from "./needs-you.tsx";
 import { TaskButton } from "./task-button.tsx";
 import { TaskCard } from "./task-card.tsx";
@@ -10,7 +11,7 @@ type Props = { snapshot: Snapshot; now: number; onOpen: (id: string) => void };
 
 type ListProps = { tasks: Task[]; now: number; onOpen: (id: string) => void };
 
-export function Now({ snapshot: { tasks, queue, unread }, now, onOpen }: Props) {
+export function Now({ snapshot: { tasks, queue, unread, github }, now, onOpen }: Props) {
 	return (
 		<>
 			<header className="screen-header">
@@ -20,10 +21,11 @@ export function Now({ snapshot: { tasks, queue, unread }, now, onOpen }: Props) 
 			<div className="columns">
 				<Open tasks={tasks} now={now} onOpen={onOpen} />
 				<div className="needs">
-					<WaitingForYou tasks={tasks} now={now} onOpen={onOpen} />
+					<WaitingForYou tasks={tasks} github={github} now={now} onOpen={onOpen} />
 					<UpNext
 						queue={queue}
 						unread={unread}
+						isFresh={freshnessOf(github, now) === "fresh"}
 						allUnread={unread.length > 0 && tasks.every((task) => unread.includes(task.project))}
 					/>
 				</div>

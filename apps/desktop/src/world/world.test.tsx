@@ -2,7 +2,7 @@ import type { QueuedIssue, Snapshot, Task } from "@mira/contract/api";
 import type { FactoryEvent, Log } from "@mira/contract/factory-log";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
-import { at, passed, step, task } from "../test-tasks.ts";
+import { at, githubAt, passed, step, task } from "../test-tasks.ts";
 import { projectColours } from "./colours.ts";
 import { rideOf } from "./crate.tsx";
 import { viewOf } from "./camera.ts";
@@ -364,7 +364,14 @@ describe("the colours of projects", () => {
 
 describe("the World", () => {
 	function island(more: Partial<Snapshot>, logs: Log[] = []) {
-		const snapshot = { tasks: [], queue: [], unread: [], problems: [], ...more };
+		const snapshot = {
+			tasks: [],
+			queue: [],
+			unread: [],
+			github: githubAt(30),
+			problems: [],
+			...more,
+		};
 
 		return renderToStaticMarkup(
 			<Island

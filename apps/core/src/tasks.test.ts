@@ -334,6 +334,7 @@ describe("logs Mira can't fully read", () => {
 			tasks: [],
 			queue: [],
 			unread: [],
+			github: { answeredAt: null, silentSince: null, unanswered: [], problem: null },
 			problems: [],
 		});
 	});
