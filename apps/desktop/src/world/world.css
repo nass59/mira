@@ -1,12 +1,3 @@
-/* Told apart by everyone, colour-blind or not. A fifth project gets the grey. */
-:root {
-	--project-1: light-dark(#159c92, #22a99e);
-	--project-2: light-dark(#8d6fd1, #9a7fe0);
-	--project-3: light-dark(#8e295c, #be3764);
-	--project-4: light-dark(#aa900e, #8e8629);
-	--project-other: light-dark(#6d7b86, #83919d);
-}
-
 .scene {
 	--wall: light-dark(#f8fafb, #2c3844);
 	--floor: light-dark(#eceff2, #232d36);

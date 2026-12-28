@@ -29,15 +29,17 @@ export function Screens({ core, status, snapshot, now }: Props) {
 	const colours = projectColours(tries);
 
 	return (
-		<div className="app">
+		// The window has no title bar of its own, so its empty edges move it.
+		<div className="app" data-tauri-drag-region>
 			<Sidebar
 				screen={screen}
 				onScreen={setScreen}
 				tries={tries}
+				tasks={tasks}
 				snapshot={snapshot}
 				project={project}
 				onProject={setProject}
-				colours={screen === "world" ? colours : undefined}
+				colours={colours}
 				now={now}
 			/>
 			{/* A new screen starts at its top. */}

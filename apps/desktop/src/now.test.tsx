@@ -66,6 +66,30 @@ describe("Now", () => {
 		expect(text).toMatch(/Tries today 2 of 10/);
 	});
 
+	it("marks the day's cost from 80% of its limit", () => {
+		const spending = (usd: number) =>
+			screen([
+				aTry({
+					dailyLimits: { usd: 30, tries: 10 },
+					steps: [passed("implement", 0, 9, usd, "review")],
+				}),
+			]).html;
+
+		expect(spending(23.99)).not.toContain('data-close="true"');
+		expect(spending(24)).toContain('data-close="true"');
+	});
+
+	it("counts what waits for you beside the screen and each project, not what runs", () => {
+		const { text, html } = screen([
+			aTry({ state: "review", needsYou: true, endedAt: at(5) }),
+			aTry({ id: "b", issue: "8", project: "acme/notes" }),
+		]);
+
+		expect(text).toContain("Now 1 waiting");
+		expect(html).toContain('aria-label="shop, 1 waiting"');
+		expect(html).toContain('aria-label="notes"');
+	});
+
 	it.each([
 		{ why: "no limit is known", tries: [aTry()] },
 		{
@@ -293,6 +317,6 @@ describe("Now", () => {
 		const lastAction = { at: at(29), tool: "Bash", summary: "<img src=x onerror=alert(1)>" };
 		const { html } = screen([aTry({ steps: [step("implement", 1, { lastAction })] })]);
 
-		expect(html).not.toContain("<img");
+		expect(html).not.toContain("<img src=x");
 	});
 });

@@ -39,7 +39,9 @@ export function StatusLine({ github, factoryOn, now }: Props & { factoryOn: bool
 	return (
 		<Popover>
 			<PopoverTrigger className="status" data-tone={freshness === "silent" ? "warn" : undefined}>
-				<span>{factoryOn ? "Factory on" : "Factory off"}</span>
+				<span className="factory" data-on={factoryOn}>
+					{factoryOn ? "Factory on" : "Factory off"}
+				</span>
 				{freshness === "checking" ? <span>Checking GitHub…</span> : null}
 				{freshness === "fresh" ? <span>{lastChecked(github, now, "GitHub")}</span> : null}
 				{freshness === "silent" ? (
