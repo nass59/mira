@@ -4,6 +4,7 @@ import { Dialog, DialogClose, DialogContent, DialogTitle } from "@ui-sdk/react/d
 import { useEffect, useState } from "react";
 import { fetchDetail } from "./core-api.ts";
 import { CostBars } from "./cost-bars.tsx";
+import { CrashGuard } from "./crash-guard.tsx";
 import { clock, duration, moment, usd } from "./format.ts";
 import { Markdown } from "./markdown.tsx";
 import { titleOf } from "./task-button.tsx";
@@ -24,7 +25,9 @@ export function TaskStory({ core, task, now, onClose }: Props) {
 			<DialogContent className="story" initialFocus="content">
 				<DialogClose className="back">← Back</DialogClose>
 				{task === undefined ? null : (
-					<LoadedStory key={task.id} core={core} task={task} now={now} />
+					<CrashGuard key={task.id} heading={<DialogTitle>This task hit a problem</DialogTitle>}>
+						<LoadedStory core={core} task={task} now={now} />
+					</CrashGuard>
 				)}
 			</DialogContent>
 		</Dialog>
