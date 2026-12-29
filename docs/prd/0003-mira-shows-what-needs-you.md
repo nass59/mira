@@ -39,6 +39,8 @@ Home replaces Now. An empty section disappears.
 
 When nothing waits, one line says "All clear. Nothing needs you." If something is snoozed, it says "Nothing else needs you" and how many are snoozed, never "All clear".
 
+Each row with an open pull request says how many lines it adds and removes, such as `+113 −150`, so you can pick a small one.
+
 ### A task beside its list
 
 - Home and History show the list on the left and the chosen task on the right. The first waiting task is already open.
@@ -70,7 +72,7 @@ History lists every task of the visible projects, and nothing from outside the f
 
 ### Outside work
 
-- Your own open pull requests appear in Home, marked "Outside the factory". They show the title, issue, CI result and age.
+- Your own open pull requests appear in Home, marked "Outside the factory". They show the title, issue, CI result, size and age.
 - They have no steps or cost, so World, History and all costs leave them out. `⌘K` finds them, and opens their page in Home.
 - An issue in Up next that already has one shows "Already has PR #435". The factory doesn't check for this, so it could do the same work twice.
 

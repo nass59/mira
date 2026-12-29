@@ -127,6 +127,7 @@ describe("tries", () => {
 				title: null,
 				needsYou: false,
 				pullRequest: null,
+				lines: null,
 				splitInto: [],
 				dailyLimits: null,
 				steps: [

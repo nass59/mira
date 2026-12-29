@@ -83,7 +83,7 @@ export function openFactoryLogs({
 		const tries = triesFrom(withDecisions(logs, repositories), isAlive);
 
 		return {
-			...withGitHub(tries, repositories),
+			...withGitHub(tries, repositories, pullRequests),
 			outside: outsideOf(pullRequests, projects, logs),
 			projects,
 			unread: projects.filter((project) => !repositories.has(project)),

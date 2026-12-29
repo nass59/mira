@@ -258,7 +258,7 @@ describe("Home", () => {
 		const { html, text } = screen([failed], { outside: [outsideWork()] });
 
 		expect(text).toMatch(
-			/2 things need you Waiting for up to 20m Add shortcuts shop PR to review Outside the factory for 20m Issue #7/,
+			/2 things need you Waiting for up to 20m Add shortcuts shop PR to review Outside the factory \+113 −150 113 lines added, 150 removed for 20m Issue #7/,
 		);
 		expect(text).toContain("Home 2 waiting");
 		expect(html).toContain('aria-label="shop, 2 waiting"');
@@ -276,9 +276,25 @@ describe("Home", () => {
 		const { text } = screen([task], { outside: [outsideWork({ state, ci })] });
 
 		expect(text).toContain("2 things need you");
-		expect(text).toContain(`Add shortcuts shop ${said} for 20m`);
+		expect(text).toContain(
+			`Add shortcuts shop ${said} +113 −150 113 lines added, 150 removed for 20m`,
+		);
 		expect(text).toMatch(new RegExp(`Issue #7 shop ${said.split(" Outside")[0]} for 10m`));
 		expect(text).toContain("Open PR #44");
+	});
+
+	it("shows the size of a task's open pull request, waiting or running, and nothing without one", () => {
+		const lines = { added: 1, removed: 0 };
+		const ended = { pullRequest: 8, endedAt: at(10), lines };
+		const size = "+1 −0 1 line added, 0 removed";
+
+		expect(screen([aTry({ ...ended, state: "review", needsYou: true })]).text).toContain(
+			`PR to review ${size} for 20m`,
+		);
+		expect(screen([aTry({ ...ended, state: "ci" })]).text).toContain(
+			`Waiting for CI, shop ${size} 30m`,
+		);
+		expect(screen([aTry({ state: "failed", needsYou: true })]).text).not.toContain("removed");
 	});
 
 	it("shows your pull request as running while it waits for CI", () => {
@@ -294,7 +310,7 @@ describe("Home", () => {
 		});
 
 		expect(text).toMatch(
-			/All clear Nothing needs you\. Running 1 Add shortcuts Draft PR, CI failed, Outside the factory, shop 20m/,
+			/All clear Nothing needs you\. Running 1 Add shortcuts Draft PR, CI failed, Outside the factory, shop \+113 −150 113 lines added, 150 removed 20m/,
 		);
 		expect(text).toContain("Open PR #44");
 		expect(text).not.toContain("Issue #");

@@ -1,4 +1,4 @@
-import type { OutsideWork } from "@mira/contract/api";
+import type { Lines, OutsideWork } from "@mira/contract/api";
 import type { Task } from "@mira/core/tasks";
 import type { ReactNode } from "react";
 import { duration, projectName } from "./format.ts";
@@ -49,6 +49,7 @@ export function WaitingRow({ task, now, ...rest }: WaitingRowProps) {
 			title={titleOf(task)}
 			project={task.project}
 			notes={[label]}
+			lines={task.latest.lines}
 			age={duration(now - waitsSince(task.latest))}
 			{...rest}
 		/>
@@ -68,6 +69,7 @@ export function OutsideRow({ work, now, ...rest }: OutsideRowProps) {
 			title={work.title}
 			project={work.project}
 			notes={[label, OUTSIDE]}
+			lines={work.lines}
 			age={duration(now - Date.parse(work.since))}
 			{...rest}
 		/>
@@ -87,6 +89,7 @@ export function OutsideLine({ work, now, ...rest }: OutsideLineProps) {
 			tone={tone}
 			title={work.title}
 			spoken={said.filter(Boolean).join(", ")}
+			lines={work.lines}
 			aside={duration(now - Date.parse(work.since))}
 			{...rest}
 		/>
@@ -101,6 +104,7 @@ type TallRowProps = RowProps & {
 	// Its project's.
 	colour: string | undefined;
 	notes: string[];
+	lines: Lines | null;
 	age: string;
 };
 
@@ -111,6 +115,7 @@ function TallRow({
 	project,
 	colour = "project-other",
 	notes,
+	lines,
 	age,
 	row,
 	isOpened,
@@ -135,6 +140,7 @@ function TallRow({
 					{notes.map((note) => (
 						<span key={note}>{note} </span>
 					))}
+					<LineCounts lines={lines} />
 				</span>{" "}
 				<span className={AGE}>
 					<span className="sr-only">for </span>
@@ -142,6 +148,26 @@ function TallRow({
 				</span>
 			</button>
 		</li>
+	);
+}
+
+// In no colour: green and red say how a task stands.
+function LineCounts({ lines }: { lines: Lines | null }) {
+	if (lines === null) {
+		return null;
+	}
+
+	const { added, removed } = lines;
+
+	return (
+		<span className="whitespace-nowrap">
+			<span aria-hidden="true">
+				+{added} −{removed}
+			</span>
+			<span className="sr-only">
+				{added} {added === 1 ? "line" : "lines"} added, {removed} removed
+			</span>
+		</span>
 	);
 }
 
@@ -156,6 +182,7 @@ export function TaskLine({ task, since, now, ...rest }: TaskLineProps) {
 			tone={tone}
 			title={titleOf(task)}
 			spoken={`${label}, ${projectName(task.project)}`}
+			lines={task.latest.lines}
 			aside={duration(now - since)}
 			{...rest}
 		/>
@@ -168,11 +195,23 @@ type LineProps = RowProps & {
 	title: string;
 	// What the icon and the group only show.
 	spoken: string;
+	// Of its open pull request.
+	lines?: Lines | null;
 	// Its age, or what else sets it apart.
 	aside?: string | undefined;
 };
 
-export function Line({ icon, tone, title, spoken, aside, row, isOpened, onOpen }: LineProps) {
+export function Line({
+	icon,
+	tone,
+	title,
+	spoken,
+	lines = null,
+	aside,
+	row,
+	isOpened,
+	onOpen,
+}: LineProps) {
 	return (
 		<li>
 			<button
@@ -186,7 +225,10 @@ export function Line({ icon, tone, title, spoken, aside, row, isOpened, onOpen }
 				<span className="min-w-0 truncate text-soft group-aria-[current]:text-ink">
 					{title}
 				</span>{" "}
-				<span className="sr-only">{spoken}</span> <span className={AGE}>{aside}</span>
+				<span className="sr-only">{spoken}</span>{" "}
+				<span className={`${AGE} flex gap-x-3`}>
+					<LineCounts lines={lines} /> <span>{aside}</span>
+				</span>
 			</button>
 		</li>
 	);

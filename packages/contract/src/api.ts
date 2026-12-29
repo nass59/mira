@@ -56,6 +56,9 @@ export const tryStates = [
 	"closed",
 ] as const;
 
+// How many a pull request changes.
+const linesSchema = z.object({ added: z.number().int(), removed: z.number().int() });
+
 // One Delivery of the factory: one try at one issue.
 export const trySchema = z.object({
 	id: z.string(),
@@ -74,6 +77,8 @@ export const trySchema = z.object({
 	// When its pull request was merged or closed.
 	decidedAt: at.nullable(),
 	pullRequest: z.number().nullable(),
+	// Null unless GitHub says that its pull request is open, and yours: the factory signs with your name.
+	lines: linesSchema.nullable(),
 	// The smaller issues the factory made of this one, in the order to build them. Empty for one it did not split.
 	splitInto: z.array(
 		z.object({
@@ -108,6 +113,7 @@ export const outsideWorkSchema = z.object({
 	// Null when it has no checks.
 	ci: z.enum(["running", "passed", "failed"]).nullable(),
 	state: z.enum(pullRequestStates),
+	lines: linesSchema,
 	// When it became ready for review, or was opened.
 	since: at,
 });
@@ -281,6 +287,7 @@ export type Try = z.infer<typeof trySchema>;
 export type QueuedIssue = z.infer<typeof queuedIssueSchema>;
 export type OutsideWork = z.infer<typeof outsideWorkSchema>;
 export type PullRequestState = OutsideWork["state"];
+export type Lines = z.infer<typeof linesSchema>;
 export type GitHubStatus = z.infer<typeof githubStatusSchema>;
 export type TryState = Try["state"];
 export type Snapshot = z.infer<typeof snapshotSchema>;
