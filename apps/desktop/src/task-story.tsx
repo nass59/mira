@@ -15,6 +15,8 @@ import { IssueLink, MainLink, PullRequestLink } from "./github-links.tsx";
 import { Markdown } from "./markdown.tsx";
 import { Notice } from "./notice.tsx";
 import { Previews } from "./previews.tsx";
+import { SnoozeButton } from "./snooze.tsx";
+import { askOf } from "./snoozes.ts";
 import { PartOf, SplitInto } from "./split.tsx";
 import { StateIcon } from "./state-icon.tsx";
 import { Swatch } from "./swatch.tsx";
@@ -91,6 +93,8 @@ type PageProps = {
 	// Its project's.
 	colour: string | undefined;
 	now: number;
+	// Goes on to what waits next, after a snooze.
+	onNext?: (() => void) | undefined;
 	// Its title: a dialog needs its own kind.
 	heading: ReactNode;
 };
@@ -103,6 +107,7 @@ export function TaskPage({
 	onOpen,
 	colour = "project-other",
 	now,
+	onNext,
 	heading,
 }: PageProps) {
 	const [details, setDetails] = useState<Details>(new Map());
@@ -143,6 +148,11 @@ export function TaskPage({
 			<PageTop
 				project={task.project}
 				action={mainActionOf(task)}
+				snooze={
+					task.latest.needsYou ? (
+						<SnoozeButton of={task.key} ask={askOf(task.latest)} now={now} onNext={onNext} />
+					) : null
+				}
 				previews={
 					<Previews core={core} project={task.project} pullRequest={task.latest.pullRequest} />
 				}
@@ -187,16 +197,21 @@ export const TITLE =
 
 type PageTopProps = ComponentProps<typeof MainLink> & {
 	children: ReactNode;
-	// Below the main link, which stays the one to press.
+	// Beside the main link, which stays the one to press.
+	snooze?: ReactNode;
+	// Below it.
 	previews?: ReactNode;
 };
 
-export function PageTop({ children, previews, ...link }: PageTopProps) {
+export function PageTop({ children, snooze, previews, ...link }: PageTopProps) {
 	return (
 		<header className="flex items-start justify-between gap-6">
 			<div className="grid min-w-0 gap-2">{children}</div>
 			<div className="grid max-w-1/2 flex-none justify-items-end gap-2 text-end wrap-anywhere">
-				<MainLink {...link} />
+				<div className="flex flex-wrap items-start justify-end gap-2">
+					{snooze}
+					<MainLink {...link} />
+				</div>
 				{previews}
 			</div>
 		</header>

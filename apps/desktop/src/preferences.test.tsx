@@ -107,6 +107,7 @@ describe("Mira after a restart", () => {
 			screen: "world",
 			project: "acme/web",
 			"hidden-projects": "",
+			snoozes: "",
 		});
 	});
 });

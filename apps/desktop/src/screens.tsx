@@ -14,6 +14,8 @@ import { Notice } from "./notice.tsx";
 import { outsideKey } from "./outside-view.ts";
 import type { Preferences } from "./preferences.ts";
 import type { Screen } from "./screen-icon.tsx";
+import { SnoozesContext } from "./snooze.tsx";
+import { asleepOf } from "./snoozes.ts";
 import { Sidebar } from "./sidebar.tsx";
 import { TaskStory } from "./task-story.tsx";
 import { projectColours } from "./world/colours.ts";
@@ -44,7 +46,7 @@ const MAIN = [
 type Place = { task?: string; announced?: Announced; visit: number };
 
 export function Screens({ core, status, snapshot, now, clicked, preferences, onRemember }: Props) {
-	const { screen, project: chosen, hidden } = preferences;
+	const { screen, project: chosen, hidden, snoozes } = preferences;
 	const [{ task: start, announced, visit }, setPlace] = useState<Place>({ visit: 0 });
 	const [opened, setOpened] = useState<string | null>(null);
 	const tries = snapshot?.tries ?? [];
@@ -52,6 +54,8 @@ export function Screens({ core, status, snapshot, now, clicked, preferences, onR
 	const tasks = useMemo(() => tasksOf(snapshot?.tries ?? []), [snapshot]);
 	const projects = snapshot?.projects ?? [];
 	const colours = projectColours(projects);
+	const asleep = asleepOf(snoozes, now);
+	const awake = (name: string) => snoozes.filter(({ key }) => key !== name);
 	// One without a recent push leaves by itself.
 	const project = chosen !== null && projects.includes(chosen) ? chosen : null;
 
@@ -76,7 +80,8 @@ export function Screens({ core, status, snapshot, now, clicked, preferences, onR
 		}
 
 		onRemember({
-			screen: isOnHome(task) ? "home" : "history",
+			// The snoozed ones are folded there.
+			screen: isOnHome(task) && !asleep.has(task.key) ? "home" : "history",
 			project: project === task.project ? project : null,
 		});
 		setPlace({ task: task.key, visit: visit + 1 });
@@ -106,60 +111,69 @@ export function Screens({ core, status, snapshot, now, clicked, preferences, onR
 
 	return (
 		<KeepDrafts>
-			{/* The window has no title bar of its own, so its empty edges move it. */}
-			<div
-				className="grid h-dvh grid-cols-[220px_minmax(0,1fr)] gap-2 py-2 pr-2"
-				data-tauri-drag-region
+			<SnoozesContext
+				value={{
+					snoozes,
+					onSnooze: (snooze) => onRemember({ snoozes: [...awake(snooze.key), snooze] }),
+					onWake: (key) => onRemember({ snoozes: awake(key) }),
+				}}
 			>
-				<Sidebar
-					screen={screen}
-					onScreen={setScreen}
-					onTask={goToTask}
-					tries={tries}
-					tasks={tasks}
-					projects={projects}
-					hidden={hidden}
-					onHide={hide}
-					onShow={(name) => onRemember({ hidden: hidden.filter((other) => other !== name) })}
-					snapshot={snapshot}
-					project={project}
-					onProject={(next) => onRemember({ project: next })}
-					colours={colours}
-					now={now}
-				/>
-				{/* A new visit starts at the top. */}
-				<main key={visit} className={MAIN}>
-					<Notices status={status} problems={snapshot?.problems ?? []} />
-					{snapshot === undefined ? (
-						<h1>Reading the factory's logs…</h1>
-					) : (
-						<CrashGuard heading={<h1>This screen hit a problem</h1>}>
-							<Shown
-								screen={screen}
-								start={start}
-								announced={announced}
-								core={core}
-								colours={colours}
-								tasks={tasks}
-								snapshot={snapshot}
-								project={project}
-								hidden={hidden}
-								now={now}
-								onOpen={setOpened}
-							/>
-						</CrashGuard>
-					)}
-				</main>
-				<TaskStory
-					core={core}
-					task={openedTask}
-					tasks={tasks}
-					onOpen={setOpened}
-					colour={openedTask && colours.get(openedTask.project)}
-					now={now}
-					onClose={() => setOpened(null)}
-				/>
-			</div>
+				{/* The window has no title bar of its own, so its empty edges move it. */}
+				<div
+					className="grid h-dvh grid-cols-[220px_minmax(0,1fr)] gap-2 py-2 pr-2"
+					data-tauri-drag-region
+				>
+					<Sidebar
+						screen={screen}
+						onScreen={setScreen}
+						onTask={goToTask}
+						tries={tries}
+						tasks={tasks}
+						projects={projects}
+						hidden={hidden}
+						asleep={asleep}
+						onHide={hide}
+						onShow={(name) => onRemember({ hidden: hidden.filter((other) => other !== name) })}
+						snapshot={snapshot}
+						project={project}
+						onProject={(next) => onRemember({ project: next })}
+						colours={colours}
+						now={now}
+					/>
+					{/* A new visit starts at the top. */}
+					<main key={visit} className={MAIN}>
+						<Notices status={status} problems={snapshot?.problems ?? []} />
+						{snapshot === undefined ? (
+							<h1>Reading the factory's logs…</h1>
+						) : (
+							<CrashGuard heading={<h1>This screen hit a problem</h1>}>
+								<Shown
+									screen={screen}
+									start={start}
+									announced={announced}
+									core={core}
+									colours={colours}
+									tasks={tasks}
+									snapshot={snapshot}
+									project={project}
+									hidden={hidden}
+									now={now}
+									onOpen={setOpened}
+								/>
+							</CrashGuard>
+						)}
+					</main>
+					<TaskStory
+						core={core}
+						task={openedTask}
+						tasks={tasks}
+						onOpen={setOpened}
+						colour={openedTask && colours.get(openedTask.project)}
+						now={now}
+						onClose={() => setOpened(null)}
+					/>
+				</div>
+			</SnoozesContext>
 		</KeepDrafts>
 	);
 }

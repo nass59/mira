@@ -251,4 +251,26 @@ describe("alerts", () => {
 		expect(badges).toEqual([1, 3]);
 		expect(notes).toEqual(["Review the pull request: Task a, in shop"]);
 	});
+
+	it("does not count what is snoozed, and announces it once more when it wakes", () => {
+		const { alert, badges, notes } = open(6);
+		const tries = [waiting("a", at(5))];
+		const outside = [outsideWork({ since: at(5) })];
+		const keys = new Set(["acme/shop#7", "acme/shop#44"]);
+		const none = new Set<string>();
+
+		alert(tries, [], outside, [], { asleep: keys, woken: none });
+
+		expect(badges).toEqual([0]);
+		expect(notes).toEqual([]);
+
+		alert(tries, [], outside, [], { asleep: none, woken: keys });
+		alert(tries, [], outside, [], { asleep: none, woken: none });
+
+		expect(badges).toEqual([0, 2, 2]);
+		expect(notes).toEqual([
+			"Review the pull request: Task a, in shop",
+			"Review your pull request: Add shortcuts, in shop",
+		]);
+	});
 });

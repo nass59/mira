@@ -8,6 +8,7 @@ export function Mira(props: Omit<ComponentProps<typeof Screens>, "preferences" |
 		screen: "home",
 		project: null,
 		hidden: [],
+		snoozes: [],
 	});
 
 	return (

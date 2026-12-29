@@ -1,6 +1,6 @@
 import type { Snapshot } from "@mira/contract/api";
 import type { Handshake } from "@mira/contract/handshake";
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { type Announced, createAlerts, onAlertClick } from "./alerts.ts";
 import type { CoreStatus } from "./core-connection.ts";
 import { hideOnClose } from "./hide-on-close.ts";
@@ -8,6 +8,7 @@ import { usePreferences } from "./preferences.ts";
 import { forgetClosed } from "./reading-marks.ts";
 import { runCore } from "./run-core.ts";
 import { Screens } from "./screens.tsx";
+import { asleepOf, isOver, settle } from "./snoozes.ts";
 import { createStuckAlerts } from "./stuck.ts";
 
 export function App() {
@@ -18,8 +19,20 @@ export function App() {
 	const [alertIfStuck] = useState(() => createStuckAlerts());
 	const [clicked, setClicked] = useState<Announced>();
 	const [preferences, remember] = usePreferences();
-	const { hidden } = preferences;
+	const { hidden, snoozes } = preferences;
 	const now = useNow();
+	const overCount = snoozes.filter((snooze) => isOver(snooze, now)).length;
+
+	const alertAll = useEffectEvent((latest: Snapshot) => {
+		const { tries, github, outside } = latest;
+		const { kept, woken } = settle(snoozes, latest, now);
+
+		alert(tries, github.unanswered, outside, hidden, { asleep: asleepOf(kept, now), woken });
+
+		if (kept.length < snoozes.length) {
+			remember({ snoozes: kept });
+		}
+	});
 
 	useEffect(() => {
 		hideOnClose().catch(console.error);
@@ -30,9 +43,9 @@ export function App() {
 
 	useEffect(() => {
 		if (snapshot !== undefined) {
-			alert(snapshot.tries, snapshot.github.unanswered, snapshot.outside, hidden);
+			alertAll(snapshot);
 		}
-	}, [alert, snapshot, hidden]);
+	}, [snapshot, hidden, snoozes, overCount]);
 
 	useEffect(() => {
 		if (snapshot !== undefined) {

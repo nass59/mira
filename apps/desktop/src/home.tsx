@@ -1,7 +1,7 @@
 import type { OutsideWork, QueuedIssue, Snapshot } from "@mira/contract/api";
 import type { Handshake } from "@mira/contract/handshake";
 import { keyOf, type Task } from "@mira/core/tasks";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, use, useState } from "react";
 import type { Announced } from "./alerts.ts";
 import { CrashGuard } from "./crash-guard.tsx";
 import { type Groups, groupsOf, HomeList } from "./home-list.tsx";
@@ -10,6 +10,8 @@ import { outsideKey, workOn } from "./outside-view.ts";
 import { Panes } from "./panes.tsx";
 import { freshnessOf } from "./status-line.tsx";
 import { titleOf } from "./task-button.tsx";
+import { SnoozesContext } from "./snooze.tsx";
+import { asleepOf } from "./snoozes.ts";
 import { PullRequestLink } from "./github-links.tsx";
 import { Notice } from "./notice.tsx";
 import { PageTop, TaskPage, TITLE } from "./task-story.tsx";
@@ -31,7 +33,8 @@ type Props = {
 
 export function Home({ start, announced, core, tasks, snapshot, colours, now }: Props) {
 	const { queue, outside, factoryOn, github } = snapshot;
-	const groups = groupsOf(tasks, queue, outside);
+	const { snoozes } = use(SnoozesContext);
+	const groups = groupsOf(tasks, queue, outside, asleepOf(snoozes, now));
 	const isSettled = freshnessOf(github, now) !== "checking";
 	const { opened, isReading, open } = useOpened({
 		start,
@@ -43,6 +46,7 @@ export function Home({ start, announced, core, tasks, snapshot, colours, now }: 
 	const asked = announced?.key === opened ? announced : undefined;
 	const work = asked?.work ?? outside.find((one) => outsideKey(one) === opened);
 	const isTask = work === undefined && asked === undefined;
+	const next = neighbourOf(opened, groups.waiting);
 
 	return (
 		<Panes
@@ -53,6 +57,7 @@ export function Home({ start, announced, core, tasks, snapshot, colours, now }: 
 			list={(onOpen) => (
 				<HomeList
 					groups={groups}
+					snoozes={snoozes}
 					snapshot={snapshot}
 					colours={colours}
 					now={now}
@@ -61,7 +66,7 @@ export function Home({ start, announced, core, tasks, snapshot, colours, now }: 
 				/>
 			)}
 		>
-			{(onOpen) => (
+			{(onOpen, onShow) => (
 				<CrashGuard
 					heading={<h1>{isTask ? "This task hit a problem" : "This page hit a problem"}</h1>}
 				>
@@ -76,6 +81,7 @@ export function Home({ start, announced, core, tasks, snapshot, colours, now }: 
 							core={core}
 							tasks={tasks}
 							onOpen={onOpen}
+							onNext={next === undefined ? undefined : () => onShow(next)}
 							task={tasks.find(({ key }) => key === opened)}
 							issue={queue.find((issue) => keyOf(issue) === opened)}
 							work={work}
@@ -89,6 +95,13 @@ export function Home({ start, announced, core, tasks, snapshot, colours, now }: 
 			)}
 		</Panes>
 	);
+}
+
+// What waits after the opened one, or else before it.
+function neighbourOf(opened: string | undefined, waiting: Groups["waiting"]): string | undefined {
+	const at = waiting.findIndex(({ key }) => key === opened);
+
+	return at === -1 ? undefined : (waiting[at + 1] ?? waiting[at - 1])?.key;
 }
 
 type OpenedState = {
@@ -107,14 +120,15 @@ function useOpened({ start, announced, tasks, groups, isSettled }: OpenedState) 
 		key: start,
 		isReading: start !== undefined,
 	});
-	const { waiting, running, queue, finished } = groups;
+	const { waiting, snoozed, running, queue, finished } = groups;
 	const queued = queue.map(keyOf);
+	const asleep = snoozed.map(({ key }) => key);
 	const listed = [...waiting, ...running].map(({ key }) => key);
 	// Not only those of the list: a chosen task may have left it.
-	const exists = [announced, ...tasks.map(({ key }) => key), ...listed, ...queued].some(
+	const exists = [announced, ...tasks.map(({ key }) => key), ...listed, ...queued, ...asleep].some(
 		(key) => key !== undefined && key === chosen.key,
 	);
-	const first = [...listed, ...queued, ...finished.map(({ key }) => key)][0];
+	const first = [...listed, ...queued, ...finished.map(({ key }) => key), ...asleep][0];
 	const opened = exists ? chosen.key : first;
 
 	if (isSettled && opened !== chosen.key) {
@@ -132,6 +146,8 @@ type OpenedProps = {
 	core: Handshake | undefined;
 	tasks: Task[];
 	onOpen: (key: string) => void;
+	// After a snooze.
+	onNext: (() => void) | undefined;
 	task: Task | undefined;
 	issue: QueuedIssue | undefined;
 	work: OutsideWork | undefined;
@@ -145,6 +161,7 @@ function Opened({
 	core,
 	tasks,
 	onOpen,
+	onNext,
 	task,
 	issue,
 	work,
@@ -165,6 +182,7 @@ function Opened({
 					task={task}
 					tasks={tasks}
 					onOpen={onOpen}
+					onNext={onNext}
 					colour={colours.get(task.project)}
 					now={now}
 					heading={<h1 className={TITLE}>{titleOf(task)}</h1>}
@@ -174,7 +192,15 @@ function Opened({
 	}
 
 	if (work !== undefined) {
-		return <OutsidePage core={core} work={work} colour={colours.get(work.project)} now={now} />;
+		return (
+			<OutsidePage
+				core={core}
+				work={work}
+				colour={colours.get(work.project)}
+				now={now}
+				onNext={onNext}
+			/>
+		);
 	}
 
 	if (issue === undefined) {

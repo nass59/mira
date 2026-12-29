@@ -4,8 +4,17 @@ import type { Announced } from "./alerts.ts";
 import { Changes } from "./changes.tsx";
 import { duration, projectName } from "./format.ts";
 import { IssueLink } from "./github-links.tsx";
-import { ciOf, OUTSIDE, outsideAction, standingOf, waitsForYou } from "./outside-view.ts";
+import {
+	ciOf,
+	OUTSIDE,
+	outsideAction,
+	outsideKey,
+	standingOf,
+	waitsForYou,
+} from "./outside-view.ts";
 import { Previews } from "./previews.tsx";
+import { SnoozeButton } from "./snooze.tsx";
+import { outsideAskOf } from "./snoozes.ts";
 import { StateIcon } from "./state-icon.tsx";
 import { Swatch } from "./swatch.tsx";
 import { PageTop, TITLE } from "./task-story.tsx";
@@ -17,9 +26,11 @@ type Props = {
 	// Its project's.
 	colour: string | undefined;
 	now: number;
+	// Goes on to what waits next, after a snooze.
+	onNext?: (() => void) | undefined;
 };
 
-export function OutsidePage({ core, work, colour = "project-other", now }: Props) {
+export function OutsidePage({ core, work, colour = "project-other", now, onNext }: Props) {
 	const { project, title, issues, since } = work;
 	const { label, tone, icon } = standingOf(work);
 	const ci = ciOf(work);
@@ -29,6 +40,16 @@ export function OutsidePage({ core, work, colour = "project-other", now }: Props
 			<PageTop
 				project={project}
 				action={outsideAction(work)}
+				snooze={
+					waitsForYou(work) ? (
+						<SnoozeButton
+							of={outsideKey(work)}
+							ask={outsideAskOf(work)}
+							now={now}
+							onNext={onNext}
+						/>
+					) : null
+				}
 				previews={<Previews core={core} project={project} pullRequest={work.pullRequest} />}
 			>
 				<p className="flex items-center gap-2.25">
