@@ -5,6 +5,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { onAction, sendNotification } from "@tauri-apps/plugin-notification";
 import { projectName } from "./format.ts";
 import { outsideKey, waitsForYou } from "./outside-view.ts";
+import { askOf, outsideAskOf } from "./snoozes.ts";
 import { titleOf } from "./task-button.tsx";
 import { ASKS, waitsSince } from "./task-view.ts";
 
@@ -54,21 +55,37 @@ async function comeForward(): Promise<void> {
 // `unanswered` project is only counted: what it waits for is a guess until GitHub answers, and is announced then.
 // Outside work always comes from GitHub.
 // What waits in a `hidden` project is neither counted nor announced, not even once you show the project again.
+// What is `asleep` is not counted, and what has just `woken` is announced again. Both are keys.
 export function createAlerts(
 	desktop: Desktop = macOS,
 	openedAt = Date.now(),
-): (tries: Try[], unanswered?: string[], outside?: OutsideWork[], hidden?: string[]) => void {
+): (
+	tries: Try[],
+	unanswered?: string[],
+	outside?: OutsideWork[],
+	hidden?: string[],
+	sleep?: { asleep: ReadonlySet<string>; woken: ReadonlySet<string> },
+) => void {
 	const announced = new Set<string>();
 	// What each one last asked while Mira was open, or null for nothing. Neither the log nor GitHub dates every change.
 	const asked = new Map<string, string | null>();
 	const hasChanged = (key: string, state: string) => asked.has(key) && asked.get(key) !== state;
 
-	return (tries, unanswered = [], outside = [], hidden = []) => {
+	return (
+		tries,
+		unanswered = [],
+		outside = [],
+		hidden = [],
+		{ asleep, woken } = { asleep: new Set(), woken: new Set() },
+	) => {
 		const isShown = ({ project }: { project: string }) => !hidden.includes(project);
 		const confirmed = tries.filter((aTry) => !unanswered.includes(aTry.project));
 
 		const ready = outside.filter(waitsForYou);
-		const waiting = [...tries.filter(({ needsYou }) => needsYou), ...ready];
+		const waiting = [
+			...tries.filter((aTry) => aTry.needsYou && !asleep.has(keyOf(aTry))),
+			...ready.filter((work) => !asleep.has(outsideKey(work))),
+		];
 
 		function announce(ask: string, about: Announced) {
 			if (isShown(about)) {
@@ -83,7 +100,7 @@ export function createAlerts(
 		for (const aTry of confirmed.filter(({ needsYou }) => needsYou)) {
 			const isNews = hasChanged(aTry.id, aTry.state) || waitsSince(aTry) >= openedAt;
 
-			if (isNews && !announced.has(askOf(aTry))) {
+			if (woken.has(keyOf(aTry)) || (isNews && !announced.has(askOf(aTry)))) {
 				announced.add(askOf(aTry));
 				announce(ASKS[aTry.state] ?? "A task needs you", {
 					key: keyOf(aTry),
@@ -95,10 +112,10 @@ export function createAlerts(
 
 		for (const work of ready) {
 			const key = outsideKey(work);
-			const ask = `${key} ${work.state}`;
+			const ask = outsideAskOf(work);
 			const isNews = hasChanged(key, work.state) || Date.parse(work.since) >= openedAt;
 
-			if (isNews && !announced.has(ask)) {
+			if (woken.has(key) || (isNews && !announced.has(ask))) {
 				announced.add(ask);
 				announce(OUTSIDE_ASKS[work.state] ?? "Review your pull request", {
 					key,
@@ -138,8 +155,3 @@ export function createAlerts(
 
 const { conflict, ci_failed, changes_requested } = ASKS;
 const OUTSIDE_ASKS: Partial<Record<string, string>> = { conflict, ci_failed, changes_requested };
-
-// A draft whose CI failed asks again when a later commit fails too, or when it is ready for review. GitHub does not
-// date a failure, so `ciFailedAt` is null for one only GitHub knows.
-const askOf = ({ id, state, ciFailedAt }: Try) =>
-	state === "ci_failed" && ciFailedAt !== null ? `${id} ${state} ${ciFailedAt}` : `${id} ${state}`;

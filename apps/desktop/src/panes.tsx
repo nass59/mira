@@ -14,7 +14,8 @@ type Props = {
 	list: (onOpen: (key: string) => void) => ReactNode;
 	// Names what is beside the list.
 	label?: string;
-	children: (onOpen: (key: string) => void) => ReactNode;
+	// `onShow` goes to another item without reading it: the focus goes to its row.
+	children: (onOpen: (key: string) => void, onShow: (key: string) => void) => ReactNode;
 };
 
 // Alone in a narrow window, whatever its size beside the other: that one is an inline style.
@@ -46,10 +47,14 @@ export function Panes({ opened, isReading, onOpen, list, label = "Opened task", 
 		}
 	}
 
+	function show(key: string) {
+		flushSync(() => onOpen(key, false));
+		openedRow()?.focus();
+	}
+
 	function goBack() {
 		if (opened !== undefined) {
-			flushSync(() => onOpen(opened, false));
-			openedRow()?.focus();
+			show(opened);
 		}
 	}
 
@@ -151,7 +156,7 @@ export function Panes({ opened, isReading, onOpen, list, label = "Opened task", 
 					>
 						← Back to the list
 					</button>
-					{children(open)}
+					{children(open, show)}
 				</section>
 			</ResizablePanel>
 		</Resizable>

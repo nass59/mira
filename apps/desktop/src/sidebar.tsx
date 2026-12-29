@@ -3,7 +3,7 @@ import type { Task } from "@mira/core/tasks";
 import logo from "../src-tauri/icons/icon.svg?no-inline";
 import { Find } from "./find.tsx";
 import { usd } from "./format.ts";
-import { waitsForYou } from "./outside-view.ts";
+import { outsideKey, waitsForYou } from "./outside-view.ts";
 import { ITEM, Projects } from "./projects.tsx";
 import { type Screen, SCREEN_NAMES, ScreenIcon, SCREENS } from "./screen-icon.tsx";
 import { StatusLine } from "./status-line.tsx";
@@ -18,6 +18,8 @@ type Props = {
 	tasks: Task[];
 	projects: string[];
 	hidden: string[];
+	// The keys of what is snoozed.
+	asleep: ReadonlySet<string>;
 	onHide: (project: string) => void;
 	onShow: (project: string) => void;
 	// Undefined until the core answers.
@@ -36,6 +38,7 @@ export function Sidebar({
 	tasks,
 	projects,
 	hidden,
+	asleep,
 	onHide,
 	onShow,
 	snapshot,
@@ -46,8 +49,10 @@ export function Sidebar({
 }: Props) {
 	const byName = [...projects].sort();
 	const waiting = [
-		...tasks.filter(({ latest }) => latest.needsYou),
-		...(snapshot?.outside ?? []).filter(waitsForYou),
+		...tasks.filter(({ key, latest }) => latest.needsYou && !asleep.has(key)),
+		...(snapshot?.outside ?? []).filter(
+			(work) => waitsForYou(work) && !asleep.has(outsideKey(work)),
+		),
 	];
 	const isShown = (name: string) => !hidden.includes(name);
 	const waitingIn = (name: string) => waiting.filter((item) => item.project === name).length;

@@ -3,11 +3,13 @@ import type { Snapshot } from "@mira/contract/api";
 import type { Log } from "@mira/contract/factory-log";
 import type { Handshake } from "@mira/contract/handshake";
 import { logsAt, triesAt } from "@mira/core/moment";
-import { isRunning, type Task, tasksOf } from "@mira/core/tasks";
-import { useEffect, useRef, useState } from "react";
+import { isRunning, keyOf, type Task, tasksOf } from "@mira/core/tasks";
+import { use, useEffect, useRef, useState } from "react";
 import { fetchRecent } from "../core-api.ts";
 import { clock, moment as momentText } from "../format.ts";
 import { Notice } from "../notice.tsx";
+import { SnoozesContext } from "../snooze.tsx";
+import { asleepOf } from "../snoozes.ts";
 import { TaskButton } from "../task-button.tsx";
 import { Row } from "../task-row.tsx";
 import { liveOf, spentOn, stageName } from "../task-view.ts";
@@ -92,7 +94,10 @@ export function Island({ snapshot, logs, colours, now, onOpen }: IslandProps) {
 	const replay = useReplay(spans, now);
 	const moment = replay.moment ?? now;
 	const isPast = replay.moment !== null;
-	const tries = isPast ? triesAt(logs, snapshot.tries, moment) : snapshot.tries;
+	const asleep = asleepOf(use(SnoozesContext).snoozes, now);
+	const tries = isPast
+		? triesAt(logs, snapshot.tries, moment)
+		: snapshot.tries.map((aTry) => (asleep.has(keyOf(aTry)) ? { ...aTry, needsYou: false } : aTry));
 	const tasks = tasksOf(tries);
 	// GitHub only says what is labelled now.
 	const queue = isPast ? [] : snapshot.queue;

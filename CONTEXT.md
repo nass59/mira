@@ -32,6 +32,10 @@ _Avoid_: Manual task, external task
 Said of a task or outside work that can't go on until the person acts, such as a pull request to review, a question to answer, or a task cut short because the factory stopped. A pull request does not wait for you while its CI runs.
 _Avoid_: Blocked, pending, inbox
 
+**Snoozed**:
+Said of something that waits for you, but that the person put off until a time or until something changes. It comes back early if what it asks changes.
+_Avoid_: Muted, hidden, postponed, dismissed
+
 **Reading mark**:
 The last commit of an open pull request that the person read in Mira, which is what "since you last looked" counts from. Opening a file's diff sets it, passing through the page does not.
 _Avoid_: Bookmark, seen, last visit

@@ -32,11 +32,12 @@ Home replaces Now. An empty section disappears.
 | Section | Holds |
 | --- | --- |
 | Waiting for you | Pull requests to review, failed CI, conflicts, changes requested, questions, tasks handed back or failed, interrupted tasks, and outside work ready for review |
+| Snoozed | What waits for you, but not now. Folded, and each says until when |
 | Running | Tasks at work, and outside work that is still a draft |
 | Up next | Labelled issues that have not started |
 | Recently finished | The last 10 finished tasks, whatever the day |
 
-When nothing waits or runs, one line says "All clear. Nothing needs you."
+When nothing waits, one line says "All clear. Nothing needs you." If something is snoozed, it says "Nothing else needs you" and how many are snoozed, never "All clear".
 
 ### A task beside its list
 
@@ -45,6 +46,7 @@ When nothing waits or runs, one line says "All clear. Nothing needs you."
 - Below the factory's question, a text box sends your answer to the issue and lets the factory start it again.
 - On a pull request that is ready, Merge asks you to confirm, then merges the commit you saw with a method the project allows. If something blocks it, Mira says what.
 - On a pull request of the factory that waits for you, "Ask for changes" sends your text to the factory, which starts a change round.
+- "Snooze" quiets anything that waits for you until tomorrow at 9:00, until Monday at 9:00, or until something changes. It leaves Waiting for you and the Dock count, but `⌘K` and History still find it. It comes back early if what it asks of you changes. When its time is over it comes back and notifies you once. "Wake" brings it back by hand.
 - A task shows all its tries on one timeline, with their total cost.
 - In a narrow window, the task takes the full width, as today. World opens a task over the island, as today.
 - The window first opens 1360 px wide instead of 1200, to give reports room.
@@ -57,6 +59,7 @@ When nothing waits or runs, one line says "All clear. Nothing needs you."
 | `⌘1` `⌘2` `⌘3` | Home, World, History |
 | `↑` `↓` | Move through the list |
 | `Enter` | Open the main GitHub link |
+| `S` | Snooze what is open, or wake it |
 | `Esc` | Close the menu, or go back in a narrow window |
 
 History also gets four filters: All, Merged, Waiting and Failed. Everything works with the mouse too.
@@ -77,7 +80,7 @@ History also gets four filters: All, Merged, Waiting and Failed. Everything work
 ### Look
 
 - **Bold and easy to scan:** rounded panels on a nearly black canvas, solid blocks of colour, and a few big numbers. It follows the Mac's theme, and light mode has the same colours.
-- **One block answers first:** at the top of Home, orange says how many things need you, and green says all clear. If GitHub doesn't answer, the block loses its colour.
+- **One block answers first:** at the top of Home, orange says how many things need you, and green says that nothing else does. If GitHub doesn't answer, the block loses its colour.
 - **Colour means something:** orange waits for you, blue runs, green passed or merged, red failed. Each state also has its own icon. Only what waits for you gets a solid icon in the list.
 - **Project colours** appear on every screen, and on every chart of costs. They are violet, teal, yellow and pink, so none looks like a state. World uses them too.
 - **Motion** is short, and only when something changes. Keyboard navigation doesn't animate.
@@ -102,7 +105,7 @@ Note that Mira only reads the factory's files. On GitHub it also sends your answ
 
 <img src="../images/mira-needs-you/data-flow.svg" alt="The factory runs the agents and appends events to ~/.factory, which holds one log per try and one marker per factory process. The Mira core reads those files, and reads pull requests, titles and the queue from GitHub. It never writes to the files. On GitHub it writes only your answers, your requests for changes and your merges, when you click. The core sends updates to the Mira window. The window remembers small preferences on this Mac: screen, project, hidden projects and window size. The window opens links to GitHub, where you act. Your labels on GitHub start tasks in the factory." width="100%">
 
-> **Decision:** Mira may remember small preferences: the screen, the project, hidden projects, the window and list sizes, and the last commit you read of each open pull request. It never keeps a copy of factory or GitHub data on disk ([ADR-0021](../adr/0021-mira-is-a-read-only-view-of-the-factory.md)).
+> **Decision:** Mira may remember small preferences: the screen, the project, hidden projects, the window and list sizes, the last commit you read of each open pull request, and your snoozes. It never keeps a copy of factory or GitHub data on disk ([ADR-0021](../adr/0021-mira-is-a-read-only-view-of-the-factory.md)).
 
 > **Risk:** hiding the window must work without custom Rust, and a click on the Dock icon must bring it back. Likelihood: low; impact: medium, since notifications depend on it. Mitigation: test it in the built app at the start of step 1.
 
@@ -142,7 +145,7 @@ Each step is one or more small pull requests, and is useful alone.
 
 ## Security and privacy
 
-Nothing new leaves the Mac except `gh` calls to GitHub, which now also ask for your repositories and open pull requests. Mira still stores no token. Preferences stay on this Mac, and the only project data in them is project names, and the numbers and commit ids of the open pull requests you read.
+Nothing new leaves the Mac except `gh` calls to GitHub, which now also ask for your repositories and open pull requests. Mira still stores no token. Preferences stay on this Mac, and the only project data in them is project names, the numbers and commit ids of the open pull requests you read, and for each snooze the issue or pull request number, its end and what it asked.
 
 ## Success
 

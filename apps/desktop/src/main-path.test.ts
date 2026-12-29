@@ -104,6 +104,48 @@ it("shows what the pull request changes, with the keyboard alone", async () => {
 	expect(await changes.getByText("Added: ").count()).toBe(1_500);
 }, 15_000);
 
+it("snoozes with the keyboard alone, and goes on to what waits next", async () => {
+	const page = await mira.open();
+	const waiting = page.getByRole("region", { name: "Waiting for you" });
+
+	await waiting.getByRole("button", { name: "Sort notes" }).click();
+	await page.keyboard.press("s");
+	await page.getByRole("menuitem", { name: "Until tomorrow morning" }).waitFor();
+	await page.keyboard.press("Enter");
+
+	await page.getByText("Snoozed 1").waitFor();
+	expect(await waiting.getByRole("button").count()).toBe(1);
+
+	const next = waiting.getByRole("button", { name: "Pull request 12" });
+
+	expect(await next.evaluate((row) => row === document.activeElement)).toBe(true);
+	expect(await next.getAttribute("aria-current")).toBe("true");
+
+	// Once nothing waits next, the same key undoes it.
+	await page.keyboard.press("s");
+	await page.keyboard.press("Enter");
+	await page.getByRole("heading", { name: "Nothing else needs you" }).waitFor();
+	await page.keyboard.press("s");
+	await next.waitFor();
+}, 15_000);
+
+it("forgets a snooze that ended while Mira was closed, and keeps one that goes on", async () => {
+	const page = await mira.open();
+	const waiting = page.getByRole("region", { name: "Waiting for you" });
+	const goesOn = "acme/shop#12 never acme/shop#12 review";
+
+	await waiting.getByRole("button", { name: "Sort notes" }).waitFor();
+	await page.evaluate(
+		(stored) => localStorage.setItem("snoozes", stored),
+		`acme/shop#7 1000 try-a review\n${goesOn}`,
+	);
+	await page.reload();
+	await page.waitForFunction((left) => localStorage.getItem("snoozes") === left, goesOn);
+
+	await waiting.getByRole("button", { name: "Sort notes" }).waitFor();
+	expect(await waiting.getByRole("button").count()).toBe(1);
+}, 15_000);
+
 it("moves nothing on the page when GitHub answers", async () => {
 	const page = await mira.open();
 	const task = page.getByRole("region", { name: "Opened task" });
