@@ -126,7 +126,7 @@ it("moves nothing on the page when GitHub answers", async () => {
 
 	answer();
 	await task.getByText("300 files").waitFor();
-	await task.getByRole("button", { name: "Merge" }).waitFor();
+	await task.getByRole("button", { name: "Merge", disabled: false }).waitFor();
 	await task.getByRole("link", { name: "Open preview" }).waitFor();
 
 	expect(await below.boundingBox()).toEqual(before);

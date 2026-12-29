@@ -97,22 +97,34 @@ export function Merge({ core, project, pullRequest, head, commitCount, isReady }
 	);
 }
 
-// As tall as the button, so nothing below moves when GitHub answers.
-const ROW = "flex min-h-9 items-center text-soft";
-
-// Holds the place of the button until GitHub says if there is one.
-export const Checking = ({ failed }: { failed: boolean }) => (
-	<p className={ROW}>
-		{failed ? "Mira can't check right now if it can be merged." : "Checking if it can be merged…"}
-	</p>
-);
-
 const BUTTON =
 	"h-9 w-max rounded-full border-0 bg-hover px-4.5 font-semibold inset-ring inset-ring-line hover:bg-panel aria-disabled:text-soft";
 
 // Green, as what is merged is everywhere in Mira.
 const GO =
 	"inline-flex h-9 w-max items-center gap-2 rounded-full border-0 bg-ok-fill px-4.5 font-semibold text-on-you hover:bg-[color-mix(in_oklab,var(--ok-fill),white_14%)]";
+
+// The button before GitHub says if it can be merged, and when it can't be. It only changes colour, so nothing moves.
+export const CantMerge = ({ why }: { why: string | null }) => (
+	<div className="flex items-center gap-3">
+		<button
+			type="button"
+			className="inline-flex h-9 flex-none items-center gap-2 rounded-full border-0 bg-hover px-4.5 font-semibold text-soft"
+			disabled
+		>
+			<Glyph of="merged" />
+			Merge
+		</button>
+		{why === null ? (
+			<span className="sr-only">Checking if it can be merged…</span>
+		) : (
+			// Two lines are as tall as the button.
+			<p className="text-sm leading-4.5 text-soft">{why}</p>
+		)}
+	</div>
+);
+
+export const NO_CHECK = "Mira can't check right now if it can be merged.";
 
 const NewCommit = ({ onAccept }: { onAccept: () => void }) => (
 	<>
@@ -151,12 +163,12 @@ function Offer({ core, project, pullRequest, commitCount, seen, status, onMerge 
 	const isMerging = status === "merging";
 
 	if (offer === undefined) {
-		return <Checking failed={failed} />;
+		return <CantMerge why={failed ? NO_CHECK : null} />;
 	}
 
 	// A merge on its way keeps its dialog. After one that failed, the reason is already above.
 	if (!isMerging && offer.blocker !== null && status === "idle") {
-		return <p className={ROW}>Mira can't merge it now. {offer.blocker}</p>;
+		return <CantMerge why={offer.blocker} />;
 	}
 
 	return offer.method === null ? null : (
@@ -202,7 +214,9 @@ function Confirm({ title, offer, commitCount, seen, isMerging, onMerge }: Confir
 	return (
 		// Open until GitHub answers, so you never miss what it says.
 		<AlertDialog open={isOpen} onOpenChange={(open) => (isMerging ? undefined : setIsOpen(open))}>
-			<AlertDialogTrigger className={GO}>
+			<AlertDialogTrigger
+				className={`${GO} transition-colors duration-200 starting:bg-hover starting:text-soft`}
+			>
 				<Glyph of="merged" />
 				Merge
 			</AlertDialogTrigger>

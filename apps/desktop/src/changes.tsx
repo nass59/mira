@@ -8,7 +8,7 @@ import {
 import { memo, type ReactNode, useCallback, useState } from "react";
 import { fetchChanges } from "./core-api.ts";
 import { type DiffLine, type Hunk, hunksOf } from "./diff-lines.ts";
-import { Checking, Merge } from "./merge.tsx";
+import { CantMerge, Merge, NO_CHECK } from "./merge.tsx";
 import { Notice } from "./notice.tsx";
 import { mark, markOf } from "./reading-marks.ts";
 import { useGitHub } from "./use-github.ts";
@@ -47,7 +47,7 @@ function Asked({ core, project, pullRequest, isReady }: AskedProps) {
 					isReady={isReady}
 				/>
 			)}
-			{changes === undefined && isReady ? <Checking failed={failed} /> : null}
+			{changes === undefined && isReady ? <CantMerge why={failed ? NO_CHECK : null} /> : null}
 			<section aria-label="Changes">
 				{failed ? (
 					<Notice isAlert>
