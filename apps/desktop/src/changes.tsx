@@ -8,7 +8,7 @@ import {
 import { memo, type ReactNode, useCallback, useState } from "react";
 import { fetchChanges } from "./core-api.ts";
 import { type DiffLine, type Hunk, hunksOf } from "./diff-lines.ts";
-import { Merge } from "./merge.tsx";
+import { Checking, Merge } from "./merge.tsx";
 import { Notice } from "./notice.tsx";
 import { mark, markOf } from "./reading-marks.ts";
 import { useGitHub } from "./use-github.ts";
@@ -32,7 +32,7 @@ export const Changes = memo(function Changes({ pullRequest, ...props }: Props) {
 type AskedProps = Props & { pullRequest: number };
 
 function Asked({ core, project, pullRequest, isReady }: AskedProps) {
-	const { changes, failed, onRead } = useChanges(core, project, pullRequest);
+	const { changes, failed, hasMark, onRead } = useChanges(core, project, pullRequest);
 	const url = `https://github.com/${project}/pull/${pullRequest}/files`;
 
 	return (
@@ -47,6 +47,7 @@ function Asked({ core, project, pullRequest, isReady }: AskedProps) {
 					isReady={isReady}
 				/>
 			)}
+			{changes === undefined && isReady ? <Checking failed={failed} /> : null}
 			<section aria-label="Changes">
 				{failed ? (
 					<Notice isAlert>
@@ -55,13 +56,7 @@ function Asked({ core, project, pullRequest, isReady }: AskedProps) {
 							: "GitHub does not answer, so these changes may be out of date."}
 					</Notice>
 				) : null}
-				{changes === undefined ? (
-					<p className="py-2.5 text-soft">
-						Changes: {failed ? <GitHubLink url={url} /> : "asking GitHub…"}
-					</p>
-				) : (
-					<Shown changes={changes} url={url} onRead={onRead} />
-				)}
+				<Shown changes={changes} failed={failed} hasMark={hasMark} url={url} onRead={onRead} />
 			</section>
 		</>
 	);
@@ -90,49 +85,86 @@ function useChanges(core: Handshake | undefined, project: string, pullRequest: n
 		}
 	}
 
-	return { changes, failed, onRead };
+	return { changes, failed, hasMark: since !== null, onRead };
 }
 
-type ShownProps = { changes: AllChanges; url: string; onRead: () => void };
+type View = "new" | "all";
 
-// What is new since you last looked, or everything. A commit that comes while you read moves nothing: the choice shows.
-function Shown({ changes, url, onRead }: ShownProps) {
-	const { news, head } = changes;
-	const isCompared = news !== null && news !== "gone";
-	const [view, setView] = useState<"new" | "all">(isCompared ? "new" : "all");
+type ShownProps = {
+	// Undefined until GitHub answers.
+	changes: AllChanges | undefined;
+	failed: boolean;
+	// Whether you read a commit of it before, so there may be something new.
+	hasMark: boolean;
+	url: string;
+	onRead: () => void;
+};
+
+// What is new since you last looked, or everything. A commit that comes while you read keeps the view you are in.
+function Shown({ changes, failed, hasMark, url, onRead }: ShownProps) {
+	const [view, setView] = useState<View>();
+	const answer = changes?.news ?? null;
+	const news = answer === "gone" ? null : answer;
+
+	// Only the first answer chooses.
+	if (changes !== undefined && view === undefined) {
+		setView(news === null ? "all" : "new");
+	}
 
 	return (
 		<>
-			{news === "gone" ? (
-				<p className="pb-1.5 text-soft">
-					The last commit you read is no longer in this pull request, as after a rebase. So these
-					are all its changes.
+			{answer === "gone" ? (
+				<p className="mb-2 flex min-h-7.5 items-center text-soft">
+					The commit you last read is gone, as after a rebase. These are all the changes.
 				</p>
 			) : null}
-			{isCompared ? (
-				<SegmentedControl
-					aria-label="Changes to show"
-					className="mb-2 flex w-max max-w-full"
-					value={view}
-					onValueChange={(value) => setView(value === "all" ? "all" : "new")}
-				>
-					<SegmentedControlIndicator />
-					<SegmentedControlItem value="new">Since you last looked</SegmentedControlItem>
-					<SegmentedControlItem value="all">All changes</SegmentedControlItem>
-				</SegmentedControl>
+			{answer !== "gone" && (hasMark || news !== null) ? (
+				<Choice
+					view={news === null ? "all" : (view ?? "all")}
+					hasNews={news !== null}
+					onView={setView}
+				/>
 			) : null}
-			{isCompared && view === "new" ? (
+			{changes === undefined ? (
+				// As tall as the summary that replaces it.
+				<p className="flex gap-3 py-1.75 pr-2 pl-7">
+					<span className="font-semibold">Changes</span>
+					<span className="text-soft">{failed ? <GitHubLink url={url} /> : "asking GitHub…"}</span>
+				</p>
+			) : (
 				<Files
-					view="new"
-					{...sizeOf(news)}
-					news={news}
-					url={`${url}/${news.from}..${head}`}
+					{...(news !== null && view === "new"
+						? {
+								view,
+								...sizeOf(news),
+								news,
+								url: `${url}/${news.from}..${changes.head}`,
+							}
+						: { view: "all", ...changes, news: null, url })}
 					onRead={onRead}
 				/>
-			) : (
-				<Files view="all" {...changes} news={null} url={url} onRead={onRead} />
 			)}
 		</>
+	);
+}
+
+type ChoiceProps = { view: View; hasNews: boolean; onView: (view: View) => void };
+
+// Shows before GitHub answers, and when nothing is new, so nothing below it moves.
+function Choice({ view, hasNews, onView }: ChoiceProps) {
+	return (
+		<SegmentedControl
+			aria-label="Changes to show"
+			className="mb-2 flex w-max max-w-full"
+			value={view}
+			onValueChange={(value) => onView(value === "all" ? "all" : "new")}
+		>
+			<SegmentedControlIndicator />
+			<SegmentedControlItem value="new" disabled={!hasNews}>
+				Since you last looked
+			</SegmentedControlItem>
+			<SegmentedControlItem value="all">All changes</SegmentedControlItem>
+		</SegmentedControl>
 	);
 }
 

@@ -253,6 +253,25 @@ describe("the changes of a pull request", () => {
 			expect(filesShown()).toEqual(["src/fix.ts"]);
 		});
 
+		it("offer the choice before GitHub answers, and keep it when nothing is new", async () => {
+			await readOne();
+			render(null);
+			render(8);
+
+			const isOff = () =>
+				[...document.querySelectorAll('[role="radio"]')].map(
+					(item) => item.getAttribute("aria-disabled") === "true" || item.hasAttribute("disabled"),
+				);
+
+			expect(text()).toContain("asking GitHub…");
+			expect(isOff()).toEqual([true, false]);
+
+			await wait(300);
+
+			expect(text()).toContain("1 file+12−3");
+			expect(isOff()).toEqual([true, false]);
+		});
+
 		it("are all changes when the commit you read is gone, and say why", async () => {
 			await show([file()], { news: "gone" });
 			unfold("Changes");

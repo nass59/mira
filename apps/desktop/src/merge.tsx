@@ -97,6 +97,16 @@ export function Merge({ core, project, pullRequest, head, commitCount, isReady }
 	);
 }
 
+// As tall as the button, so nothing below moves when GitHub answers.
+const ROW = "flex min-h-9 items-center text-soft";
+
+// Holds the place of the button until GitHub says if there is one.
+export const Checking = ({ failed }: { failed: boolean }) => (
+	<p className={ROW}>
+		{failed ? "Mira can't check right now if it can be merged." : "Checking if it can be merged…"}
+	</p>
+);
+
 const BUTTON =
 	"h-9 w-max rounded-full border-0 bg-hover px-4.5 font-semibold inset-ring inset-ring-line hover:bg-panel aria-disabled:text-soft";
 
@@ -137,16 +147,16 @@ type OfferProps = Omit<Props, "head" | "isReady"> & {
 };
 
 function Offer({ core, project, pullRequest, commitCount, seen, status, onMerge }: OfferProps) {
-	const { answer: offer } = useGitHub(fetchMergeOffer, core, project, pullRequest);
+	const { answer: offer, failed } = useGitHub(fetchMergeOffer, core, project, pullRequest);
 	const isMerging = status === "merging";
 
 	if (offer === undefined) {
-		return null;
+		return <Checking failed={failed} />;
 	}
 
 	// A merge on its way keeps its dialog. After one that failed, the reason is already above.
 	if (!isMerging && offer.blocker !== null && status === "idle") {
-		return <p className="text-soft">Mira can't merge it now. {offer.blocker}</p>;
+		return <p className={ROW}>Mira can't merge it now. {offer.blocker}</p>;
 	}
 
 	return offer.method === null ? null : (
