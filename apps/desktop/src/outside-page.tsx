@@ -34,8 +34,8 @@ export function OutsidePage({ core, work, colour = "project-other", now, onNext 
 	const between = useMemo(
 		() => (
 			<>
-				<Reviews core={core} project={project} pullRequest={pullRequest} />
 				<Description core={core} project={project} pullRequest={pullRequest} />
+				<Reviews core={core} project={project} pullRequest={pullRequest} />
 			</>
 		),
 		[core, project, pullRequest],
