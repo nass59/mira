@@ -5,6 +5,7 @@ import { Dialog, DialogClose, DialogContent, DialogTitle } from "@ui-sdk/react/d
 import { type ComponentProps, type ReactNode, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Answer } from "./answer.tsx";
+import { AskForChanges } from "./ask-for-changes.tsx";
 import { Changes } from "./changes.tsx";
 import { fetchDetail } from "./core-api.ts";
 import { CopyCommand } from "./copy-command.tsx";
@@ -166,12 +167,15 @@ export function TaskPage({
 				now={now}
 				answer={<Answer core={core} aTry={task.latest} />}
 				changes={
-					<Changes
-						core={core}
-						project={task.project}
-						pullRequest={task.latest.pullRequest}
-						isReady={task.latest.state === "review" && task.latest.needsYou}
-					/>
+					<>
+						<Changes
+							core={core}
+							project={task.project}
+							pullRequest={task.latest.pullRequest}
+							isReady={task.latest.state === "review" && task.latest.needsYou}
+						/>
+						<AskForChanges core={core} aTry={task.latest} />
+					</>
 				}
 			/>
 		</article>
@@ -233,7 +237,7 @@ type StoryProps = {
 	now: number;
 	// Where you answer its question.
 	answer?: ReactNode;
-	// What its pull request changes.
+	// What its pull request changes, and where you ask for more.
 	changes?: ReactNode;
 };
 

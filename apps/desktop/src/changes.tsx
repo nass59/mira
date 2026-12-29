@@ -61,7 +61,7 @@ function Asked({ core, project, pullRequest, isReady }: AskedProps) {
 	);
 }
 
-const SUMMARY =
+export const SUMMARY =
 	"flex items-baseline gap-3 rounded-md px-2 py-1.75 before:w-2 before:flex-none before:text-soft before:content-['›'] hover:bg-hover [details[open]>&]:before:rotate-90";
 
 // Folded, so hundreds of files don't push away what happened.

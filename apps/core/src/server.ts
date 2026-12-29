@@ -13,6 +13,7 @@ type Options = {
 	changes: ChangesOf;
 	previews: PreviewsOf;
 	answer: AnswerTo;
+	revise: AnswerTo;
 	merges: Merges;
 	heartbeatMs?: number;
 };
@@ -27,6 +28,7 @@ export function createHandler({
 	changes,
 	previews,
 	answer,
+	revise,
 	merges,
 	heartbeatMs = 5_000,
 }: Options): Handler {
@@ -51,6 +53,10 @@ export function createHandler({
 				case "answers":
 					return actionResponse(request, answerSchema, (given) =>
 						answer(project, Number(number), given),
+					);
+				case "revisions":
+					return actionResponse(request, answerSchema, (given) =>
+						revise(project, Number(number), given),
 					);
 				case "merges":
 					return actionResponse(request, mergeSchema, (given) =>
@@ -111,8 +117,8 @@ const PULL_REQUEST = /^\/(changes|previews|merges)\/([\w.-]+\/[\w.-]+)\/(\d+)$/;
 
 type Question = (project: string, pullRequest: number) => Promise<unknown>;
 
-// `/answers/owner/repo/7` for an issue, `/merges/owner/repo/12` for a pull request.
-const ACTION = /^\/(answers|merges)\/([\w.-]+\/[\w.-]+)\/(\d+)$/;
+// `/answers/owner/repo/7` for an issue, `/revisions/owner/repo/12` and `/merges/owner/repo/12` for a pull request.
+const ACTION = /^\/(answers|revisions|merges)\/([\w.-]+\/[\w.-]+)\/(\d+)$/;
 
 type Schema<T> = {
 	safeParse: (body: unknown) => { success: true; data: T } | { success: false };

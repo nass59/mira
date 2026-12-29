@@ -68,6 +68,18 @@ export async function sendAnswer(
 	return sentSchema.parse(await get(core, `/answers/${project}/${issue}`, init));
 }
 
+// Comments on the pull request, which starts a change round.
+export async function sendRevision(
+	core: Handshake,
+	project: string,
+	pullRequest: number,
+	request: Answer,
+): Promise<Sent> {
+	const init = { method: "POST", body: JSON.stringify(request) };
+
+	return sentSchema.parse(await get(core, `/revisions/${project}/${pullRequest}`, init));
+}
+
 export async function sendMerge(
 	core: Handshake,
 	project: string,
