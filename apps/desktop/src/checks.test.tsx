@@ -7,6 +7,7 @@ import { Checks } from "./checks.tsx";
 
 const FAILED = { name: "CI / test", state: "failed", url: "https://ci.example.com/1" } as const;
 const PASSED = { name: "CI / lint", state: "passed", url: "https://ci.example.com/2" } as const;
+const SKIPPED = { name: "CI / deploy", state: "skipped", url: null } as const;
 const RUNNING = { name: "CodeRabbit", state: "running", url: null } as const;
 
 let root: Root;
@@ -42,6 +43,9 @@ async function show(state: TryState | PullRequestState = "ci_failed") {
 }
 
 const text = () => document.body.textContent;
+const colour = () =>
+	document.querySelector("svg")?.parentElement?.className ??
+	document.querySelector("summary span span")?.className;
 const folded = () => document.querySelector("details")?.textContent;
 const links = () => [...document.querySelectorAll("a")].map((link) => link.getAttribute("href"));
 
@@ -51,20 +55,34 @@ describe("the checks of a pull request", () => {
 		await show();
 
 		expect(folded()).toBe("1 passedPassedCI / lint ↗");
-		expect(text()).toBe(`Checks1 failed, 1 runningFailedCI / test ↗RunningCodeRabbit${folded()}`);
+		expect(text()).toBe(
+			`Checks1/3 passed, 1 failed, 1 runningFailedCI / test ↗RunningCodeRabbit${folded()}`,
+		);
 		expect(links()).toEqual([FAILED.url, PASSED.url]);
+	});
+
+	it.each([
+		["red once one failed", [FAILED, RUNNING, PASSED], "1/3 passed", "text-bad"],
+		["blue while one runs", [RUNNING, PASSED], "1/2 passed", "text-work"],
+		["green once all passed", [PASSED, SKIPPED], "1/1 passed", "text-ok"],
+	])("are %s", async (_, checks, count, look) => {
+		give(checks);
+		await show();
+
+		expect(text()).toContain(`Checks${count}`);
+		expect(colour()).toContain(look);
 	});
 
 	it("follow one that runs", async () => {
 		give([RUNNING]);
 		await show("ci");
 
-		expect(text()).toBe("Checks1 runningRunningCodeRabbit");
+		expect(text()).toBe("Checks0/1 passed, 1 runningRunningCodeRabbit");
 
 		give([{ ...RUNNING, state: "passed" }]);
 		await wait(30_000);
 
-		expect(text()).toBe("Checks1 passedPassedCodeRabbit");
+		expect(text()).toBe("Checks1/1 passedPassedCodeRabbit");
 	});
 
 	it("never say that they passed while GitHub does not answer", async () => {
@@ -86,6 +104,8 @@ describe("the checks of a pull request", () => {
 		give([PASSED], 130);
 		await wait(30_000);
 
+		expect(text()).toContain("Checks1/130 passed");
+		expect(colour()).toContain("text-soft");
 		expect(text()).toContain("Mira lists only 1 of the 130 checks.");
 		expect(links()).toContain("https://github.com/acme/shop/pull/8/checks");
 	});

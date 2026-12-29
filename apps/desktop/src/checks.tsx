@@ -1,7 +1,9 @@
 import type { Checks as AllChecks, PullRequestState, TryState } from "@mira/contract/api";
 import type { Handshake } from "@mira/contract/handshake";
+import type { ReactNode } from "react";
 import { SUMMARY } from "./changes.tsx";
 import { fetchChecks } from "./core-api.ts";
+import { Glyph, type Icon } from "./state-icon.tsx";
 import { TONES } from "./tones.ts";
 import { useGitHub } from "./use-github.ts";
 
@@ -61,7 +63,7 @@ function Asked({ core, project, pullRequest, state }: Props & { pullRequest: num
 }
 
 // As tall as the summary that replaces it.
-const Line = ({ text }: { text: string }) => (
+const Line = ({ text }: { text: ReactNode }) => (
 	<p className="flex gap-3 py-1.75 pr-2 pl-7">
 		<span className="font-semibold">Checks</span>
 		<span className="text-soft">{text}</span>
@@ -74,16 +76,17 @@ function Listed({ of: { total, checks }, url }: { of: AllChecks; url: string }) 
 	const isOver = ({ state }: Check) => state === "passed" || state === "skipped";
 	const over = checks.filter(isOver);
 	const left = checks.filter((check) => !isOver(check));
+	const result = <Result of={checks} total={total} />;
 
 	return (
 		<>
-			{left.length === 0 ? null : <Line text={countsOf(left)} />}
+			{left.length === 0 ? null : <Line text={result} />}
 			<Rows of={left} />
 			{over.length === 0 ? null : (
 				<details>
 					<summary className={SUMMARY}>
 						{left.length === 0 ? <h2 className="font-semibold">Checks</h2> : null}
-						<span className="text-soft">{countsOf(over)}</span>
+						<span className="text-soft">{left.length === 0 ? result : countsOf(over)}</span>
 					</summary>
 					<Rows of={over} />
 				</details>
@@ -106,6 +109,37 @@ const STATES = {
 	passed: { label: "Passed", tone: TONES.ok },
 	skipped: { label: "Skipped", tone: "text-soft" },
 };
+
+// Such as "1/2 passed, 1 failed", in the colour of the worst one. One that was skipped had nothing to pass.
+function Result({ of: checks, total }: { of: Check[]; total: number }) {
+	const passed = checks.filter(({ state }) => state === "passed").length;
+	const others = countsOf(checks.filter(({ state }) => state !== "passed"));
+	const toPass = total - checks.filter(({ state }) => state === "skipped").length;
+	const look = lookOf(checks, passed === toPass);
+
+	return (
+		<>
+			<span className={`inline-flex items-center gap-1.5 align-top ${look.tone}`}>
+				{look.icon === null ? null : <Glyph of={look.icon} />}
+				{passed}/{toPass} passed
+			</span>
+			{others === "" ? null : `, ${others}`}
+		</>
+	);
+}
+
+function lookOf(checks: Check[], isAll: boolean): { icon: Icon | null; tone: string } {
+	if (checks.some(({ state }) => state === "failed")) {
+		return { icon: "ci_failed", tone: TONES.bad };
+	}
+
+	if (checks.some(({ state }) => state === "running")) {
+		return { icon: "ci", tone: TONES.work };
+	}
+
+	// Not green when Mira lists only some of them, as it can't tell about the others.
+	return isAll ? { icon: "done", tone: TONES.ok } : { icon: null, tone: "text-soft" };
+}
 
 // Such as "1 failed, 5 passed".
 function countsOf(checks: Check[]): string {

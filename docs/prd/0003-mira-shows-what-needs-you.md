@@ -44,7 +44,7 @@ When nothing waits, one line says "All clear. Nothing needs you." If something i
 - Home and History show the list on the left and the chosen task on the right. The first waiting task is already open.
 - One main button opens the right GitHub page, such as "Review PR #391".
 - Below the factory's question, a text box sends your answer to the issue and lets the factory start it again.
-- An open pull request lists its checks: each one that failed or still runs by name, with a link to its log, and the others folded behind their count.
+- An open pull request says how many of its checks passed, such as "1/2 passed": green once all did, blue while one runs, red once one failed. It lists each one that failed or still runs by name, with a link to its log, and folds the others.
 - On a pull request that is ready, Merge asks you to confirm, then merges the commit you saw with a method the project allows. If something blocks it, Mira says what.
 - On a pull request of the factory that waits for you, "Ask for changes" sends your text to the factory, which starts a change round.
 - "Snooze" quiets anything that waits for you until tomorrow at 9:00, until Monday at 9:00, or until something changes. It leaves Waiting for you and the Dock count, but `⌘K` and History still find it. It comes back early if what it asks of you changes. When its time is over it comes back and notifies you once. "Wake" brings it back by hand.
