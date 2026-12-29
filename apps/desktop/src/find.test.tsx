@@ -2,8 +2,9 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { Find } from "./find.tsx";
 import { Mira } from "./test-mira.tsx";
-import { at, aTry, githubAt, projectsOf } from "./test-tries.ts";
+import { at, aTry, githubAt, outsideWork, projectsOf } from "./test-tries.ts";
 
 let root: Root;
 
@@ -21,7 +22,10 @@ beforeEach(() => {
 	];
 	const rest = {
 		queue: [],
-		outside: [],
+		outside: [
+			outsideWork(),
+			outsideWork({ pullRequest: 45, title: "Try themes", issues: [], state: "draft" }),
+		],
 		unread: [],
 		factoryOn: true,
 		problems: [],
@@ -90,9 +94,17 @@ const found = () =>
 			(option) => option.closest('[role="dialog"]') !== null && option.closest("[hidden]") === null,
 		)
 		.map(({ textContent }) => textContent.trim());
+const groups = () =>
+	[...document.querySelectorAll('[role="dialog"] [role="group"]')]
+		.filter((group) => group.closest("[hidden]") === null)
+		.map(
+			(group) => document.getElementById(group.getAttribute("aria-labelledby") ?? "")?.textContent,
+		);
 const highlighted = () =>
 	document.querySelector('[data-slot="command-item"][data-highlighted]')?.textContent;
 const opened = () => document.querySelector('[aria-label="Opened task"] h1')?.textContent;
+const openedPullRequest = () =>
+	document.querySelector('[aria-label="Opened pull request"] h1')?.textContent;
 const screen = () => document.querySelector('nav [aria-current="page"]')?.textContent;
 const project = () =>
 	document.querySelector('aside [role="option"][aria-selected="true"]')?.textContent;
@@ -108,6 +120,32 @@ describe("the menu that finds anything", () => {
 
 		expect(found()).toHaveLength(1);
 		expect(found()[0]).toContain("Export notes");
+	});
+
+	it.each([
+		{ query: "shortcuts", by: "its title" },
+		{ query: "44", by: "its number" },
+		{ query: "#41", by: "the issue it closes" },
+	])("finds a pull request outside the factory by $by, and opens it", async ({ query }) => {
+		await find(query);
+
+		expect(found()).toHaveLength(1);
+		expect(groups()).toEqual(["Outside the factory"]);
+
+		await press("Enter");
+
+		expect([isOpen(), screen()]).toEqual([false, "Home2 waiting"]);
+		expect(openedPullRequest()).toBe("Add shortcuts");
+	});
+
+	it("opens a draft, past the project you chose", async () => {
+		await find("web");
+		await press("Enter");
+		await find("themes");
+		await press("Enter");
+
+		expect(project()).toBe("All projects");
+		expect(openedPullRequest()).toBe("Try themes");
 	});
 
 	it("prefers the whole issue number to a part of one", async () => {
@@ -128,7 +166,7 @@ describe("the menu that finds anything", () => {
 		await find("share");
 		await press("Enter");
 
-		expect([isOpen(), screen(), opened()]).toEqual([false, "Home1 waiting", "Share notes"]);
+		expect([isOpen(), screen(), opened()]).toEqual([false, "Home2 waiting", "Share notes"]);
 
 		await find("export");
 		await press("Enter");
@@ -205,12 +243,35 @@ describe("the menu that finds anything", () => {
 		await press("Escape");
 		await press("ArrowDown");
 
-		expect(opened()).toBe("Share notes");
+		expect(openedPullRequest()).toBe("Add shortcuts");
 	});
 
 	it("opens from the sidebar", async () => {
 		act(() => button("Find")?.click());
 
 		expect(isOpen()).toBe(true);
+	});
+
+	it("has no heading for pull requests outside the factory when there are none", () => {
+		const none = () => {};
+
+		act(() =>
+			root.render(
+				<Find
+					tasks={[]}
+					outside={[]}
+					projects={[]}
+					colours={new Map()}
+					onScreen={none}
+					onProject={none}
+					onTask={none}
+					onOutside={none}
+				/>,
+			),
+		);
+		act(() => button("Find")?.click());
+
+		expect(isOpen()).toBe(true);
+		expect(document.body.textContent).not.toContain("Outside the factory");
 	});
 });

@@ -41,8 +41,8 @@ const MAIN = [
 	"panes:gap-2 panes:overflow-hidden panes:rounded-none panes:border-0 panes:bg-transparent panes:p-0",
 ].join(" ");
 
-// `task` is the key of the one to start on, `announced` what a notification took you to, and `visit` counts the times
-// you went somewhere.
+// `task` is the key of the one to start on, `announced` what a notification or ⌘K took you to, and `visit` counts
+// the times you went somewhere.
 type Place = { task?: string; announced?: Announced; visit: number };
 
 export function Screens({ core, status, snapshot, now, clicked, preferences, onRemember }: Props) {
@@ -87,7 +87,8 @@ export function Screens({ core, status, snapshot, now, clicked, preferences, onR
 		setPlace({ task: task.key, visit: visit + 1 });
 	}
 
-	const goToAnnounced = useEffectEvent((about: Announced) => {
+	// Home shows it even if it is in none of its lists.
+	function goToAnnounced(about: Announced) {
 		const isTask = tasks.some(({ key }) => key === about.key);
 		const isHidden = hidden.includes(about.project);
 
@@ -95,11 +96,13 @@ export function Screens({ core, status, snapshot, now, clicked, preferences, onR
 		setOpened(isTask && isHidden ? about.key : null);
 		onRemember({ screen: "home", project: project === about.project ? project : null });
 		setPlace({ task: about.key, announced: about, visit: visit + 1 });
-	});
+	}
+
+	const onClicked = useEffectEvent(goToAnnounced);
 
 	useEffect(() => {
 		if (clicked !== undefined) {
-			goToAnnounced(clicked);
+			onClicked(clicked);
 		}
 	}, [clicked]);
 
@@ -127,6 +130,9 @@ export function Screens({ core, status, snapshot, now, clicked, preferences, onR
 						screen={screen}
 						onScreen={setScreen}
 						onTask={goToTask}
+						onOutside={(work) =>
+							goToAnnounced({ key: outsideKey(work), project: work.project, title: work.title })
+						}
 						tries={tries}
 						tasks={tasks}
 						projects={projects}
@@ -257,7 +263,7 @@ function Shown({
 	}
 }
 
-// Outside work is asked for by its notification, so it shows even if its project is hidden or it was merged since.
+// Outside work is asked for by its notification or in ⌘K, so it shows even if its project is hidden or it was merged since.
 function outsideAnnounced(
 	announced: Announced | undefined,
 	{ tasks, snapshot }: Pick<ShownProps, "tasks" | "snapshot">,

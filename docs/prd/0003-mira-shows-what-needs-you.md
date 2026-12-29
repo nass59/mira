@@ -49,7 +49,7 @@ When nothing waits, one line says "All clear. Nothing needs you." If something i
 - A pull request outside the factory shows its description above its changes, folded when it is long. Mira says when there is none, and when it can't read it.
 - On a pull request that is ready, Merge asks you to confirm, then merges the commit you saw with a method the project allows. If something blocks it, Mira says what.
 - On a pull request of the factory that waits for you, "Ask for changes" sends your text to the factory, which starts a change round.
-- "Snooze" quiets anything that waits for you until tomorrow at 9:00, until Monday at 9:00, or until something changes. It leaves Waiting for you and the Dock count, but `⌘K` and History still find it. It comes back early if what it asks of you changes. When its time is over it comes back and notifies you once. "Wake" brings it back by hand.
+- "Snooze" quiets anything that waits for you until tomorrow at 9:00, until Monday at 9:00, or until something changes. It leaves Waiting for you and the Dock count, but `⌘K` still finds it, and History does too if it is a task. It comes back early if what it asks of you changes. When its time is over it comes back and notifies you once. "Wake" brings it back by hand.
 - A task shows all its tries on one timeline, with their total cost.
 - In a narrow window, the task takes the full width, as today. World opens a task over the island, as today.
 - The window first opens 1360 px wide instead of 1200, to give reports room.
@@ -58,25 +58,25 @@ When nothing waits, one line says "All clear. Nothing needs you." If something i
 
 | Key | Does |
 | --- | --- |
-| `⌘K` | Finds tasks by title, issue or pull request number, plus projects and screens. It ignores the project filter |
+| `⌘K` | Finds tasks and your open pull requests outside the factory, by title, issue or pull request number, plus projects and screens. It ignores the project filter, and also finds what is snoozed or in a hidden project |
 | `⌘1` `⌘2` `⌘3` | Home, World, History |
 | `↑` `↓` | Move through the list |
 | `Enter` | Open the main GitHub link |
 | `S` | Snooze what is open, or wake it |
 | `Esc` | Close the menu, or go back in a narrow window |
 
-History also gets four filters: All, Merged, Waiting and Failed. Everything works with the mouse too.
+History lists every task of the visible projects, and nothing from outside the factory. It also gets four filters: All, Merged, Waiting and Failed. Everything works with the mouse too.
 
 ### Outside work
 
 - Your own open pull requests appear in Home, marked "Outside the factory". They show the title, issue, CI result and age.
-- They have no steps or cost, so World, History and all costs leave them out.
+- They have no steps or cost, so World, History and all costs leave them out. `⌘K` finds them, and opens their page in Home.
 - An issue in Up next that already has one shows "Already has PR #435". The factory doesn't check for this, so it could do the same work twice.
 
 ### Projects
 
 - A project appears if the factory worked on it, or if you own it and it had a push in the last 30 days. One with your open pull request stays.
-- You can hide a project. It leaves every screen, the Dock count and notifications, but `⌘K` still finds its tasks.
+- You can hide a project. It leaves every screen, the Dock count and notifications, but `⌘K` still finds its tasks and your open pull requests there.
 - A collapsed "Hidden" group shows how many things wait there, so nothing disappears completely.
 - "Spent today" and "Tries today" still count hidden projects, because the factory's daily limit does.
 

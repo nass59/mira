@@ -99,7 +99,7 @@ Closing the window hides Mira, so notifications go on. <kbd>⌘</kbd><kbd>Q</kbd
 
 | Key | Does |
 | --- | --- |
-| <kbd>⌘</kbd><kbd>K</kbd> | Find a task, project or screen |
+| <kbd>⌘</kbd><kbd>K</kbd> | Find a task, pull request, project or screen |
 | <kbd>⌘</kbd><kbd>1</kbd> <kbd>⌘</kbd><kbd>2</kbd> <kbd>⌘</kbd><kbd>3</kbd> | Go to Home, World or History |
 | <kbd>↑</kbd> <kbd>↓</kbd> | Move through the list |
 | <kbd>Enter</kbd> | Open the task's main link on GitHub |
