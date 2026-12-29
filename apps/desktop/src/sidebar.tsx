@@ -26,7 +26,7 @@ type Props = {
 	onHide: (project: string) => void;
 	onShow: (project: string) => void;
 	// Undefined while Mira opens.
-	snapshot: Pick<Snapshot, "github" | "factoryOn" | "outside"> | undefined;
+	snapshot: Snapshot | undefined;
 	project: string | null;
 	onProject: (project: string | null) => void;
 	colours: ReadonlyMap<string, string>;
@@ -125,7 +125,7 @@ export function Sidebar({
 			) : (
 				<>
 					<Today tries={tries} project={project} colours={colours} now={now} />
-					<StatusLine github={snapshot.github} factoryOn={snapshot.factoryOn} now={now} />
+					<StatusLine facts={snapshot} now={now} />
 				</>
 			)}
 		</aside>

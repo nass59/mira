@@ -1,18 +1,11 @@
 import type { GitHubStatus } from "@mira/contract/api";
-import {
-	Popover,
-	PopoverContent,
-	PopoverDescription,
-	PopoverTitle,
-	PopoverTrigger,
-} from "@ui-sdk/react/popover";
-import { CopyCommand } from "./copy-command.tsx";
+import { Dialog, DialogTrigger } from "@ui-sdk/react/dialog";
+import { useState } from "react";
 import { moment } from "./format.ts";
+import { type Facts, Setup, showsNothing } from "./setup.tsx";
 
 // Mira asks every 30 seconds, so a shorter silence is a hiccup.
 const SILENT_AFTER_MS = 2 * 60_000;
-
-type Props = { github: GitHubStatus; now: number };
 
 // "checking" is before the first answer.
 export function freshnessOf(
@@ -29,12 +22,20 @@ export function freshnessOf(
 export const lastChecked = ({ answeredAt }: GitHubStatus, now: number, subject = "Last") =>
 	answeredAt === null ? "No answer yet" : `${subject} checked ${moment(answeredAt, now)}`;
 
-export function StatusLine({ github, factoryOn, now }: Props & { factoryOn: boolean }) {
+// Opens the setup check, which also opens by itself, once, when Mira has nothing to show without it.
+export function StatusLine({ facts, now }: { facts: Facts; now: number }) {
+	const { github, factoryOn } = facts;
 	const freshness = freshnessOf(github, now);
+	// Undefined until it first opens. It stays open once the problem is fixed, so you see that it is.
+	const [isOpen, setIsOpen] = useState<boolean>();
+
+	if (isOpen === undefined && showsNothing(facts)) {
+		setIsOpen(true);
+	}
 
 	return (
-		<Popover>
-			<PopoverTrigger
+		<Dialog open={isOpen ?? false} onOpenChange={setIsOpen}>
+			<DialogTrigger
 				className="grid h-auto flex-none justify-start justify-items-start gap-0 rounded-md border-0 bg-transparent px-2.5 py-1.5 text-start text-sm font-normal text-soft shadow-none hover:bg-hover data-[tone=warn]:bg-warn-wash data-[tone=warn]:text-warn [&>:not(:first-child)]:ml-4.5"
 				data-tone={freshness === "silent" ? "warn" : undefined}
 			>
@@ -52,45 +53,8 @@ export function StatusLine({ github, factoryOn, now }: Props & { factoryOn: bool
 						<span>{lastChecked(github, now)}</span>
 					</>
 				) : null}
-			</PopoverTrigger>
-			<PopoverContent side="top" align="start">
-				<PopoverTitle className="text-sm font-medium text-soft">Factory and GitHub</PopoverTitle>
-				<Why github={github} factoryOn={factoryOn} now={now} />
-			</PopoverContent>
-		</Popover>
-	);
-}
-
-export function Why({ github, factoryOn, now }: Props & { factoryOn: boolean }) {
-	return (
-		<>
-			<PopoverDescription>
-				{factoryOn
-					? "A factory is running. Mira can't tell for which project."
-					: "The factory is off, so labelled issues don't start."}
-			</PopoverDescription>
-			{factoryOn ? null : <CopyCommand command="factory dev" />}
-			<WhyGitHub github={github} now={now} />
-		</>
-	);
-}
-
-function WhyGitHub({ github, now }: Props) {
-	if (freshnessOf(github, now) !== "silent") {
-		return (
-			<p className="text-sm text-soft">
-				Mira asks GitHub about your pull requests and issues every 30 seconds.
-			</p>
-		);
-	}
-
-	return (
-		<>
-			<p className="text-sm text-soft">
-				{github.problem?.text ?? "Mira has no news from GitHub."} Until GitHub answers, titles and
-				what waits for you may be out of date.
-			</p>
-			{github.problem === null ? null : <CopyCommand command={github.problem.command} />}
-		</>
+			</DialogTrigger>
+			<Setup facts={facts} />
+		</Dialog>
 	);
 }
