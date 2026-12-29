@@ -1,9 +1,10 @@
 import { timingSafeEqual } from "node:crypto";
-import { answerSchema } from "@mira/contract/api";
+import { answerSchema, mergeSchema } from "@mira/contract/api";
 import type { AnswerTo } from "./answers.ts";
 import type { ChangesOf } from "./changes.ts";
 import type { FactoryLogs } from "./factory-logs.ts";
 import type { PreviewsOf } from "./github.ts";
+import type { Merges } from "./merges.ts";
 
 type Options = {
 	token: string;
@@ -12,6 +13,7 @@ type Options = {
 	changes: ChangesOf;
 	previews: PreviewsOf;
 	answer: AnswerTo;
+	merges: Merges;
 	heartbeatMs?: number;
 };
 
@@ -25,9 +27,11 @@ export function createHandler({
 	changes,
 	previews,
 	answer,
+	merges,
 	heartbeatMs = 5_000,
 }: Options): Handler {
 	const expected = Buffer.from(token);
+	const questions: Record<string, Question> = { changes, previews, merges: merges.offer };
 
 	function hasToken(request: Request): boolean {
 		const header = request.headers.get("authorization")?.replace(/^Bearer /, "");
@@ -39,22 +43,29 @@ export function createHandler({
 	async function respond(request: Request): Promise<Response> {
 		const { pathname } = new URL(request.url);
 
-		// The only thing Mira can be told to do (ADR-0023).
+		// The only things Mira can be told to do (ADR-0023).
 		if (request.method === "POST") {
-			const [, project, issue] = ANSWER.exec(pathname) ?? [];
+			const [, action, project = "", number] = ACTION.exec(pathname) ?? [];
 
-			return project === undefined ? notFound() : answerResponse(request, answer, project, issue);
+			switch (action) {
+				case "answers":
+					return actionResponse(request, answerSchema, (given) =>
+						answer(project, Number(number), given),
+					);
+				case "merges":
+					return actionResponse(request, mergeSchema, (given) =>
+						merges.merge(project, Number(number), given),
+					);
+				default:
+					return notFound();
+			}
 		}
 
 		const asked = request.method === "GET" ? PULL_REQUEST.exec(pathname) : null;
 
 		return asked === null
 			? route(request, logs, heartbeatMs)
-			: gitHubResponse(
-					asked[1] === "previews" ? previews : changes,
-					asked[2] ?? "",
-					Number(asked[3]),
-				);
+			: gitHubResponse(questions[asked[1] ?? ""] ?? changes, asked[2] ?? "", Number(asked[3]));
 	}
 
 	return async (request, port) => {
@@ -95,27 +106,32 @@ export function createHandler({
 
 const TRY = "/tries/";
 
-// `/changes/owner/repo/12` or `/previews/owner/repo/12`. The name goes into a path of GitHub's API, so only its own characters pass.
-const PULL_REQUEST = /^\/(changes|previews)\/([\w.-]+\/[\w.-]+)\/(\d+)$/;
+// Such as `/changes/owner/repo/12`. The name goes into a path of GitHub's API, so only its own characters pass.
+const PULL_REQUEST = /^\/(changes|previews|merges)\/([\w.-]+\/[\w.-]+)\/(\d+)$/;
 
-// `/answers/owner/repo/7`
-const ANSWER = /^\/answers\/([\w.-]+\/[\w.-]+)\/(\d+)$/;
+type Question = (project: string, pullRequest: number) => Promise<unknown>;
 
-async function answerResponse(
+// `/answers/owner/repo/7` for an issue, `/merges/owner/repo/12` for a pull request.
+const ACTION = /^\/(answers|merges)\/([\w.-]+\/[\w.-]+)\/(\d+)$/;
+
+type Schema<T> = {
+	safeParse: (body: unknown) => { success: true; data: T } | { success: false };
+};
+
+async function actionResponse<T>(
 	request: Request,
-	answer: AnswerTo,
-	project: string,
-	issue: string | undefined,
+	schema: Schema<T>,
+	act: (given: T) => Promise<unknown>,
 ): Promise<Response> {
-	const given = answerSchema.safeParse(await request.json().catch(() => undefined));
+	const given = schema.safeParse(await request.json().catch(() => undefined));
 
 	return given.success
-		? Response.json(await answer(project, Number(issue), given.data))
-		: new Response("Not an answer", { status: 400 });
+		? Response.json(await act(given.data))
+		: new Response("Bad request", { status: 400 });
 }
 
 async function gitHubResponse(
-	ask: ChangesOf | PreviewsOf,
+	ask: Question,
 	project: string,
 	pullRequest: number,
 ): Promise<Response> {

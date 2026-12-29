@@ -43,6 +43,7 @@ const file = (more: Partial<ChangedFile> = {}): ChangedFile => ({
 });
 
 const changesOf = (files: ChangedFile[], more: Partial<AllChanges> = {}): AllChanges => ({
+	head: "one",
 	fileCount: files.length,
 	added: 12,
 	removed: 3,
@@ -53,7 +54,11 @@ const changesOf = (files: ChangedFile[], more: Partial<AllChanges> = {}): AllCha
 const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 
 const render = (pullRequest: number | null) =>
-	act(() => root.render(<Changes core={CORE} project="acme/shop" pullRequest={pullRequest} />));
+	act(() =>
+		root.render(
+			<Changes core={CORE} project="acme/shop" pullRequest={pullRequest} isReady={false} />,
+		),
+	);
 
 async function show(files: ChangedFile[], more: Partial<AllChanges> = {}) {
 	answer = () => Response.json(changesOf(files, more));

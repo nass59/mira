@@ -126,6 +126,9 @@ export function openGitHub({
 		refresh(project) {
 			const entry = entries.get(project);
 
+			// The list of your pull requests may name one of the project.
+			yours.askedAt = Number.NEGATIVE_INFINITY;
+
 			if (entry !== undefined) {
 				entry.askedAt = Number.NEGATIVE_INFINITY;
 			}
@@ -165,7 +168,7 @@ function statusOf(yours: Entry<unknown>, seen: [string, Entry<unknown>][]): GitH
 }
 
 // Safe: the fields stay unknown until checked. A failed command's error carries its exit code and output.
-const failureOf = (error: unknown) =>
+export const failureOf = (error: unknown) =>
 	(error ?? {}) as { code?: unknown; stdout?: unknown; stderr?: unknown };
 
 // Such as a trial on a made-up project: the snapshot lists it as unread.
@@ -217,19 +220,24 @@ export async function callGitHub(args: string[], timeout = 14_000): Promise<stri
 	return stdout;
 }
 
-const queryWithGh = (fields: string[]) =>
-	callGitHub(["graphql", ...fields.flatMap((field) => ["--raw-field", field])]);
+export const withFields = (path: string, fields: string[]) => [
+	path,
+	...fields.flatMap((field) => ["--raw-field", field]),
+];
 
-function askAbout(project: string, query: string): Promise<string> {
+// The arguments of `gh api` that ask this about a project.
+export function questionAbout(project: string, query: string): string[] {
 	const [owner = "", name = ""] = project.split("/");
 
-	return queryWithGh([`query=${query}`, `owner=${owner}`, `name=${name}`]);
+	return withFields("graphql", [`query=${query}`, `owner=${owner}`, `name=${name}`]);
 }
+
+const askAbout = (project: string, query: string) => callGitHub(questionAbout(project, query));
 
 const askWithGh = (project: string, branches: string[]) =>
 	askAbout(project, projectQuery(branches));
 
-const askYoursWithGh = () => queryWithGh([`query=${YOURS_QUERY}`]);
+const askYoursWithGh = () => callGitHub(withFields("graphql", [`query=${YOURS_QUERY}`]));
 
 export type PreviewsOf = (project: string, pullRequest: number) => Promise<Previews>;
 

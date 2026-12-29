@@ -6,6 +6,7 @@ import { openAnswers } from "./answers.ts";
 import { openChanges } from "./changes.ts";
 import { openFactoryLogs } from "./factory-logs.ts";
 import { openGitHub, openPreviews } from "./github.ts";
+import { openMerges } from "./merges.ts";
 import { createHandler } from "./server.ts";
 
 export const PORT = 51_234;
@@ -52,6 +53,7 @@ export function startCore(
 		changes: openChanges(call),
 		previews: openPreviews(askPreviews),
 		answer: openAnswers({ call: act, onSent: github.refresh }),
+		merges: openMerges({ call: act, onMerged: github.refresh }),
 	});
 
 	async function snapshot(): Promise<Snapshot> {

@@ -6,6 +6,7 @@ import { openAnswers } from "./answers.ts";
 import { openChanges } from "./changes.ts";
 import { openFactoryLogs } from "./factory-logs.ts";
 import { callGitHub, openGitHub, openPreviews } from "./github.ts";
+import { openMerges } from "./merges.ts";
 import { createHandler } from "./server.ts";
 
 // The packaged app's WebView, and the Vite dev server that `tauri dev` loads.
@@ -17,14 +18,16 @@ const FACTORY_HOME = process.env["FACTORY_HOME"] ?? join(homedir(), ".factory");
 const token = randomBytes(32).toString("base64url");
 const github = openGitHub();
 const logs = openFactoryLogs({ home: FACTORY_HOME, github });
+// Three calls in a row must end before the server's 30 seconds without a byte.
+const act = (args: string[]) => callGitHub(args, 9_000);
 const handler = createHandler({
 	token,
 	allowedOrigins: ALLOWED_ORIGINS,
 	logs,
 	changes: openChanges((path) => callGitHub([path])),
 	previews: openPreviews(),
-	// Three calls in a row must end before the server's 30 seconds without a byte.
-	answer: openAnswers({ call: (args) => callGitHub(args, 9_000), onSent: github.refresh }),
+	answer: openAnswers({ call: act, onSent: github.refresh }),
+	merges: openMerges({ call: act, onMerged: github.refresh }),
 });
 
 const server = Bun.serve({

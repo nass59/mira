@@ -3,48 +3,59 @@ import type { Handshake } from "@mira/contract/handshake";
 import { memo, type ReactNode, useState } from "react";
 import { fetchChanges } from "./core-api.ts";
 import { type DiffLine, type Hunk, hunksOf } from "./diff-lines.ts";
+import { Merge } from "./merge.tsx";
 import { Notice } from "./notice.tsx";
 import { useGitHub } from "./use-github.ts";
 
-type Props = { core: Handshake | undefined; project: string; pullRequest: number | null };
+type Props = {
+	core: Handshake | undefined;
+	project: string;
+	pullRequest: number | null;
+	// Whether it waits for your review, so that you may merge it.
+	isReady: boolean;
+};
 
-// What a pull request changes. Kept between ticks of the clock, as it may hold thousands of rows.
-export const Changes = memo(function Changes({ core, project, pullRequest }: Props) {
+// What a pull request changes, and the button that merges what you see here. Kept between ticks of the clock, as it may hold thousands of rows.
+export const Changes = memo(function Changes({ pullRequest, ...props }: Props) {
+	// Another pull request starts afresh.
 	return pullRequest === null ? null : (
-		<section aria-label="Changes">
-			{/* Another pull request starts afresh. */}
-			<Asked
-				key={`${project}#${pullRequest}`}
-				core={core}
-				project={project}
-				pullRequest={pullRequest}
-			/>
-		</section>
+		<Asked key={`${props.project}#${pullRequest}`} pullRequest={pullRequest} {...props} />
 	);
 });
 
 type AskedProps = Props & { pullRequest: number };
 
-function Asked({ core, project, pullRequest }: AskedProps) {
+function Asked({ core, project, pullRequest, isReady }: AskedProps) {
 	const { answer: changes, failed } = useGitHub(fetchChanges, core, project, pullRequest);
 	const url = `https://github.com/${project}/pull/${pullRequest}/files`;
 
 	return (
 		<>
-			{failed ? (
-				<Notice isAlert>
-					{changes === undefined
-						? "Mira can't get these changes from GitHub right now."
-						: "GitHub does not answer, so these changes may be out of date."}
-				</Notice>
-			) : null}
-			{changes === undefined ? (
-				<p className="py-2.5 text-soft">
-					Changes: {failed ? <GitHubLink url={url} /> : "asking GitHub…"}
-				</p>
-			) : (
-				<Files changes={changes} url={url} />
+			{changes === undefined ? null : (
+				<Merge
+					core={core}
+					project={project}
+					pullRequest={pullRequest}
+					head={changes.head}
+					isReady={isReady}
+				/>
 			)}
+			<section aria-label="Changes">
+				{failed ? (
+					<Notice isAlert>
+						{changes === undefined
+							? "Mira can't get these changes from GitHub right now."
+							: "GitHub does not answer, so these changes may be out of date."}
+					</Notice>
+				) : null}
+				{changes === undefined ? (
+					<p className="py-2.5 text-soft">
+						Changes: {failed ? <GitHubLink url={url} /> : "asking GitHub…"}
+					</p>
+				) : (
+					<Files changes={changes} url={url} />
+				)}
+			</section>
 		</>
 	);
 }
