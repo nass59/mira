@@ -107,6 +107,9 @@ it("shows what the pull request changes, with the keyboard alone", async () => {
 	expect(await changes.getByRole("listitem").count()).toBe(300);
 	expect(await changes.getByText("Added: ").count()).toBe(1_500);
 
+	// The lines of the diff are one stop, before the box.
+	await page.keyboard.press("Tab");
+	expect(await page.evaluate(() => document.activeElement?.ariaLabel)).toContain("Write a note");
 	await page.keyboard.press("Tab");
 	await page.keyboard.press("Space");
 	await changes.getByText("1 of 300 files reviewed").waitFor();

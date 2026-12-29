@@ -5,7 +5,7 @@ import { Dialog, DialogClose, DialogContent, DialogTitle } from "@ui-sdk/react/d
 import { type ComponentProps, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Answer } from "./answer.tsx";
-import { AskForChanges } from "./ask-for-changes.tsx";
+import { AskForChanges, requestKeyOf } from "./ask-for-changes.tsx";
 import { Changes } from "./changes.tsx";
 import { Checks, isOpen } from "./checks.tsx";
 import { fetchDetail } from "./core-api.ts";
@@ -13,6 +13,7 @@ import { CopyCommand } from "./copy-command.tsx";
 import { CrashGuard } from "./crash-guard.tsx";
 import { duration, projectName } from "./format.ts";
 import { IssueLink, MainLink, PullRequestLink } from "./github-links.tsx";
+import { NotesContext } from "./line-note.tsx";
 import { Markdown } from "./markdown.tsx";
 import { Notice } from "./notice.tsx";
 import { Previews } from "./previews.tsx";
@@ -187,7 +188,7 @@ export function TaskPage({
 				now={now}
 				answer={<Answer core={core} aTry={task.latest} />}
 				changes={
-					<>
+					<NotesContext value={requestKeyOf(task.latest)}>
 						<Checks
 							core={core}
 							project={task.project}
@@ -202,7 +203,7 @@ export function TaskPage({
 							between={reviews}
 						/>
 						<AskForChanges core={core} aTry={task.latest} />
-					</>
+					</NotesContext>
 				}
 			/>
 		</article>
