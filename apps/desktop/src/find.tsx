@@ -1,3 +1,4 @@
+import type { OutsideWork } from "@mira/contract/api";
 import type { Task } from "@mira/core/tasks";
 import {
 	Command,
@@ -19,6 +20,7 @@ import {
 import { useRef, useState } from "react";
 import { scoreOf } from "./find-match.ts";
 import { projectName } from "./format.ts";
+import { OUTSIDE, outsideKey, standingOf } from "./outside-view.ts";
 import { type Screen, SCREEN_NAMES, ScreenIcon, SCREENS } from "./screen-icon.tsx";
 import { StateIcon } from "./state-icon.tsx";
 import { Swatch } from "./swatch.tsx";
@@ -26,18 +28,22 @@ import { titleOf } from "./task-button.tsx";
 import { resultOf } from "./task-view.ts";
 
 type Props = {
-	// Of all projects, also the hidden ones.
+	// These two are of all projects, also the hidden ones.
 	tasks: Task[];
+	outside: OutsideWork[];
 	// Without the hidden ones.
 	projects: string[];
 	colours: ReadonlyMap<string, string>;
 	onScreen: (screen: Screen) => void;
 	onProject: (project: string | null) => void;
 	onTask: (task: Task) => void;
+	onOutside: (work: OutsideWork) => void;
 };
 
-// Finds tasks, projects and screens, from a button or with ⌘K.
-export function Find({ onScreen, onProject, onTask, ...found }: Props) {
+const WHAT = "Find a task, a pull request, a project or a screen";
+
+// Finds tasks, outside work, projects and screens, from a button or with ⌘K.
+export function Find({ onScreen, onProject, onTask, onOutside, ...found }: Props) {
 	const [isOpen, setIsOpen] = useState(false);
 	const before = useRef<Element | null>(null);
 
@@ -73,12 +79,13 @@ export function Find({ onScreen, onProject, onTask, ...found }: Props) {
 				className="top-[12vh] mt-0 w-[min(620px,calc(100%-2rem))] gap-0 overflow-hidden p-0"
 				finalFocus={() => focusAfter(before.current)}
 			>
-				<DialogTitle className="sr-only">Find a task, a project or a screen</DialogTitle>
+				<DialogTitle className="sr-only">{WHAT}</DialogTitle>
 				<Menu
 					{...found}
 					onScreen={thenClose(onScreen)}
 					onProject={thenClose(onProject)}
 					onTask={thenClose(onTask)}
+					onOutside={thenClose(onOutside)}
 					onEscape={() => setIsOpen(false)}
 				/>
 			</DialogContent>
@@ -106,11 +113,13 @@ const ASIDE = "ml-auto flex-none text-xs text-soft";
 // ponytail: every task is a row; show only the best matches once there are more than a few hundred.
 function Menu({
 	tasks,
+	outside,
 	projects,
 	colours,
 	onScreen,
 	onProject,
 	onTask,
+	onOutside,
 	onEscape,
 }: Props & { onEscape: () => void }) {
 	const [query, setQuery] = useState("");
@@ -138,7 +147,7 @@ function Menu({
 				<Lens />
 				<CommandInput
 					className="h-12 outline-none"
-					aria-label="Find a task, a project or a screen"
+					aria-label={WHAT}
 					placeholder="Title, issue or pull request number, project, screen"
 				/>
 			</div>
@@ -184,6 +193,15 @@ function Menu({
 						);
 					})}
 				</CommandGroup>
+				{/* Few, so before the tasks, which can be hundreds. */}
+				{outside.length === 0 ? null : (
+					<CommandGroup>
+						<CommandGroupLabel>{OUTSIDE}</CommandGroupLabel>
+						{outside.map((work) => (
+							<OutsideItem key={outsideKey(work)} work={work} onOutside={onOutside} />
+						))}
+					</CommandGroup>
+				)}
 				<CommandGroup>
 					<CommandGroupLabel>Tasks</CommandGroupLabel>
 					{ranked.map(({ task }) => (
@@ -218,6 +236,32 @@ function TaskItem({ task, onTask }: { task: Task; onTask: (task: Task) => void }
 			<span className={ASIDE}>
 				{projectName(project)} #{issue}
 				{latest.pullRequest === null ? null : `, PR #${latest.pullRequest}`}
+			</span>
+		</CommandItem>
+	);
+}
+
+type OutsideItemProps = { work: OutsideWork; onOutside: (work: OutsideWork) => void };
+
+function OutsideItem({ work, onOutside }: OutsideItemProps) {
+	const { project, pullRequest, title, issues } = work;
+	const { label, tone, icon } = standingOf(work);
+	const numbers = [...issues.map((issue) => `#${issue}`), `PR #${pullRequest}`];
+
+	return (
+		<CommandItem
+			className={ITEM}
+			value={outsideKey(work)}
+			label={title}
+			keywords={[`#${pullRequest}`, ...issues.map((issue) => `#${issue}`), projectName(project)]}
+			onSelect={() => onOutside(work)}
+		>
+			<span className="flex-none">
+				<StateIcon of={icon} tone={tone} />
+			</span>
+			<span className="min-w-0 truncate">{title}</span> <span className="sr-only">{label}</span>{" "}
+			<span className={ASIDE}>
+				{projectName(project)} {numbers.join(", ")}
 			</span>
 		</CommandItem>
 	);

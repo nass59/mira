@@ -17,7 +17,7 @@ import { Notice } from "./notice.tsx";
 import { PageTop, TaskPage, TITLE } from "./task-story.tsx";
 import { mainActionOf } from "./task-view.ts";
 
-// Outside work a notification took you to. Without `work`, it is no longer among your open pull requests.
+// Outside work a notification or ⌘K took you to. Without `work`, it is no longer among your open pull requests.
 export type AnnouncedWork = Announced & { work: OutsideWork | undefined };
 
 type Props = {

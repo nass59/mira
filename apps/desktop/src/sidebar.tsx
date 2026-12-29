@@ -1,4 +1,4 @@
-import type { Snapshot, Try } from "@mira/contract/api";
+import type { OutsideWork, Snapshot, Try } from "@mira/contract/api";
 import type { Task } from "@mira/core/tasks";
 import logo from "../src-tauri/icons/icon.svg?no-inline";
 import { Find } from "./find.tsx";
@@ -13,6 +13,7 @@ type Props = {
 	screen: Screen;
 	onScreen: (screen: Screen) => void;
 	onTask: (task: Task) => void;
+	onOutside: (work: OutsideWork) => void;
 	// These are of all projects, also the hidden ones.
 	tries: Try[];
 	tasks: Task[];
@@ -34,6 +35,7 @@ export function Sidebar({
 	screen,
 	onScreen,
 	onTask,
+	onOutside,
 	tries,
 	tasks,
 	projects,
@@ -47,12 +49,11 @@ export function Sidebar({
 	colours,
 	now,
 }: Props) {
+	const outside = snapshot?.outside ?? [];
 	const byName = [...projects].sort();
 	const waiting = [
 		...tasks.filter(({ key, latest }) => latest.needsYou && !asleep.has(key)),
-		...(snapshot?.outside ?? []).filter(
-			(work) => waitsForYou(work) && !asleep.has(outsideKey(work)),
-		),
+		...outside.filter((work) => waitsForYou(work) && !asleep.has(outsideKey(work))),
 	];
 	const isShown = (name: string) => !hidden.includes(name);
 	const waitingIn = (name: string) => waiting.filter((item) => item.project === name).length;
@@ -69,11 +70,13 @@ export function Sidebar({
 			</p>
 			<Find
 				tasks={tasks}
+				outside={outside}
 				projects={byName.filter(isShown)}
 				colours={colours}
 				onScreen={onScreen}
 				onProject={onProject}
 				onTask={onTask}
+				onOutside={onOutside}
 			/>
 			<nav aria-label="Screens" className="grid flex-none gap-0.5">
 				{SCREENS.map((name, index) => (

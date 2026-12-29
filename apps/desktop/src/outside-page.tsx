@@ -97,7 +97,7 @@ type GoneProps = {
 	isSure: boolean;
 };
 
-// One that a notification was about, and that is no longer among your open pull requests.
+// One that a notification or ⌘K took you to, and that is no longer among your open pull requests.
 export function GonePage({ of, colour = "project-other", isSure }: GoneProps) {
 	const { key, project, title } = of;
 	const number = key.slice(project.length + 1);

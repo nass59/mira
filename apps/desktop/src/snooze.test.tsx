@@ -149,6 +149,18 @@ describe("snoozing", () => {
 		expect(opened()).toBe("Task 1");
 	});
 
+	it("leaves outside work in ⌘K, which opens it in Home", () => {
+		press("[data-row]", "Add shortcuts");
+		snooze();
+		press("nav button", "History");
+		press("button", "Find");
+		press('[role="dialog"] [role="option"]', "Add shortcuts");
+
+		expect(document.querySelector('nav [aria-current="page"]')?.textContent).toContain("Home");
+		expect(opened()).toBe("Add shortcuts");
+		expect(group()?.textContent).toContain("Add shortcuts");
+	});
+
 	it("types an s in a text box as any other letter", () => {
 		act(() => document.querySelector<HTMLElement>("main textarea")?.focus());
 

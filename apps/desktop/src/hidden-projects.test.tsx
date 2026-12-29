@@ -165,4 +165,16 @@ describe("a hidden project", () => {
 		);
 		expect(listed()).toEqual(["All projects", "shop"]);
 	});
+
+	it("keeps its pull requests outside the factory in ⌘K, which open in Home", () => {
+		hideWeb();
+		press("nav button", "History");
+		press("button", "Find");
+		press('[role="dialog"] [role="option"]', "Add shortcuts");
+
+		expect(document.querySelector('[aria-label="Opened pull request"] h1')?.textContent).toBe(
+			"Add shortcuts",
+		);
+		expect(listed()).toEqual(["All projects", "shop"]);
+	});
 });
