@@ -76,6 +76,7 @@ function tryFrom(
 		ciFailedAt: null,
 		decidedAt: null,
 		pullRequest: null,
+		lines: null,
 		splitInto: [],
 		needsYou: false,
 		dailyLimits: opened.type === "delivery.started" ? dailyLimitsOf(opened.caps) : null,

@@ -47,6 +47,7 @@ const live = (more: Partial<Try>): Try => ({
 	ciFailedAt: null,
 	decidedAt: at(-10),
 	pullRequest: 8,
+	lines: null,
 	needsYou: false,
 	dailyLimits: null,
 	steps: [],

@@ -121,6 +121,7 @@ function writeFakeGh(home: string, { projects, yours, description = "" }: FakeGi
 			nodes: yours.map((work) => ({
 				title: work.title,
 				...standing(work.number),
+				...linesOf(projects[work.project]?.files?.[work.number] ?? []),
 				isDraft: work.isDraft ?? false,
 				createdAt: work.createdAt,
 				headRefName: work.branch,
@@ -261,16 +262,13 @@ function writePreview(answers: string, project: string, number: string, url: str
 function writeChanges(answers: string, project: string, number: string, files: FakeFile[]) {
 	const path = `repos/${project}/pulls/${number}`;
 	const name = join(answers, `${project.replace("/", "-")}-${number}`);
-	const sum = (key: "additions" | "deletions") =>
-		files.reduce((total, file) => total + file[key], 0);
 	const size = {
 		head: { sha: commitOf(number) },
 		state: "open",
 		base: { sha: commitOf(0) },
 		commits: 2,
 		changed_files: files.length,
-		additions: sum("additions"),
-		deletions: sum("deletions"),
+		...linesOf(files),
 	};
 
 	writeFileSync(`${name}.json`, JSON.stringify(size));
@@ -285,6 +283,11 @@ function writeChanges(answers: string, project: string, number: string, files: F
 
 	return [`*"${path}") cat "${name}.json";;`, ...pages];
 }
+
+const linesOf = (files: FakeFile[]) => ({
+	additions: files.reduce((total, file) => total + file.additions, 0),
+	deletions: files.reduce((total, file) => total + file.deletions, 0),
+});
 
 // Shaped as a real one, or the core refuses it.
 const commitOf = (number: number | string) => String(number).padStart(40, "0");

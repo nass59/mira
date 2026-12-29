@@ -553,6 +553,8 @@ describe("your projects", () => {
 		title: "Add shortcuts",
 		createdAt: ts(1),
 		headRefName: "shortcuts",
+		additions: 113,
+		deletions: 150,
 		repository: { ...repository, owner: { login: repository.nameWithOwner.split("/")[0] } },
 		statusCheckRollup: { state: "SUCCESS" },
 		closingIssuesReferences: { nodes: [] },
@@ -608,6 +610,7 @@ describe("your projects", () => {
 				issues: ["41", "42"],
 				ci: "passed",
 				state: "review",
+				lines: { added: 113, removed: 150 },
 				since: ts(9),
 			},
 			expect.objectContaining({ issues: [], ci: null, state: "draft", since: ts(1) }),
@@ -629,6 +632,30 @@ describe("your projects", () => {
 		const { branch } = started as { branch: string };
 
 		expect(await outsideOf([pullRequest({ headRefName: branch })], log)).toEqual([]);
+	});
+
+	it("give the factory's their size, until they are not open any more", async () => {
+		let open = [44];
+		const core = startCore(
+			async () => answer([], open),
+			async () => projectsAnswer([owned("shop", 9, 1)], [pullRequest()]),
+		);
+
+		core.write("a", ...tried(1, "done", 44));
+		core.write("b", ...tried(2, "failed"));
+
+		await vi.waitFor(async () =>
+			expect((await core.snapshot()).tries).toMatchObject([
+				{ lines: { added: 113, removed: 150 } },
+				{ lines: null },
+			]),
+		);
+
+		open = [];
+
+		await vi.waitFor(async () =>
+			expect((await core.snapshot()).tries[0]).toMatchObject({ pullRequest: 44, lines: null }),
+		);
 	});
 
 	it("leave out your pull requests to projects of others", async () => {

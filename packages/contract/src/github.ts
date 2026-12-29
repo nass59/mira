@@ -44,6 +44,7 @@ const branchField = (branch: string, index: number) =>
 		}`;
 
 // The projects you own, and your open pull requests in any project, however old its last push.
+// Only yours are asked their size: GitHub counts the lines on demand, and 100 of a busy project can take it over 10 s.
 // ponytail: the 100 you pushed to last, and your 100 newest pull requests; page through once someone has more.
 export const YOURS_QUERY = `query {
 	viewer {
@@ -53,7 +54,7 @@ export const YOURS_QUERY = `query {
 		}
 		pullRequests(states: OPEN, first: 100, orderBy: { field: CREATED_AT, direction: DESC }) {
 			nodes {
-				number title createdAt headRefName ${STANDING}
+				number title createdAt headRefName additions deletions ${STANDING}
 				repository { nameWithOwner createdAt pushedAt owner { login } }
 				closingIssuesReferences(first: 20) { nodes { number repository { nameWithOwner } } }
 				timelineItems(itemTypes: READY_FOR_REVIEW_EVENT, last: 1) {
@@ -121,6 +122,8 @@ const pullRequestSchema = standingSchema.extend({
 	title: z.string(),
 	createdAt: z.iso.datetime(),
 	headRefName: z.string(),
+	additions: z.number().int(),
+	deletions: z.number().int(),
 	repository: ownedSchema.extend({ owner: z.object({ login: z.string() }) }),
 	closingIssuesReferences: nodes(
 		z.object({ number, repository: z.object({ nameWithOwner: z.string() }) }),
@@ -238,6 +241,7 @@ function pullRequestOf(
 				.map((issue) => String(issue.number)),
 			ci: ciOf(found),
 			state: stateOf(found, conflicts),
+			lines: { added: found.additions, removed: found.deletions },
 			since: found.isDraft ? found.createdAt : (readyAt ?? found.createdAt),
 		},
 	};

@@ -41,6 +41,7 @@ export const aTry = (more: Partial<Try> = {}): Try => ({
 	ciFailedAt: null,
 	decidedAt: null,
 	pullRequest: null,
+	lines: null,
 	splitInto: [],
 	needsYou: false,
 	dailyLimits: null,
@@ -55,6 +56,7 @@ export const outsideWork = (more: Partial<OutsideWork> = {}): OutsideWork => ({
 	issues: ["41"],
 	ci: "passed",
 	state: "review",
+	lines: { added: 113, removed: 150 },
 	since: at(10),
 	...more,
 });

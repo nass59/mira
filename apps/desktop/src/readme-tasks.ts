@@ -400,6 +400,12 @@ export const madeUpGitHub = (now: number): FakeGitHub => ({
 						deletions: 6,
 					},
 				],
+				97: [
+					{ filename: "src/currency.ts", sha: "d", status: "added", additions: 52, deletions: 0 },
+				],
+				98: [
+					{ filename: "src/pay.tsx", sha: "e", status: "modified", additions: 113, deletions: 150 },
+				],
 			},
 		},
 		[NOTES]: {
@@ -410,6 +416,11 @@ export const madeUpGitHub = (now: number): FakeGitHub => ({
 			],
 			closed: mergedIn(NOTES),
 			pullRequests: [44],
+			files: {
+				44: [
+					{ filename: "src/keys.ts", sha: "f", status: "modified", additions: 24, deletions: 3 },
+				],
+			},
 		},
 		[TIDES]: {
 			open: [{ number: 15, title: "Round tide heights to one decimal" }],
@@ -418,6 +429,22 @@ export const madeUpGitHub = (now: number): FakeGitHub => ({
 		},
 	},
 	yours: [
+		// The factory's have your name too.
+		{
+			project: SHOP,
+			number: 93,
+			title: "Filter products by size and colour",
+			branch: "factory/87-150",
+			createdAt: new Date(now - 2 * HOUR * MINUTE).toISOString(),
+		},
+		{
+			project: SHOP,
+			number: 97,
+			title: "Remember the chosen currency",
+			branch: "factory/91-95",
+			createdAt: new Date(now - HOUR * MINUTE).toISOString(),
+			isDraft: true,
+		},
 		{
 			project: NOTES,
 			number: 44,

@@ -195,14 +195,15 @@ type SnoozedLineProps = {
 };
 
 function SnoozedLine({ item: { task, work }, snooze, now, ...rest }: SnoozedLineProps) {
-	const { label, tone, icon, title, project } =
+	const { label, tone, icon, title, project, lines } =
 		task === undefined
-			? { ...standingOf(work), title: work.title, project: work.project }
+			? { ...standingOf(work), title: work.title, project: work.project, lines: work.lines }
 			: {
 					...resultOf(task.latest),
 					icon: task.latest.state,
 					title: titleOf(task),
 					project: task.project,
+					lines: task.latest.lines,
 				};
 
 	return (
@@ -211,6 +212,7 @@ function SnoozedLine({ item: { task, work }, snooze, now, ...rest }: SnoozedLine
 			tone={tone}
 			title={title}
 			spoken={`${label}, ${projectName(project)}`}
+			lines={lines}
 			aside={snooze && untilText(snooze, now)}
 			{...rest}
 		/>

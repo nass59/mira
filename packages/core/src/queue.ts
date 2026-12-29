@@ -1,5 +1,5 @@
-import type { QueuedIssue, Snapshot, Try } from "@mira/contract/api";
-import type { Repository } from "@mira/contract/github";
+import type { Lines, QueuedIssue, Snapshot, Try } from "@mira/contract/api";
+import type { PullRequest, Repository } from "@mira/contract/github";
 import { keyOf, tasksOf } from "./tasks.ts";
 
 // ponytail: the labels turborepo-nextjs starts a task with. Read each project's factory.yaml once one uses others.
@@ -14,8 +14,12 @@ type Repositories = ReadonlyMap<string, Repository>;
 export function withGitHub(
 	tries: Try[],
 	repositories: Repositories,
+	pullRequests: PullRequest[],
 ): Pick<Snapshot, "tries" | "queue"> {
 	const latest = new Set(tasksOf(tries).map((task) => task.latest));
+	const sizes = new Map(
+		pullRequests.map(({ work }) => [`${work.project} ${work.pullRequest}`, work.lines]),
+	);
 
 	const known = tries.map((aTry) => {
 		const repository = repositories.get(aTry.project);
@@ -25,12 +29,24 @@ export function withGitHub(
 			...aTry,
 			state,
 			title: repository?.titles.get(aTry.issue) ?? null,
+			lines: linesOf(aTry, repository, sizes),
 			splitInto: aTry.splitInto.map(({ issue }) => smallerIssue(issue, repository)),
 			needsYou: latest.has(aTry) && needsYou({ ...aTry, state }, repository),
 		};
 	});
 
 	return { tries: known, queue: queueOf(known, repositories) };
+}
+
+// The list of yours may still have one that the project's own answer knows is not open any more.
+function linesOf(
+	{ project, pullRequest }: Try,
+	repository: Repository | undefined,
+	sizes: ReadonlyMap<string, Lines>,
+): Lines | null {
+	const isOpen = repository?.openPullRequests.has(pullRequest ?? 0) === true;
+
+	return isOpen ? (sizes.get(`${project} ${pullRequest}`) ?? null) : null;
 }
 
 const labelsOf = ({ issue }: Try, repository: Repository | undefined) =>
