@@ -12,6 +12,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { fetchMergeOffer, sendMerge } from "./core-api.ts";
 import { Notice } from "./notice.tsx";
+import { Glyph } from "./state-icon.tsx";
 import { useGitHub } from "./use-github.ts";
 
 type Props = {
@@ -95,6 +96,10 @@ export function Merge({ core, project, pullRequest, head, isReady }: Props) {
 
 const BUTTON =
 	"w-max rounded-full bg-hover px-4.5 py-2 font-semibold inset-ring inset-ring-line hover:bg-panel aria-disabled:text-soft";
+
+// Green, as what is merged is everywhere in Mira.
+const GO =
+	"inline-flex w-max items-center gap-2 rounded-full border-0 bg-ok-fill px-4.5 py-2 font-semibold text-on-you hover:bg-[color-mix(in_oklab,var(--ok-fill),white_14%)]";
 
 const NewCommit = ({ onAccept }: { onAccept: () => void }) => (
 	<>
@@ -182,7 +187,10 @@ function Confirm({ title, offer, seen, isMerging, onMerge }: ConfirmProps) {
 	return (
 		// Open until GitHub answers, so you never miss what it says.
 		<AlertDialog open={isOpen} onOpenChange={(open) => (isMerging ? undefined : setIsOpen(open))}>
-			<AlertDialogTrigger className={BUTTON}>Merge</AlertDialogTrigger>
+			<AlertDialogTrigger className={GO}>
+				<Glyph of="merged" />
+				Merge
+			</AlertDialogTrigger>
 			<AlertDialogBackdrop />
 			<AlertDialogContent>
 				<AlertDialogTitle>{title}</AlertDialogTitle>
@@ -197,10 +205,11 @@ function Confirm({ title, offer, seen, isMerging, onMerge }: ConfirmProps) {
 					{/* Not disabled while it merges, which would lose the focus. */}
 					<button
 						type="button"
-						className="rounded-full bg-you px-4.5 py-2 font-semibold text-on-you"
+						className={GO}
 						aria-disabled={isMerging}
 						onClick={() => void confirm()}
 					>
+						<Glyph of="merged" />
 						{isMerging ? "Merging…" : label}
 					</button>
 				</div>
