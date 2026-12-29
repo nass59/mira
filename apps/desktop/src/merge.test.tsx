@@ -45,7 +45,7 @@ afterEach(() => {
 	vi.useRealTimers();
 });
 
-async function show(head = SEEN, isReady = true) {
+async function show(head = SEEN, isReady = true, commitCount = 2) {
 	act(() =>
 		root.render(
 			<Merge
@@ -53,6 +53,7 @@ async function show(head = SEEN, isReady = true) {
 				project="acme/shop"
 				pullRequest={8}
 				head={head}
+				commitCount={commitCount}
 				isReady={isReady}
 			/>,
 		),
@@ -85,6 +86,16 @@ describe("merging from Mira", () => {
 		expect(text()).toBe("PR #8 is merged.");
 		// On the body, Enter would open the main link.
 		expect(document.activeElement?.getAttribute("aria-label")).toBe("Merge");
+	});
+
+	it.each([
+		[1, "It has 1 commit, aaaaaaa"],
+		[3, "It has 3 commits, up to aaaaaaa"],
+	])("says how many commits it has (%i)", async (commitCount, message) => {
+		await show(SEEN, true, commitCount);
+		await press("Merge");
+
+		expect(text()).toContain(message);
 	});
 
 	it("merges nothing when you cancel", async () => {

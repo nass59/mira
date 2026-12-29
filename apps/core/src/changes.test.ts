@@ -32,6 +32,7 @@ function coreWith(pull: () => Pull) {
 
 		return JSON.stringify({
 			head: { sha },
+			commits: 2,
 			changed_files: total,
 			additions: total * 2,
 			deletions: total,
@@ -54,7 +55,13 @@ describe("the changes of a pull request", () => {
 
 		const changes = await read(await ask());
 
-		expect(changes).toMatchObject({ fileCount: 3, added: 6, removed: 3 });
+		expect(changes).toMatchObject({
+			head: "one",
+			commitCount: 2,
+			fileCount: 3,
+			added: 6,
+			removed: 3,
+		});
 		expect(changes.files).toEqual([
 			{
 				path: "src/1.ts",

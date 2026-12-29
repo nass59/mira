@@ -21,6 +21,8 @@ type Props = {
 	pullRequest: number;
 	// The commit whose changes are on screen.
 	head: string;
+	// Up to that commit.
+	commitCount: number;
 	isReady: boolean;
 };
 
@@ -29,7 +31,7 @@ type Status = "idle" | "merging" | Merged;
 const isMerged = (status: Status) => typeof status === "object" && status.outcome === "merged";
 
 // Merges a pull request at the commit you saw (ADR-0023). Give it a key of its own: another one starts afresh.
-export function Merge({ core, project, pullRequest, head, isReady }: Props) {
+export function Merge({ core, project, pullRequest, head, commitCount, isReady }: Props) {
 	// The changes on screen follow the pull request, so a new commit must not slip into what you merge.
 	const [seen, setSeen] = useState(head);
 	const [status, setStatus] = useState<Status>("idle");
@@ -84,6 +86,7 @@ export function Merge({ core, project, pullRequest, head, isReady }: Props) {
 						core={core}
 						project={project}
 						pullRequest={pullRequest}
+						commitCount={commitCount}
 						seen={seen}
 						status={status}
 						onMerge={merge}
@@ -95,11 +98,11 @@ export function Merge({ core, project, pullRequest, head, isReady }: Props) {
 }
 
 const BUTTON =
-	"w-max rounded-full bg-hover px-4.5 py-2 font-semibold inset-ring inset-ring-line hover:bg-panel aria-disabled:text-soft";
+	"h-9 w-max rounded-full border-0 bg-hover px-4.5 font-semibold inset-ring inset-ring-line hover:bg-panel aria-disabled:text-soft";
 
 // Green, as what is merged is everywhere in Mira.
 const GO =
-	"inline-flex w-max items-center gap-2 rounded-full border-0 bg-ok-fill px-4.5 py-2 font-semibold text-on-you hover:bg-[color-mix(in_oklab,var(--ok-fill),white_14%)]";
+	"inline-flex h-9 w-max items-center gap-2 rounded-full border-0 bg-ok-fill px-4.5 font-semibold text-on-you hover:bg-[color-mix(in_oklab,var(--ok-fill),white_14%)]";
 
 const NewCommit = ({ onAccept }: { onAccept: () => void }) => (
 	<>
@@ -133,7 +136,7 @@ type OfferProps = Omit<Props, "head" | "isReady"> & {
 	onMerge: (method: MergeMethod) => Promise<void>;
 };
 
-function Offer({ core, project, pullRequest, seen, status, onMerge }: OfferProps) {
+function Offer({ core, project, pullRequest, commitCount, seen, status, onMerge }: OfferProps) {
 	const { answer: offer } = useGitHub(fetchMergeOffer, core, project, pullRequest);
 	const isMerging = status === "merging";
 
@@ -150,6 +153,7 @@ function Offer({ core, project, pullRequest, seen, status, onMerge }: OfferProps
 		<Confirm
 			title={`Merge PR #${pullRequest}?`}
 			offer={{ ...offer, method: offer.method }}
+			commitCount={commitCount}
 			seen={seen}
 			isMerging={isMerging}
 			onMerge={onMerge}
@@ -166,12 +170,13 @@ const METHODS: Record<MergeMethod, { label: string; does: string }> = {
 type ConfirmProps = {
 	title: string;
 	offer: MergeOffer & { method: MergeMethod };
+	commitCount: number;
 	seen: string;
 	isMerging: boolean;
 	onMerge: (method: MergeMethod) => Promise<void>;
 };
 
-function Confirm({ title, offer, seen, isMerging, onMerge }: ConfirmProps) {
+function Confirm({ title, offer, commitCount, seen, isMerging, onMerge }: ConfirmProps) {
 	const [isOpen, setIsOpen] = useState(false);
 	const { label, does } = METHODS[offer.method];
 
@@ -195,8 +200,9 @@ function Confirm({ title, offer, seen, isMerging, onMerge }: ConfirmProps) {
 			<AlertDialogContent>
 				<AlertDialogTitle>{title}</AlertDialogTitle>
 				<AlertDialogDescription>
-					This {does} <code>{offer.base}</code>, up to commit <code>{seen.slice(0, 7)}</code>, the
-					one you see in Mira.
+					This {does} <code>{offer.base}</code>. It has{" "}
+					{commitCount === 1 ? "1 commit," : `${commitCount} commits, up to`}{" "}
+					<code>{seen.slice(0, 7)}</code>, the one you see in Mira.
 				</AlertDialogDescription>
 				<div className="flex items-center justify-end gap-2.5">
 					<AlertDialogClose className={BUTTON} aria-disabled={isMerging}>

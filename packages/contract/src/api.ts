@@ -171,6 +171,7 @@ export const tryDetailSchema = z.object({
 export const changesSchema = z.object({
 	// The commit these are the changes of.
 	head: z.string(),
+	commitCount: z.number(),
 	// Of the whole pull request: GitHub lists 3,000 files at most.
 	fileCount: z.number(),
 	added: z.number(),

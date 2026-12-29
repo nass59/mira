@@ -301,12 +301,19 @@ function decisionOf({
 
 const sizeSchema = z.object({
 	head: z.object({ sha: z.string() }),
+	commits: z.number().int(),
 	changed_files: z.number().int(),
 	additions: z.number().int(),
 	deletions: z.number().int(),
 });
 
-export type Size = { head: string; fileCount: number; added: number; removed: number };
+export type Size = {
+	head: string;
+	commitCount: number;
+	fileCount: number;
+	added: number;
+	removed: number;
+};
 
 // GitHub's REST answer about one pull request.
 export function parseSize(json: string): Size {
@@ -314,6 +321,7 @@ export function parseSize(json: string): Size {
 
 	return {
 		head: found.head.sha,
+		commitCount: found.commits,
 		fileCount: found.changed_files,
 		added: found.additions,
 		removed: found.deletions,

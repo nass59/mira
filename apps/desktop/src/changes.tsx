@@ -37,6 +37,7 @@ function Asked({ core, project, pullRequest, isReady }: AskedProps) {
 					project={project}
 					pullRequest={pullRequest}
 					head={changes.head}
+					commitCount={changes.commitCount}
 					isReady={isReady}
 				/>
 			)}

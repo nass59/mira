@@ -44,6 +44,7 @@ const file = (more: Partial<ChangedFile> = {}): ChangedFile => ({
 
 const changesOf = (files: ChangedFile[], more: Partial<AllChanges> = {}): AllChanges => ({
 	head: "one",
+	commitCount: 2,
 	fileCount: files.length,
 	added: 12,
 	removed: 3,

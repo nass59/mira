@@ -222,6 +222,7 @@ function writeChanges(answers: string, project: string, number: string, files: F
 		files.reduce((total, file) => total + file[key], 0);
 	const size = {
 		head: { sha: `commit-${number}` },
+		commits: 2,
 		changed_files: files.length,
 		additions: sum("additions"),
 		deletions: sum("deletions"),
