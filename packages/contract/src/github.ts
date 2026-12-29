@@ -3,6 +3,7 @@ import {
 	type ChangedFile,
 	type Checks,
 	checksSchema,
+	descriptionSchema,
 	type MergeMethod,
 	type MergeOffer,
 	mergeMethods,
@@ -491,6 +492,23 @@ function previewOf(
 
 	return url ? [{ name, state, url }] : [];
 }
+
+// Fetched only for the one on screen.
+export const descriptionQuery = (pullRequest: number) => `query ($owner: String!, $name: String!) {
+	repository(owner: $owner, name: $name) {
+		pullRequest(number: ${pullRequest}) { body }
+	}
+}`;
+
+const descriptionAnswerSchema = z.object({
+	data: z.object({
+		repository: z.object({ pullRequest: z.object({ body: descriptionSchema }) }),
+	}),
+});
+
+// Its Markdown. Empty when it has none.
+export const parseDescription = (json: string): string =>
+	descriptionAnswerSchema.parse(JSON.parse(json)).data.repository.pullRequest.body;
 
 // ponytail: the first 100 checks; page through once a project has more.
 export const checksQuery = (pullRequest: number) => `query ($owner: String!, $name: String!) {

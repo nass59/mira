@@ -52,6 +52,7 @@ beforeAll(async () => {
 			"acme/notes": { open: [], pullRequests: [] },
 		},
 		yours,
+		description: `<!-- Say why -->\n${LONG}\n\n| a |\n|---|\n| \`${LONG}\` |`,
 	});
 }, 60_000);
 
@@ -175,11 +176,31 @@ it("moves nothing on the page when GitHub answers", async () => {
 	expect(await below.boundingBox()).toEqual(before);
 }, 15_000);
 
-it.each(["Sort notes", "Search notes"])(
+it("keeps Merge next to the checks, above the description", async () => {
+	const page = await mira.open();
+	const opened = page.getByRole("region", { name: "Opened pull request" });
+
+	await page.getByRole("button", { name: "Pull request 12" }).click();
+	await opened.getByText(LONG).first().waitFor();
+
+	const tops = await Promise.all(
+		[
+			opened.getByLabel("Checks"),
+			opened.getByRole("button", { name: "Merge" }),
+			opened.getByLabel("Description"),
+			opened.getByLabel("Changes"),
+		].map(async (part) => (await part.boundingBox())?.y ?? Number.NaN),
+	);
+
+	expect(tops).toEqual([...tops].sort((a, b) => a - b));
+	expect(tops).not.toContain(Number.NaN);
+}, 15_000);
+
+it.each(["Sort notes", "Search notes", "Pull request 12"])(
 	"fits %s in its pane, whatever its log holds",
 	async (title) => {
 		const page = await mira.open();
-		const task = page.getByRole("region", { name: "Opened task" });
+		const task = page.getByRole("region", { name: /^Opened / });
 
 		await page.getByRole("region", { name: "Tasks" }).getByRole("button", { name: title }).click();
 		await task.getByText(LONG).first().waitFor({ state: "attached" });

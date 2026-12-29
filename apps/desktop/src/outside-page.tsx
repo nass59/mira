@@ -1,8 +1,10 @@
 import type { OutsideWork } from "@mira/contract/api";
 import type { Handshake } from "@mira/contract/handshake";
+import { useMemo } from "react";
 import type { Announced } from "./alerts.ts";
 import { Changes } from "./changes.tsx";
 import { Checks } from "./checks.tsx";
+import { Description } from "./description.tsx";
 import { duration, projectName } from "./format.ts";
 import { IssueLink } from "./github-links.tsx";
 import { OUTSIDE, outsideAction, outsideKey, standingOf, waitsForYou } from "./outside-view.ts";
@@ -25,8 +27,13 @@ type Props = {
 };
 
 export function OutsidePage({ core, work, colour = "project-other", now, onNext }: Props) {
-	const { project, title, issues, since } = work;
+	const { project, pullRequest, title, issues, since } = work;
 	const { label, tone, icon } = standingOf(work);
+	// The clock ticks, and the changes below it may hold thousands of rows.
+	const description = useMemo(
+		() => <Description core={core} project={project} pullRequest={pullRequest} />,
+		[core, project, pullRequest],
+	);
 
 	return (
 		<article className="mx-auto grid w-full max-w-[780px] grid-cols-1 gap-7">
@@ -43,7 +50,7 @@ export function OutsidePage({ core, work, colour = "project-other", now, onNext 
 						/>
 					) : null
 				}
-				previews={<Previews core={core} project={project} pullRequest={work.pullRequest} />}
+				previews={<Previews core={core} project={project} pullRequest={pullRequest} />}
 			>
 				<p className="flex items-center gap-2.25">
 					<StateIcon of={icon} tone={tone} isSolid={waitsForYou(work)} />
@@ -65,12 +72,13 @@ export function OutsidePage({ core, work, colour = "project-other", now, onNext 
 			<p className="text-soft">
 				You opened it without the factory, so Mira has no steps or cost for it.
 			</p>
-			<Checks core={core} project={project} pullRequest={work.pullRequest} state={work.state} />
+			<Checks core={core} project={project} pullRequest={pullRequest} state={work.state} />
 			<Changes
 				core={core}
 				project={project}
-				pullRequest={work.pullRequest}
+				pullRequest={pullRequest}
 				isReady={work.state === "review"}
+				description={description}
 			/>
 		</article>
 	);

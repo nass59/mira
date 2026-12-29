@@ -1,7 +1,6 @@
 import type { Checks as AllChecks, PullRequestState, TryState } from "@mira/contract/api";
 import type { Handshake } from "@mira/contract/handshake";
-import type { ReactNode } from "react";
-import { SUMMARY } from "./changes.tsx";
+import { PlainSummary, SUMMARY } from "./changes.tsx";
 import { fetchChecks } from "./core-api.ts";
 import { Glyph, type Icon } from "./state-icon.tsx";
 import { TONES } from "./tones.ts";
@@ -42,13 +41,13 @@ function Asked({ core, project, pullRequest, state }: Props & { pullRequest: num
 
 	// An older answer may be of an older commit.
 	if (failed) {
-		return <Line text="Mira can't read them from GitHub right now." />;
+		return <PlainSummary title="Checks" text="Mira can't read them from GitHub right now." />;
 	}
 
 	if (answer === undefined) {
 		return (
 			<>
-				<Line text="asking GitHub…" />
+				<PlainSummary title="Checks" text="asking GitHub…" />
 				{/* Most often one check failed or runs, and the others are folded below it. */}
 				{state === "ci_failed" || state === "ci" ? <div className="h-17" /> : null}
 			</>
@@ -56,19 +55,11 @@ function Asked({ core, project, pullRequest, state }: Props & { pullRequest: num
 	}
 
 	return answer.checks.length === 0 ? (
-		<Line text="none on its last commit" />
+		<PlainSummary title="Checks" text="none on its last commit" />
 	) : (
 		<Listed of={answer} url={`https://github.com/${project}/pull/${pullRequest}/checks`} />
 	);
 }
-
-// As tall as the summary that replaces it.
-const Line = ({ text }: { text: ReactNode }) => (
-	<p className="flex gap-3 py-1.75 pr-2 pl-7">
-		<span className="font-semibold">Checks</span>
-		<span className="text-soft">{text}</span>
-	</p>
-);
 
 type Check = AllChecks["checks"][number];
 
@@ -80,7 +71,7 @@ function Listed({ of: { total, checks }, url }: { of: AllChecks; url: string }) 
 
 	return (
 		<>
-			{left.length === 0 ? null : <Line text={result} />}
+			{left.length === 0 ? null : <PlainSummary title="Checks" text={result} />}
 			<Rows of={left} />
 			{over.length === 0 ? null : (
 				<details>

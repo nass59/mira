@@ -4,7 +4,9 @@ import type { Checks, GitHubStatus, Previews } from "@mira/contract/api";
 import {
 	checksQuery,
 	type Conflicts,
+	descriptionQuery,
 	parseChecks,
+	parseDescription,
 	parsePreviews,
 	parseRepository,
 	parseYours,
@@ -258,3 +260,10 @@ export const openChecks =
 	(call: (args: string[]) => Promise<string>): ChecksOf =>
 	async (project, pullRequest) =>
 		parseChecks(await call(questionAbout(project, checksQuery(pullRequest))));
+
+export type DescriptionOf = (project: string, pullRequest: number) => Promise<string>;
+
+export const openDescription =
+	(call: (args: string[]) => Promise<string>): DescriptionOf =>
+	async (project, pullRequest) =>
+		parseDescription(await call(questionAbout(project, descriptionQuery(pullRequest))));

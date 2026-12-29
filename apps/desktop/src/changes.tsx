@@ -19,6 +19,8 @@ type Props = {
 	pullRequest: number | null;
 	// Whether it waits for your review, so that you may merge it.
 	isReady: boolean;
+	// Goes between the button and the changes. Give it the same element each time, or all is drawn again.
+	description?: ReactNode;
 };
 
 // What a pull request changes, and the button that merges what you see here. Kept between ticks of the clock, as it may hold thousands of rows.
@@ -31,7 +33,7 @@ export const Changes = memo(function Changes({ pullRequest, ...props }: Props) {
 
 type AskedProps = Props & { pullRequest: number };
 
-function Asked({ core, project, pullRequest, isReady }: AskedProps) {
+function Asked({ core, project, pullRequest, isReady, description }: AskedProps) {
 	const { changes, failed, hasMark, onRead } = useChanges(core, project, pullRequest);
 	const url = `https://github.com/${project}/pull/${pullRequest}/files`;
 
@@ -48,6 +50,7 @@ function Asked({ core, project, pullRequest, isReady }: AskedProps) {
 				/>
 			)}
 			{changes === undefined && isReady ? <CantMerge why={failed ? NO_CHECK : null} /> : null}
+			{description}
 			<section aria-label="Changes">
 				{failed ? (
 					<Notice isAlert>
@@ -126,11 +129,7 @@ function Shown({ changes, failed, hasMark, url, onRead }: ShownProps) {
 				/>
 			) : null}
 			{changes === undefined ? (
-				// As tall as the summary that replaces it.
-				<p className="flex gap-3 py-1.75 pr-2 pl-7">
-					<span className="font-semibold">Changes</span>
-					<span className="text-soft">{failed ? <GitHubLink url={url} /> : "asking GitHub…"}</span>
-				</p>
+				<PlainSummary title="Changes" text={failed ? <GitHubLink url={url} /> : "asking GitHub…"} />
 			) : (
 				<Files
 					{...(news !== null && view === "new"
@@ -179,6 +178,14 @@ const newCommits = ({ commitCount }: NewChanges) =>
 
 export const SUMMARY =
 	"flex items-baseline gap-3 rounded-md px-2 py-1.75 before:w-2 before:flex-none before:text-soft before:content-['›'] hover:bg-hover [details[open]>&]:before:rotate-90";
+
+// Where there is nothing to unfold. As tall as the summary that may replace it.
+export const PlainSummary = ({ title, text }: { title: string; text: ReactNode }) => (
+	<p className="flex gap-3 py-1.75 pr-2 pl-7">
+		<span className="font-semibold">{title}</span>
+		<span className="text-soft">{text}</span>
+	</p>
+);
 
 type FilesProps = Pick<AllChanges, "fileCount" | "added" | "removed" | "files"> & {
 	view: "new" | "all";

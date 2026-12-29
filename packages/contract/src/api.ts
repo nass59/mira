@@ -234,6 +234,9 @@ export const checksSchema = z.object({
 	),
 });
 
+// What its author wrote about a pull request, in Markdown, fetched only for the one on screen. Empty when there is none.
+export const descriptionSchema = z.string();
+
 export type Checks = z.infer<typeof checksSchema>;
 export type Previews = z.infer<typeof previewsSchema>;
 export type Changes = z.infer<typeof changesSchema>;

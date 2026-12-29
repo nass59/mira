@@ -43,7 +43,12 @@ type FakePullRequest = {
 };
 
 // Projects are `owner/repo`, all yours.
-export type FakeGitHub = { projects: Record<string, FakeProject>; yours: FakePullRequest[] };
+export type FakeGitHub = {
+	projects: Record<string, FakeProject>;
+	yours: FakePullRequest[];
+	// Of every pull request.
+	description?: string;
+};
 
 export type TestWindow = {
 	open(options?: BrowserContextOptions): Promise<Page>;
@@ -104,7 +109,7 @@ export async function startTestWindow(home: string, github: FakeGitHub): Promise
 }
 
 // First in the core's PATH, so the real gh is never run.
-function writeFakeGh(home: string, { projects, yours }: FakeGitHub): void {
+function writeFakeGh(home: string, { projects, yours, description = "" }: FakeGitHub): void {
 	const answers = join(home, "github");
 	const now = new Date().toISOString();
 	const owned = (nameWithOwner: string) => ({ nameWithOwner, createdAt: now, pushedAt: now });
@@ -192,10 +197,14 @@ function writeFakeGh(home: string, { projects, yours }: FakeGitHub): void {
 		join(answers, "checks.json"),
 		JSON.stringify({ data: { repository: { pullRequest: { commits: { nodes: [PASSED] } } } } }),
 	);
+	writeFileSync(
+		join(answers, "description.json"),
+		JSON.stringify({ data: { repository: { pullRequest: { body: description } } } }),
+	);
 	writeFileSync(join(answers, "yours.json"), JSON.stringify({ data: { viewer } }));
 	writeFileSync(
 		join(home, "bin/gh"),
-		`#!/bin/sh\ncase "$*" in *mergeStateStatus*) cat "${answers}/merge.json";; *contexts*) cat "${answers}/checks.json";; *viewer*) cat "${answers}/yours.json";; ${previewCases.join(" ")} ${cases.join(" ")} ${changes.join(" ")} *) exit 1;; esac\n`,
+		`#!/bin/sh\ncase "$*" in *mergeStateStatus*) cat "${answers}/merge.json";; *contexts*) cat "${answers}/checks.json";; *"{ body }"*) cat "${answers}/description.json";; *viewer*) cat "${answers}/yours.json";; ${previewCases.join(" ")} ${cases.join(" ")} ${changes.join(" ")} *) exit 1;; esac\n`,
 		{ mode: 0o755 },
 	);
 }
