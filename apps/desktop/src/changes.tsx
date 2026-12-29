@@ -19,6 +19,8 @@ type Props = {
 	pullRequest: number | null;
 	// Whether it waits for your review, so that you may merge it.
 	isReady: boolean;
+	// Goes between the button and the changes. Give it the same element each time, or all is drawn again.
+	description?: ReactNode;
 };
 
 // What a pull request changes, and the button that merges what you see here. Kept between ticks of the clock, as it may hold thousands of rows.
@@ -31,7 +33,7 @@ export const Changes = memo(function Changes({ pullRequest, ...props }: Props) {
 
 type AskedProps = Props & { pullRequest: number };
 
-function Asked({ core, project, pullRequest, isReady }: AskedProps) {
+function Asked({ core, project, pullRequest, isReady, description }: AskedProps) {
 	const { changes, failed, hasMark, onRead } = useChanges(core, project, pullRequest);
 	const url = `https://github.com/${project}/pull/${pullRequest}/files`;
 
@@ -48,6 +50,7 @@ function Asked({ core, project, pullRequest, isReady }: AskedProps) {
 				/>
 			)}
 			{changes === undefined && isReady ? <CantMerge why={failed ? NO_CHECK : null} /> : null}
+			{description}
 			<section aria-label="Changes">
 				{failed ? (
 					<Notice isAlert>
