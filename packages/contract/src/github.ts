@@ -1,6 +1,9 @@
 import { z } from "zod";
 import {
 	type ChangedFile,
+	type MergeMethod,
+	type MergeOffer,
+	mergeMethods,
 	type OutsideWork,
 	type Previews,
 	previewsSchema,
@@ -298,12 +301,19 @@ function decisionOf({
 
 const sizeSchema = z.object({
 	head: z.object({ sha: z.string() }),
+	commits: z.number().int(),
 	changed_files: z.number().int(),
 	additions: z.number().int(),
 	deletions: z.number().int(),
 });
 
-export type Size = { head: string; fileCount: number; added: number; removed: number };
+export type Size = {
+	head: string;
+	commitCount: number;
+	fileCount: number;
+	added: number;
+	removed: number;
+};
 
 // GitHub's REST answer about one pull request.
 export function parseSize(json: string): Size {
@@ -311,6 +321,7 @@ export function parseSize(json: string): Size {
 
 	return {
 		head: found.head.sha,
+		commitCount: found.commits,
 		fileCount: found.changed_files,
 		added: found.additions,
 		removed: found.deletions,
@@ -482,4 +493,164 @@ export function parseIssue(json: string) {
 		// The latest ones, oldest first.
 		comments: comments.nodes.map(({ body }) => body),
 	};
+}
+
+// How a pull request stands right now, and what its project allows, to merge it.
+export const mergeQuery = (pullRequest: number) => `query ($owner: String!, $name: String!) {
+	repository(owner: $owner, name: $name) {
+		viewerPermission
+		viewerDefaultMergeMethod
+		mergeCommitAllowed
+		squashMergeAllowed
+		rebaseMergeAllowed
+		pullRequest(number: ${pullRequest}) {
+			state
+			isDraft
+			headRefOid
+			baseRefName
+			reviewDecision
+			mergeStateStatus
+			isMergeQueueEnabled
+			baseRef {
+				refUpdateRule { requiresLinearHistory }
+				rules(first: 100) {
+					nodes { type parameters { ... on PullRequestParameters { allowedMergeMethods } } }
+				}
+			}
+		}
+	}
+}`;
+
+const METHODS = { MERGE: "merge", SQUASH: "squash", REBASE: "rebase" } as const;
+
+const methodSchema = z
+	.enum(["MERGE", "SQUASH", "REBASE"])
+	.transform((method): MergeMethod => METHODS[method]);
+
+const ruleSchema = z.object({
+	type: z.string(),
+	// Only a rule about pull requests names methods.
+	parameters: z.object({ allowedMergeMethods: z.array(methodSchema).nullish() }).nullable(),
+});
+
+const mergeStandingSchema = z.object({
+	data: z.object({
+		repository: z.object({
+			viewerPermission: z.string().nullable(),
+			viewerDefaultMergeMethod: methodSchema,
+			mergeCommitAllowed: z.boolean(),
+			squashMergeAllowed: z.boolean(),
+			rebaseMergeAllowed: z.boolean(),
+			pullRequest: z.object({
+				state: z.enum(["OPEN", "MERGED", "CLOSED"]),
+				isDraft: z.boolean(),
+				headRefOid: z.string(),
+				baseRefName: z.string(),
+				reviewDecision: standingSchema.shape.reviewDecision,
+				mergeStateStatus: z.string(),
+				isMergeQueueEnabled: z.boolean(),
+				// Null once the branch is deleted.
+				baseRef: z
+					.object({
+						refUpdateRule: z.object({ requiresLinearHistory: z.boolean() }).nullable(),
+						rules: nodes(ruleSchema).nullable(),
+					})
+					.nullable(),
+			}),
+		}),
+	}),
+});
+
+type MergeRepository = z.infer<typeof mergeStandingSchema>["data"]["repository"];
+
+export type MergeStanding = {
+	isMerged: boolean;
+	head: string;
+	methods: MergeMethod[];
+	offer: MergeOffer;
+};
+
+export function parseMergeStanding(json: string): MergeStanding {
+	const { repository } = mergeStandingSchema.parse(JSON.parse(json)).data;
+	const { state, headRefOid, baseRefName } = repository.pullRequest;
+	const methods = methodsOf(repository);
+	const usual = repository.viewerDefaultMergeMethod;
+	const method = methods.includes(usual) ? usual : (methods[0] ?? null);
+
+	return {
+		isMerged: state === "MERGED",
+		head: headRefOid,
+		methods,
+		offer: {
+			base: baseRefName,
+			method,
+			blocker:
+				blockerOf(repository) ??
+				(method === null ? "The project's rules leave no way to merge it from here." : null),
+		},
+	};
+}
+
+// The project's settings, less what the rules of the branch forbid.
+function methodsOf(repository: MergeRepository): MergeMethod[] {
+	const { baseRef } = repository.pullRequest;
+	const rules = baseRef?.rules?.nodes ?? [];
+	const isLinear =
+		baseRef?.refUpdateRule?.requiresLinearHistory === true ||
+		rules.some(({ type }) => type === "REQUIRED_LINEAR_HISTORY");
+	const allowed: Record<MergeMethod, boolean> = {
+		merge: repository.mergeCommitAllowed && !isLinear,
+		squash: repository.squashMergeAllowed,
+		rebase: repository.rebaseMergeAllowed,
+	};
+
+	return mergeMethods.filter(
+		(method) =>
+			allowed[method] &&
+			rules.every(({ parameters }) => parameters?.allowedMergeMethods?.includes(method) ?? true),
+	);
+}
+
+const CAN_MERGE = new Set(["ADMIN", "MAINTAIN", "WRITE"]);
+
+// GitHub lets an admin's call pass the project's rules without a word, so Mira must refuse by itself. A state that is
+// not known here refuses too.
+function blockerOf({ viewerPermission, pullRequest }: MergeRepository): string | null {
+	const { state, isDraft, baseRefName, reviewDecision, isMergeQueueEnabled } = pullRequest;
+
+	if (state !== "OPEN") {
+		return state === "MERGED" ? "It is already merged." : "It is closed.";
+	}
+
+	if (!CAN_MERGE.has(viewerPermission ?? "")) {
+		return "You are not allowed to merge in this project.";
+	}
+
+	if (isDraft) {
+		return "It is still a draft.";
+	}
+
+	if (isMergeQueueEnabled) {
+		return "Its project merges through a queue, which you join on GitHub.";
+	}
+
+	if (reviewDecision === "CHANGES_REQUESTED") {
+		return "A review asked for changes.";
+	}
+
+	switch (pullRequest.mergeStateStatus) {
+		case "CLEAN":
+		case "HAS_HOOKS":
+			return null;
+		case "DIRTY":
+			return `It conflicts with ${baseRefName}.`;
+		case "BEHIND":
+			return `The project wants it up to date with ${baseRefName} first.`;
+		case "UNSTABLE":
+			return "Not all its checks passed.";
+		case "BLOCKED":
+			return "The project's rules block it, such as a missing review or check. GitHub says which.";
+		default:
+			return "GitHub is still working out whether it can be merged.";
+	}
 }

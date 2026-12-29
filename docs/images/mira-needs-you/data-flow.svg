@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1220" height="490" viewBox="0 0 1220 490" role="img" aria-label="The factory runs the agents and appends events to ~/.factory, which holds one log per try and one marker per factory process. The Mira core reads those files, and reads pull requests, titles and the queue from GitHub. It never writes to the files. On GitHub it writes only your answer to a question, when you click. The core sends updates to the Mira window. The window remembers small preferences on this Mac: screen, project, hidden projects and window size. The window opens links to GitHub, where you act. Your labels on GitHub start tasks in the factory.">
+<svg xmlns="http://www.w3.org/2000/svg" width="1220" height="490" viewBox="0 0 1220 490" role="img" aria-label="The factory runs the agents and appends events to ~/.factory, which holds one log per try and one marker per factory process. The Mira core reads those files, and reads pull requests, titles and the queue from GitHub. It never writes to the files. On GitHub it writes only your answer to a question and your merges, when you click. The core sends updates to the Mira window. The window remembers small preferences on this Mac: screen, project, hidden projects and window size. The window opens links to GitHub, where you act. Your labels on GitHub start tasks in the factory.">
 <title>What Mira reads and remembers</title>
 <style>
 :root{--bg:#ffffff;--panel:#f6f8fa;--border:#d0d7de;--text:#1f2328;--muted:#59636e;--blue:#0969da;--green:#1a7f37;--amber:#9a6700;--purple:#8250df;--red:#cf222e}
@@ -25,7 +25,7 @@ text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,san
 <defs><marker id="m-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-muted"/></marker><marker id="m-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-blue"/></marker><marker id="m-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-green"/></marker><marker id="m-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-amber"/></marker><marker id="m-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-purple"/></marker><marker id="m-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-red"/></marker></defs>
 <rect class="bg" width="1220" height="490" rx="16"/>
 <text x="40" y="52" class="title" text-anchor="start">What Mira reads and remembers</text>
-<text x="40" y="76" class="sub" text-anchor="start">Mira reads the factory&#x27;s files and GitHub. It writes only your answers, on GitHub, and remembers small preferences.</text>
+<text x="40" y="76" class="sub" text-anchor="start">Mira reads the factory&#x27;s files and GitHub. It writes only your answers and merges, on GitHub, and remembers small preferences.</text>
 <rect x="40" y="140" width="220" height="90" rx="10" class="box s-green"/>
 <rect x="40" y="152" width="3" height="66" rx="1.5" class="f-green"/>
 <text x="150.0" y="180.5" class="name" text-anchor="middle">Factory</text>
@@ -59,7 +59,7 @@ text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,san
 <path d="M900 185 H976" class="line s-blue" marker-end="url(#m-blue)"/>
 <text x="938" y="175" class="label" text-anchor="middle">updates</text>
 <path d="M800 230 V345 H604" class="line s-blue" marker-end="url(#m-blue)"/>
-<text x="702" y="335" class="label" text-anchor="middle">reads, and sends answers</text>
+<text x="702" y="335" class="label" text-anchor="middle">reads, answers, merges</text>
 <path d="M1000 230 V385 H604" class="line s-purple" marker-end="url(#m-purple)"/>
 <text x="800" y="375" class="label" text-anchor="middle">opens links, where you act</text>
 <path d="M1105 230 V306" class="line s-amber" marker-end="url(#m-amber)"/>

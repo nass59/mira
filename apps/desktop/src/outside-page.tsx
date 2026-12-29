@@ -56,7 +56,12 @@ export function OutsidePage({ core, work, colour = "project-other", now }: Props
 					You opened it without the factory, so Mira has no steps or cost for it.
 				</p>
 			</div>
-			<Changes core={core} project={project} pullRequest={work.pullRequest} />
+			<Changes
+				core={core}
+				project={project}
+				pullRequest={work.pullRequest}
+				isReady={work.state === "review"}
+			/>
 		</article>
 	);
 }

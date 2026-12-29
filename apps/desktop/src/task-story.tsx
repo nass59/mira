@@ -166,7 +166,12 @@ export function TaskPage({
 				now={now}
 				answer={<Answer core={core} aTry={task.latest} />}
 				changes={
-					<Changes core={core} project={task.project} pullRequest={task.latest.pullRequest} />
+					<Changes
+						core={core}
+						project={task.project}
+						pullRequest={task.latest.pullRequest}
+						isReady={task.latest.state === "review" && task.latest.needsYou}
+					/>
 				}
 			/>
 		</article>

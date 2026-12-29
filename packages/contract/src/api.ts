@@ -169,6 +169,9 @@ export const tryDetailSchema = z.object({
 
 // What a pull request changes, fetched only for the one on screen.
 export const changesSchema = z.object({
+	// The commit these are the changes of.
+	head: z.string(),
+	commitCount: z.number(),
 	// Of the whole pull request: GitHub lists 3,000 files at most.
 	fileCount: z.number(),
 	added: z.number(),
@@ -237,5 +240,36 @@ export const sentSchema = z.object({
 	]),
 });
 
+// As GitHub's API names them.
+export const mergeMethods = ["merge", "squash", "rebase"] as const;
+
+// Whether a pull request can be merged right now, fetched only for the one on screen.
+export const mergeOfferSchema = z.object({
+	// The branch it goes into.
+	base: z.string(),
+	// The one to use of those its project allows. Null when it allows none.
+	method: z.enum(mergeMethods).nullable(),
+	// Why it can't be merged, in words for the user. Null when it can.
+	blocker: z.string().nullable(),
+});
+
+export const mergeSchema = z.object({
+	// The commit you saw. GitHub merges nothing else.
+	head: z.string().regex(/^[0-9a-f]{40,64}$/),
+	method: z.enum(mergeMethods),
+});
+
+export const mergedSchema = z.discriminatedUnion("outcome", [
+	z.object({ outcome: z.literal("merged") }),
+	// The reason is in words for the user.
+	z.object({ outcome: z.literal("not_merged"), reason: z.string() }),
+	// GitHub did not say, so it may be merged.
+	z.object({ outcome: z.literal("unconfirmed") }),
+]);
+
+export type MergeMethod = (typeof mergeMethods)[number];
+export type MergeOffer = z.infer<typeof mergeOfferSchema>;
+export type Merge = z.infer<typeof mergeSchema>;
+export type Merged = z.infer<typeof mergedSchema>;
 export type Answer = z.infer<typeof answerSchema>;
 export type Sent = z.infer<typeof sentSchema>;

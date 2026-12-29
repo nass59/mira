@@ -1,6 +1,7 @@
 import type { Answer, Sent } from "@mira/contract/api";
 import { issueQuery, parseIssue } from "@mira/contract/github";
 import { QUESTION_LABEL, TRIGGER_LABELS } from "@mira/core/queue";
+import { questionAbout } from "./github.ts";
 
 export type AnswerTo = (project: string, issue: number, answer: Answer) => Promise<Sent>;
 
@@ -24,19 +25,8 @@ export function openAnswers({ call, onSent }: Options): AnswerTo {
 	async function send(project: string, issue: number, answer: Answer): Promise<Sent> {
 		const path = `repos/${project}/issues/${issue}`;
 		const mark = markOf(answer);
-		const [owner = "", name = ""] = project.split("/");
 		const now = await attempt(async () =>
-			parseIssue(
-				await call([
-					"graphql",
-					"--raw-field",
-					`query=${issueQuery(issue)}`,
-					"--raw-field",
-					`owner=${owner}`,
-					"--raw-field",
-					`name=${name}`,
-				]),
-			),
+			parseIssue(await call(questionAbout(project, issueQuery(issue)))),
 		);
 
 		if (now === undefined) {

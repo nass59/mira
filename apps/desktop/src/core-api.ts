@@ -2,6 +2,11 @@ import {
 	type Answer,
 	type Changes,
 	changesSchema,
+	type Merge,
+	type Merged,
+	mergedSchema,
+	type MergeOffer,
+	mergeOfferSchema,
 	type Previews,
 	previewsSchema,
 	type Sent,
@@ -39,6 +44,14 @@ export async function fetchPreviews(
 	return previewsSchema.parse(await get(core, `/previews/${project}/${pullRequest}`));
 }
 
+export async function fetchMergeOffer(
+	core: Handshake,
+	project: string,
+	pullRequest: number,
+): Promise<MergeOffer> {
+	return mergeOfferSchema.parse(await get(core, `/merges/${project}/${pullRequest}`));
+}
+
 export async function fetchRecent(core: Handshake): Promise<Log[]> {
 	return logSchema.array().parse(await get(core, "/recent"));
 }
@@ -53,6 +66,17 @@ export async function sendAnswer(
 	const init = { method: "POST", body: JSON.stringify(answer) };
 
 	return sentSchema.parse(await get(core, `/answers/${project}/${issue}`, init));
+}
+
+export async function sendMerge(
+	core: Handshake,
+	project: string,
+	pullRequest: number,
+	merge: Merge,
+): Promise<Merged> {
+	const init = { method: "POST", body: JSON.stringify(merge) };
+
+	return mergedSchema.parse(await get(core, `/merges/${project}/${pullRequest}`, init));
 }
 
 async function get(

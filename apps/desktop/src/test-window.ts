@@ -167,11 +167,31 @@ function writeFakeGh(home: string, { projects, yours }: FakeGitHub): void {
 		Object.entries(previews).map(([number, url]) => writePreview(answers, project, number, url)),
 	);
 
+	// Each one is ready to be merged.
+	const toMerge = {
+		viewerPermission: "ADMIN",
+		viewerDefaultMergeMethod: "SQUASH",
+		mergeCommitAllowed: false,
+		squashMergeAllowed: true,
+		rebaseMergeAllowed: false,
+		pullRequest: {
+			state: "OPEN",
+			isDraft: false,
+			headRefOid: "any",
+			baseRefName: "main",
+			reviewDecision: null,
+			mergeStateStatus: "CLEAN",
+			isMergeQueueEnabled: false,
+			baseRef: null,
+		},
+	};
+
 	mkdirSync(join(home, "bin"));
+	writeFileSync(join(answers, "merge.json"), JSON.stringify({ data: { repository: toMerge } }));
 	writeFileSync(join(answers, "yours.json"), JSON.stringify({ data: { viewer } }));
 	writeFileSync(
 		join(home, "bin/gh"),
-		`#!/bin/sh\ncase "$*" in *viewer*) cat "${answers}/yours.json";; ${previewCases.join(" ")} ${cases.join(" ")} ${changes.join(" ")} *) exit 1;; esac\n`,
+		`#!/bin/sh\ncase "$*" in *mergeStateStatus*) cat "${answers}/merge.json";; *viewer*) cat "${answers}/yours.json";; ${previewCases.join(" ")} ${cases.join(" ")} ${changes.join(" ")} *) exit 1;; esac\n`,
 		{ mode: 0o755 },
 	);
 }
@@ -202,6 +222,7 @@ function writeChanges(answers: string, project: string, number: string, files: F
 		files.reduce((total, file) => total + file[key], 0);
 	const size = {
 		head: { sha: `commit-${number}` },
+		commits: 2,
 		changed_files: files.length,
 		additions: sum("additions"),
 		deletions: sum("deletions"),

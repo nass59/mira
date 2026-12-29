@@ -29,7 +29,7 @@ export function openChanges(call: (path: string) => Promise<string>): ChangesOf 
 				call(`${path}/files?per_page=${PAGE}&page=${index + 1}`),
 			),
 		);
-		const changes = { ...size, files: answers.flatMap(parseFiles) };
+		const changes = { head, ...size, files: answers.flatMap(parseFiles) };
 
 		last = { key, changes };
 
