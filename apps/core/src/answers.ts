@@ -1,30 +1,23 @@
 import type { Answer, Sent } from "@mira/contract/api";
 import { issueQuery, parseIssue } from "@mira/contract/github";
 import { QUESTION_LABEL, TRIGGER_LABELS } from "@mira/core/queue";
+import { attempt, type Call, openComments } from "./comments.ts";
 import { questionAbout } from "./github.ts";
 
 export type AnswerTo = (project: string, issue: number, answer: Answer) => Promise<Sent>;
 
 type Options = {
-	// Runs `gh api` with these arguments, and resolves with GitHub's JSON answer.
-	call: (args: string[]) => Promise<string>;
+	call: Call;
 	// Called once GitHub has something new to say about the project.
 	onSent: (project: string) => void;
 };
 
-// GitHub does not show it. It tells a comment that arrived from one that did not, when the call itself could not.
-const markOf = ({ id }: Answer) => `<!-- mira:answer:${id} -->`;
-
 // Comments on the issue, then changes its labels so that the factory starts it again (ADR-0023). Send the same answer
 // again after a failure: it does only what is missing.
 export function openAnswers({ call, onSent }: Options): AnswerTo {
-	// GitHub may take a moment to list a comment it accepted.
-	const posted = new Set<string>();
-	let last: Promise<unknown> = Promise.resolve();
+	const comments = openComments(call, "answer");
 
 	async function send(project: string, issue: number, answer: Answer): Promise<Sent> {
-		const path = `repos/${project}/issues/${issue}`;
-		const mark = markOf(answer);
 		const now = await attempt(async () =>
 			parseIssue(await call(questionAbout(project, issueQuery(issue)))),
 		);
@@ -33,29 +26,23 @@ export function openAnswers({ call, onSent }: Options): AnswerTo {
 			return { outcome: "not_sent" };
 		}
 
-		const isPosted = posted.has(answer.id) || now.comments.some((body) => body.includes(mark));
+		const isPosted = comments.isPosted(answer, now.comments);
 
 		if (!now.isOpen || !now.labels.includes(QUESTION_LABEL)) {
 			return { outcome: isPosted ? "sent" : "not_waiting" };
 		}
 
-		if (!isPosted) {
-			const body = `body=${answer.text}\n\n${mark}`;
-			const comment = await attempt(() => call([`${path}/comments`, "--raw-field", body]));
-
-			if (comment === undefined) {
-				return { outcome: "unconfirmed" };
-			}
+		if (!isPosted && !(await comments.post(project, issue, answer))) {
+			return { outcome: "unconfirmed" };
 		}
-
-		posted.add(answer.id);
 
 		// One call, so the issue never has only some of its new labels.
 		const labels = new Set([...now.labels, ...TRIGGER_LABELS]);
 		labels.delete(QUESTION_LABEL);
 
+		const path = `repos/${project}/issues/${issue}/labels`;
 		const fields = [...labels].flatMap((label) => ["--raw-field", `labels[]=${label}`]);
-		const changed = await attempt(() => call([`${path}/labels`, "--method", "PUT", ...fields]));
+		const changed = await attempt(() => call([path, "--method", "PUT", ...fields]));
 
 		if (changed === undefined) {
 			return { outcome: "only_commented" };
@@ -66,23 +53,5 @@ export function openAnswers({ call, onSent }: Options): AnswerTo {
 		return { outcome: "sent" };
 	}
 
-	// One at a time, so the second click finds what the first one did.
-	return (project, issue, answer) => {
-		const next = last.then(() => send(project, issue, answer));
-
-		last = next.catch(() => undefined);
-
-		return next;
-	};
-}
-
-// Undefined when it failed, which the caller tells in its own words.
-async function attempt<T>(work: () => Promise<T>): Promise<T | undefined> {
-	try {
-		return await work();
-	} catch (error) {
-		console.error(error instanceof Error ? error.message : error);
-
-		return undefined;
-	}
+	return (project, issue, answer) => comments.inTurn(() => send(project, issue, answer));
 }

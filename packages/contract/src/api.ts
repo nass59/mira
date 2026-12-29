@@ -218,7 +218,7 @@ export type Snapshot = z.infer<typeof snapshotSchema>;
 // GitHub's own limit is 65,536 characters.
 export const ANSWER_LIMIT = 60_000;
 
-// What you answer to the factory's question on an issue.
+// What you write to the factory: an answer to its question on an issue, or the changes you want on its pull request.
 export const answerSchema = z.object({
 	// The same for each try to send it, so it is never posted twice.
 	id: z.uuid(),
@@ -227,15 +227,15 @@ export const answerSchema = z.object({
 
 export const sentSchema = z.object({
 	outcome: z.enum([
-		// The comment is there, and the factory can start the issue again.
+		// The comment is there, and the factory can start.
 		"sent",
-		// Nothing was sent: the issue is closed, or has no question any more.
+		// Nothing was sent: the issue is closed or has no question any more, or the pull request can't take changes.
 		"not_waiting",
-		// GitHub did not say how the issue stands, so nothing was sent.
+		// GitHub did not say how it stands, so nothing was sent.
 		"not_sent",
-		// GitHub did not confirm the comment, which may have arrived. The labels are as they were.
+		// GitHub did not confirm the comment, which may have arrived. An issue's labels are as they were.
 		"unconfirmed",
-		// The comment is there, but GitHub did not confirm the labels.
+		// Only for an answer: the comment is there, but GitHub did not confirm the labels.
 		"only_commented",
 	]),
 });

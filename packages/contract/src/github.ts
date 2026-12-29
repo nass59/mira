@@ -495,6 +495,41 @@ export function parseIssue(json: string) {
 	};
 }
 
+// How a pull request stands right now, to ask the factory for changes on it.
+export const revisableQuery = (pullRequest: number) => `query ($owner: String!, $name: String!) {
+	repository(owner: $owner, name: $name) {
+		pullRequest(number: ${pullRequest}) {
+			state
+			headRefName
+			comments(last: 50) { nodes { body } }
+		}
+	}
+}`;
+
+const revisableSchema = z.object({
+	data: z.object({
+		repository: z.object({
+			pullRequest: z.object({
+				state: z.enum(["OPEN", "MERGED", "CLOSED"]),
+				headRefName: z.string(),
+				comments: nodes(z.object({ body: z.string() })),
+			}),
+		}),
+	}),
+});
+
+export function parseRevisable(json: string) {
+	const { state, headRefName, comments } = revisableSchema.parse(JSON.parse(json)).data.repository
+		.pullRequest;
+
+	return {
+		// The factory looks for requests only on its own branches, which all start with this.
+		isRevisable: state === "OPEN" && headRefName.startsWith("factory/"),
+		// The latest ones, oldest first.
+		comments: comments.nodes.map(({ body }) => body),
+	};
+}
+
 // How a pull request stands right now, and what its project allows, to merge it.
 export const mergeQuery = (pullRequest: number) => `query ($owner: String!, $name: String!) {
 	repository(owner: $owner, name: $name) {
