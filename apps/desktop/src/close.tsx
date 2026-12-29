@@ -27,8 +27,8 @@ type Status = "idle" | "closing" | Closed;
 
 const isClosed = (status: Status) => typeof status === "object" && status.outcome === "closed";
 
-// Says no to a pull request, without merging it (ADR-0024). Quieter than Merge, and without a shortcut. Give it a key
-// of its own: another pull request starts afresh.
+// Says no to a pull request, without merging it (ADR-0024). Quieter than Merge, which it goes beside, and without a
+// shortcut.
 export function Close({ core, project, pullRequest, isOpen, effect }: Props) {
 	const [status, setStatus] = useState<Status>("idle");
 	const [isAsking, setIsAsking] = useState(false);
@@ -78,9 +78,7 @@ export function Close({ core, project, pullRequest, isOpen, effect }: Props) {
 						open={isAsking}
 						onOpenChange={(open) => (isClosing ? undefined : setIsAsking(open))}
 					>
-						<AlertDialogTrigger className="w-max rounded-md border-0 bg-transparent px-2 py-1.75 font-normal text-soft hover:bg-hover hover:text-ink">
-							Close without merging…
-						</AlertDialogTrigger>
+						<AlertDialogTrigger className={BUTTON}>Close without merging…</AlertDialogTrigger>
 						<AlertDialogBackdrop />
 						<AlertDialogContent>
 							<AlertDialogTitle>Close PR #{pullRequest}?</AlertDialogTitle>

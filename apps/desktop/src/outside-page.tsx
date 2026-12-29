@@ -42,6 +42,19 @@ export function OutsidePage({ core, work, colour = "project-other", now, onNext 
 		[core, project, pullRequest],
 	);
 
+	const close = useMemo(
+		() => (
+			<Close
+				core={core}
+				project={project}
+				pullRequest={pullRequest}
+				isOpen
+				effect="Its branch stays, so you can open it again on GitHub."
+			/>
+		),
+		[core, project, pullRequest],
+	);
+
 	return (
 		<article className="mx-auto grid w-full max-w-[780px] grid-cols-1 gap-7">
 			<PageTop
@@ -85,15 +98,8 @@ export function OutsidePage({ core, work, colour = "project-other", now, onNext 
 				project={project}
 				pullRequest={pullRequest}
 				isReady={work.state === "review"}
+				close={close}
 				between={between}
-			/>
-			<Close
-				key={outsideKey(work)}
-				core={core}
-				project={project}
-				pullRequest={pullRequest}
-				isOpen
-				effect="Its branch stays, so you can open it again on GitHub."
 			/>
 		</article>
 	);

@@ -161,6 +161,15 @@ describe("the page of a pull request", () => {
 		expect(text()).toContain("Its branch stays, so you can open it again on GitHub.");
 	});
 
+	it("has it above the changes, where you see it without scrolling", async () => {
+		await show(<OutsidePage core={CORE} work={outsideWork()} colour={undefined} now={0} />);
+
+		const changes = document.querySelector('[aria-label="Changes"]');
+		const order = changes === null ? 0 : button(TRIGGER)?.compareDocumentPosition(changes);
+
+		expect(order).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+	});
+
 	it("says what the factory does with the task and its branch", async () => {
 		await showTask({ state: "review", needsYou: true, lines });
 		await press(TRIGGER);
