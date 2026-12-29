@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from "react";
 import { sendClose } from "./core-api.ts";
 import { BUTTON } from "./merge.tsx";
 import { Notice } from "./notice.tsx";
+import { Glyph } from "./state-icon.tsx";
 
 type Props = {
 	core: Handshake | undefined;
@@ -22,6 +23,10 @@ type Props = {
 	// What happens next, in words for the user.
 	effect: string;
 };
+
+// Red, as what is closed is everywhere in Mira, but only its icon until you point at it.
+const TRIGGER =
+	"ml-auto inline-flex h-9 w-max items-center gap-2 rounded-full border-0 bg-hover px-4.5 font-semibold inset-ring inset-ring-line hover:bg-bad-wash hover:text-bad";
 
 type Status = "idle" | "closing" | Closed;
 
@@ -65,7 +70,12 @@ export function Close({ core, project, pullRequest, isOpen, effect }: Props) {
 	}
 
 	return (
-		<section ref={section} tabIndex={-1} aria-label="Close" className="grid gap-2.5">
+		<section
+			ref={section}
+			tabIndex={-1}
+			aria-label="Close"
+			className={`ml-auto grid gap-2.5 ${typeof status === "object" ? "w-full" : ""}`}
+		>
 			{isDone ? (
 				<p className="rounded-sm bg-hover px-3.5 py-2.5 font-[550]" role="status">
 					PR #{pullRequest} is closed. Nothing was merged.
@@ -78,7 +88,12 @@ export function Close({ core, project, pullRequest, isOpen, effect }: Props) {
 						open={isAsking}
 						onOpenChange={(open) => (isClosing ? undefined : setIsAsking(open))}
 					>
-						<AlertDialogTrigger className={BUTTON}>Close without merging…</AlertDialogTrigger>
+						<AlertDialogTrigger className={TRIGGER}>
+							<span className="text-bad">
+								<Glyph of="closed" />
+							</span>
+							Close pull request
+						</AlertDialogTrigger>
 						<AlertDialogBackdrop />
 						<AlertDialogContent>
 							<AlertDialogTitle>Close PR #{pullRequest}?</AlertDialogTitle>
@@ -94,7 +109,7 @@ export function Close({ core, project, pullRequest, isOpen, effect }: Props) {
 									aria-disabled={isClosing}
 									onClick={() => void close()}
 								>
-									{isClosing ? "Closing…" : "Close pull request"}
+									{isClosing ? "Closing…" : `Close PR #${pullRequest}`}
 								</button>
 							</div>
 						</AlertDialogContent>

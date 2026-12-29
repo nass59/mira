@@ -16,6 +16,7 @@ import { duration, projectName } from "./format.ts";
 import { IssueLink, MainLink, PullRequestLink } from "./github-links.tsx";
 import { NotesContext } from "./line-note.tsx";
 import { Markdown } from "./markdown.tsx";
+import { waitOf } from "./merge.tsx";
 import { Notice } from "./notice.tsx";
 import { Previews } from "./previews.tsx";
 import { Reviews } from "./reviews.tsx";
@@ -219,6 +220,7 @@ export function TaskPage({
 							project={task.project}
 							pullRequest={task.latest.pullRequest}
 							isReady={task.latest.state === "review" && task.latest.needsYou}
+							wait={waitOf(task.latest.state)}
 							close={close}
 							between={reviews}
 						/>

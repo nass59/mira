@@ -19,6 +19,8 @@ type Props = {
 	pullRequest: number | null;
 	// Whether it waits for your review, so that you may merge it.
 	isReady: boolean;
+	// Why you can't merge it yet. Null when it is ready, or not open.
+	wait: string | null;
 	// Goes beside the button that merges. As below, the same element each time.
 	close?: ReactNode;
 	// Goes between the buttons and the changes. Give it the same element each time, or all is drawn again.
@@ -35,7 +37,7 @@ export const Changes = memo(function Changes({ pullRequest, ...props }: Props) {
 
 type AskedProps = Props & { pullRequest: number };
 
-function Asked({ core, project, pullRequest, isReady, close, between }: AskedProps) {
+function Asked({ core, project, pullRequest, isReady, wait, close, between }: AskedProps) {
 	const { changes, failed, hasMark, onRead } = useChanges(core, project, pullRequest);
 	const url = `https://github.com/${project}/pull/${pullRequest}/files`;
 
@@ -50,9 +52,12 @@ function Asked({ core, project, pullRequest, isReady, close, between }: AskedPro
 						head={changes.head}
 						commitCount={changes.commitCount}
 						isReady={isReady}
+						wait={wait}
 					/>
 				)}
-				{changes === undefined && isReady ? <CantMerge why={failed ? NO_CHECK : null} /> : null}
+				{changes === undefined && (isReady || wait !== null) ? (
+					<CantMerge why={wait ?? (failed ? NO_CHECK : null)} />
+				) : null}
 				{close}
 			</div>
 			{between}

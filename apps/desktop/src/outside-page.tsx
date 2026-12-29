@@ -9,6 +9,7 @@ import { Description } from "./description.tsx";
 import { duration, projectName } from "./format.ts";
 import { IssueLink } from "./github-links.tsx";
 import { OUTSIDE, outsideAction, outsideKey, standingOf, waitsForYou } from "./outside-view.ts";
+import { waitOf } from "./merge.tsx";
 import { Previews } from "./previews.tsx";
 import { Reviews } from "./reviews.tsx";
 import { SnoozeButton } from "./snooze.tsx";
@@ -98,6 +99,7 @@ export function OutsidePage({ core, work, colour = "project-other", now, onNext 
 				project={project}
 				pullRequest={pullRequest}
 				isReady={work.state === "review"}
+				wait={waitOf(work.state)}
 				close={close}
 				between={between}
 			/>

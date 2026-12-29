@@ -9,7 +9,7 @@ import { TaskPage } from "./task-story.tsx";
 import { at, aTry, outsideWork } from "./test-tries.ts";
 
 const CORE = { port: 1, token: "a" };
-const TRIGGER = "Close without merging…";
+const TRIGGER = "Close pull request";
 
 let root: Root;
 // The paths the core was told to act on, and what it says to the next one.
@@ -87,7 +87,7 @@ describe("closing from Mira", () => {
 		expect(text()).toContain("Close PR #8?Nothing is merged. Then this.");
 		expect(received).toEqual([]);
 
-		await press("Close pull request");
+		await press("Close PR #8");
 
 		expect(received).toEqual(["/closes/acme/shop/8"]);
 		expect(text()).toBe("PR #8 is closed. Nothing was merged.");
@@ -108,7 +108,7 @@ describe("closing from Mira", () => {
 		reply = () => new Promise(() => {});
 		await showClose();
 		await press(TRIGGER);
-		await press("Close pull request");
+		await press("Close PR #8");
 		await press("Closing…");
 		await press("Cancel");
 
@@ -120,7 +120,7 @@ describe("closing from Mira", () => {
 		says({ outcome: "not_closed", reason: "It is already merged." });
 		await showClose();
 		await press(TRIGGER);
-		await press("Close pull request");
+		await press("Close PR #8");
 
 		expect(text()).toContain("Mira did not close it. It is already merged.");
 		expect(isAsking()).toBe(false);
@@ -130,13 +130,13 @@ describe("closing from Mira", () => {
 		reply = () => Promise.reject(new Error("The core stopped"));
 		await showClose();
 		await press(TRIGGER);
-		await press("Close pull request");
+		await press("Close PR #8");
 
 		expect(text()).toContain("GitHub did not confirm, so it may be closed.");
 
 		says({ outcome: "closed" });
 		await press(TRIGGER);
-		await press("Close pull request");
+		await press("Close PR #8");
 
 		expect(text()).toContain("PR #8 is closed.");
 	});
@@ -144,7 +144,7 @@ describe("closing from Mira", () => {
 	it("keeps saying it is closed once GitHub does too", async () => {
 		await showClose();
 		await press(TRIGGER);
-		await press("Close pull request");
+		await press("Close PR #8");
 		await showClose(false);
 
 		expect(text()).toContain("PR #8 is closed.");

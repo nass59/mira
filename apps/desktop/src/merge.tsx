@@ -1,4 +1,10 @@
-import type { Merged, MergeMethod, MergeOffer } from "@mira/contract/api";
+import type {
+	Merged,
+	MergeMethod,
+	MergeOffer,
+	PullRequestState,
+	TryState,
+} from "@mira/contract/api";
 import type { Handshake } from "@mira/contract/handshake";
 import {
 	AlertDialog,
@@ -26,6 +32,8 @@ type Props = {
 	// Up to that commit.
 	commitCount: number;
 	isReady: boolean;
+	// Why it is not ready, for a button that is off. Null when there is nothing to merge.
+	wait: string | null;
 };
 
 type Status = "idle" | "merging" | Merged;
@@ -33,7 +41,7 @@ type Status = "idle" | "merging" | Merged;
 const isMerged = (status: Status) => typeof status === "object" && status.outcome === "merged";
 
 // Merges a pull request at the commit you saw (ADR-0023). Give it a key of its own: another one starts afresh.
-export function Merge({ core, project, pullRequest, head, commitCount, isReady }: Props) {
+export function Merge({ core, project, pullRequest, head, commitCount, isReady, wait }: Props) {
 	// The changes on screen follow the pull request, so a new commit must not slip into what you merge.
 	const [seen, setSeen] = useState(head);
 	const [status, setStatus] = useState<Status>("idle");
@@ -49,7 +57,7 @@ export function Merge({ core, project, pullRequest, head, commitCount, isReady }
 	}, [isDone]);
 
 	if (!isReady && status === "idle") {
-		return null;
+		return wait === null ? null : <CantMerge why={wait} />;
 	}
 
 	async function merge(method: MergeMethod) {
@@ -74,7 +82,7 @@ export function Merge({ core, project, pullRequest, head, commitCount, isReady }
 	}
 
 	return (
-		<section ref={section} tabIndex={-1} aria-label="Merge" className="grid gap-2.5">
+		<section ref={section} tabIndex={-1} aria-label="Merge" className="grid min-w-0 flex-1 gap-2.5">
 			{isDone ? (
 				<p className="rounded-sm bg-ok-wash px-3.5 py-2.5 font-[550] text-ok" role="status">
 					PR #{pullRequest} is merged.
@@ -108,7 +116,7 @@ const GO =
 
 // The button before GitHub says if it can be merged, and when it can't be. It only changes colour, so nothing moves.
 export const CantMerge = ({ why }: { why: string | null }) => (
-	<div className="flex items-center gap-3">
+	<div className="flex min-w-0 flex-1 items-center gap-3">
 		<button
 			type="button"
 			className="inline-flex h-9 flex-none items-center gap-2 rounded-full border-0 bg-hover px-4.5 font-semibold text-soft"
@@ -125,6 +133,16 @@ export const CantMerge = ({ why }: { why: string | null }) => (
 		)}
 	</div>
 );
+
+const WAITS: Partial<Record<TryState | PullRequestState, string>> = {
+	draft: "It is still a draft.",
+	ci: "It waits for its checks.",
+	ci_failed: "Not all its checks passed.",
+	conflict: "It has a conflict to solve first.",
+	changes_requested: "A review asked for changes.",
+};
+
+export const waitOf = (state: TryState | PullRequestState) => WAITS[state] ?? null;
 
 export const NO_CHECK = "Mira can't check right now if it can be merged.";
 
@@ -154,7 +172,7 @@ function Problem({ status }: { status: Status }) {
 	);
 }
 
-type OfferProps = Omit<Props, "head" | "isReady"> & {
+type OfferProps = Omit<Props, "head" | "isReady" | "wait"> & {
 	seen: string;
 	status: Status;
 	onMerge: (method: MergeMethod) => Promise<void>;
