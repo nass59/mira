@@ -7,10 +7,10 @@ import {
 } from "@ui-sdk/react/segmented-control";
 import { memo, type ReactNode, useCallback, useState } from "react";
 import { fetchChanges } from "./core-api.ts";
-import { type DiffLine, type Hunk, hunksOf } from "./diff-lines.ts";
+import { Diff } from "./diff.tsx";
 import { CantMerge, Merge, NO_CHECK } from "./merge.tsx";
 import { Notice } from "./notice.tsx";
-import { mark, markOf } from "./reading-marks.ts";
+import { isReviewed, mark, markOf, review, reviewedFiles } from "./reading-marks.ts";
 import { useGitHub } from "./use-github.ts";
 
 type Props = {
@@ -59,7 +59,14 @@ function Asked({ core, project, pullRequest, isReady, between }: AskedProps) {
 							: "GitHub does not answer, so these changes may be out of date."}
 					</Notice>
 				) : null}
-				<Shown changes={changes} failed={failed} hasMark={hasMark} url={url} onRead={onRead} />
+				<Shown
+					of={`${project}#${pullRequest}`}
+					changes={changes}
+					failed={failed}
+					hasMark={hasMark}
+					url={url}
+					onRead={onRead}
+				/>
 			</section>
 		</>
 	);
@@ -94,6 +101,8 @@ function useChanges(core: Handshake | undefined, project: string, pullRequest: n
 type View = "new" | "all";
 
 type ShownProps = {
+	// The pull request, as "owner/repo#12".
+	of: string;
 	// Undefined until GitHub answers.
 	changes: AllChanges | undefined;
 	failed: boolean;
@@ -104,7 +113,7 @@ type ShownProps = {
 };
 
 // What is new since you last looked, or everything. A commit that comes while you read keeps the view you are in.
-function Shown({ changes, failed, hasMark, url, onRead }: ShownProps) {
+function Shown({ of, changes, failed, hasMark, url, onRead }: ShownProps) {
 	const [view, setView] = useState<View>();
 	const answer = changes?.news ?? null;
 	const news = answer === "gone" ? null : answer;
@@ -132,6 +141,8 @@ function Shown({ changes, failed, hasMark, url, onRead }: ShownProps) {
 				<PlainSummary title="Changes" text={failed ? <GitHubLink url={url} /> : "asking GitHub…"} />
 			) : (
 				<Files
+					of={of}
+					isOpen={changes.isOpen}
 					{...(news !== null && view === "new"
 						? {
 								view,
@@ -187,7 +198,8 @@ export const PlainSummary = ({ title, text }: { title: string; text: ReactNode }
 	</p>
 );
 
-type FilesProps = Pick<AllChanges, "fileCount" | "added" | "removed" | "files"> & {
+type FilesProps = Pick<AllChanges, "isOpen" | "fileCount" | "added" | "removed" | "files"> & {
+	of: string;
 	view: "new" | "all";
 	// Null when these are all the changes.
 	news: NewChanges | null;
@@ -197,15 +209,24 @@ type FilesProps = Pick<AllChanges, "fileCount" | "added" | "removed" | "files"> 
 };
 
 // Folded, so hundreds of files don't push away what happened.
-function Files({ view, news, fileCount, added, removed, files, url, onRead }: FilesProps) {
+function Files(props: FilesProps) {
+	const { of, isOpen, view, news, fileCount, added, removed, files, url, onRead } = props;
+	const [isUnfolded, setIsUnfolded] = useState(false);
+	const [marks, setMarks] = useState(reviewedFiles);
+	const reviewedCount = isOpen ? files.filter((file) => isReviewed(marks, of, file)).length : 0;
+
 	return (
 		<Fold
+			isOpen={isUnfolded}
+			onToggle={setIsUnfolded}
 			summary={
 				<>
 					<h2 className="font-semibold">Changes</h2>
 					<span className="text-soft">
 						{news === null ? null : newCommits(news)}
+						{reviewedCount === 0 ? null : `${reviewedCount} of `}
 						{fileCount === 1 ? "1 file" : `${fileCount} files`}
+						{reviewedCount === 0 ? null : " reviewed"}
 					</span>
 					<Counts added={added} removed={removed} />
 				</>
@@ -227,9 +248,20 @@ function Files({ view, news, fileCount, added, removed, files, url, onRead }: Fi
 					// The browser skips the ones out of view.
 					<li
 						key={file.path}
-						className="[contain-intrinsic-size:auto_34px] [content-visibility:auto]"
+						className="relative [contain-intrinsic-size:auto_34px] [content-visibility:auto]"
 					>
-						<File file={file} url={url} onRead={onRead} />
+						<File
+							file={file}
+							url={url}
+							onRead={onRead}
+							isReviewed={isReviewed(marks, of, file)}
+							// Once it is merged or closed, there is nothing left to review.
+							onReview={
+								isOpen && file.contentId !== null
+									? (isDone) => setMarks(review(of, file, isDone))
+									: null
+							}
+						/>
 					</li>
 				))}
 			</ul>
@@ -242,22 +274,17 @@ function Files({ view, news, fileCount, added, removed, files, url, onRead }: Fi
 	);
 }
 
-type FoldProps = { summary: ReactNode; children: ReactNode; onOpen?: (() => void) | undefined };
+type FoldProps = {
+	isOpen: boolean;
+	onToggle: (isOpen: boolean) => void;
+	summary: ReactNode;
+	children: ReactNode;
+};
 
 // Draws what it holds only once it is open.
-function Fold({ summary, children, onOpen }: FoldProps) {
-	const [isOpen, setIsOpen] = useState(false);
-
-	function toggle(open: boolean) {
-		setIsOpen(open);
-
-		if (open) {
-			onOpen?.();
-		}
-	}
-
+function Fold({ isOpen, onToggle, summary, children }: FoldProps) {
 	return (
-		<details onToggle={(event) => toggle(event.currentTarget.open)}>
+		<details open={isOpen} onToggle={(event) => onToggle(event.currentTarget.open)}>
 			<summary className={SUMMARY}>{summary}</summary>
 			{isOpen ? children : null}
 		</details>
@@ -266,38 +293,80 @@ function Fold({ summary, children, onOpen }: FoldProps) {
 
 const LABELS = { added: "New", removed: "Deleted", changed: null };
 
-type FileProps = { file: ChangedFile; url: string; onRead: () => void };
+type FileProps = {
+	file: ChangedFile;
+	url: string;
+	onRead: () => void;
+	isReviewed: boolean;
+	// Null when it can't be marked.
+	onReview: ((isReviewed: boolean) => void) | null;
+};
 
-function File({ file, url, onRead }: FileProps) {
+function File({ file, url, onRead, isReviewed, onReview }: FileProps) {
 	const { path, oldPath, change, added, removed, diff } = file;
 	const label = oldPath === null ? LABELS[change] : "Renamed";
+	const [isOpen, setIsOpen] = useState(false);
+
+	function toggle(open: boolean) {
+		setIsOpen(open);
+
+		if (open && diff !== null) {
+			onRead();
+		}
+	}
+
+	function check(isDone: boolean) {
+		onReview?.(isDone);
+
+		if (isDone) {
+			setIsOpen(false);
+		}
+	}
 
 	return (
-		<Fold
-			onOpen={diff === null ? undefined : onRead}
-			summary={
-				<>
-					<code className="min-w-0">{path}</code>
-					{label === null ? null : <span className="flex-none text-xs text-soft">{label}</span>}
-					<Counts added={added} removed={removed} />
-				</>
-			}
-		>
-			<div className="pb-3.5 pl-7">
-				{oldPath === null ? null : (
-					<p className="pb-1.5 text-soft">
-						Was <code>{oldPath}</code>
-					</p>
-				)}
-				{diff === null ? (
-					<p className="text-soft">
-						{whyNoDiff(file)} <GitHubLink url={url} />
-					</p>
-				) : (
-					<Diff hunks={hunksOf(diff)} />
-				)}
-			</div>
-		</Fold>
+		<>
+			<Fold
+				isOpen={isOpen}
+				onToggle={toggle}
+				summary={
+					<>
+						<code className="min-w-0">{path}</code>
+						{label === null ? null : <span className="flex-none text-xs text-soft">{label}</span>}
+						<Counts added={added} removed={removed} />
+						{onReview === null ? null : <span className="w-21 flex-none" />}
+					</>
+				}
+			>
+				<div className="pb-3.5 pl-7">
+					{oldPath === null ? null : (
+						<p className="pb-1.5 text-soft">
+							Was <code>{oldPath}</code>
+						</p>
+					)}
+					{diff === null ? (
+						<p className="text-soft">
+							{whyNoDiff(file)} <GitHubLink url={url} />
+						</p>
+					) : (
+						<Diff diff={diff} path={path} />
+					)}
+				</div>
+			</Fold>
+			{onReview === null ? null : (
+				// Over the room left in the summary, as a control inside one can't be reached by a screen reader.
+				<label className="absolute top-0 right-0 flex h-8.5 cursor-pointer items-center gap-1.5 px-2 text-xs text-soft">
+					{/* The browser's own: with ui-sdk's, a list of 2,900 files opens in 190 ms instead of 80. */}
+					<input
+						type="checkbox"
+						aria-label={`Reviewed ${path}`}
+						className="cursor-pointer accent-work"
+						checked={isReviewed}
+						onChange={(event) => check(event.currentTarget.checked)}
+					/>
+					Reviewed
+				</label>
+			)}
+		</>
 	);
 }
 
@@ -326,43 +395,3 @@ const GitHubLink = ({ url }: { url: string }) => (
 		See the files on GitHub
 	</a>
 );
-
-const LINES: Record<DiffLine["kind"], { mark: string; name: string | null; look: string }> = {
-	added: { mark: "+", name: "Added: ", look: "bg-ok-wash" },
-	removed: { mark: "−", name: "Removed: ", look: "bg-bad-wash" },
-	same: { mark: "", name: null, look: "" },
-	note: { mark: "", name: null, look: "text-soft italic" },
-};
-
-function Diff({ hunks }: { hunks: Hunk[] }) {
-	return (
-		<div className="overflow-hidden rounded-sm border border-line font-mono text-xs">
-			{hunks.map(({ header, lines }) => (
-				<div key={header}>
-					<p className="bg-panel px-2 py-1 wrap-anywhere text-soft">{header}</p>
-					{lines.map((line, index) => (
-						// The lines of a diff never move.
-						<Line key={index} line={line} />
-					))}
-				</div>
-			))}
-		</div>
-	);
-}
-
-function Line({ line: { kind, number, text } }: { line: DiffLine }) {
-	const { mark, name, look } = LINES[kind];
-
-	return (
-		<div className={`grid grid-cols-[5ch_1ch_minmax(0,1fr)] gap-2 px-2 ${look}`}>
-			<span className="text-end text-soft select-none">{number}</span>
-			<span className="select-none" aria-hidden="true">
-				{mark}
-			</span>
-			<span className="wrap-anywhere whitespace-pre-wrap">
-				{name === null ? null : <span className="sr-only select-none">{name}</span>}
-				{text}
-			</span>
-		</div>
-	);
-}

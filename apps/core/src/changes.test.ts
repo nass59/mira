@@ -8,6 +8,7 @@ const [BASE, ONE, TWO] = ["0", "1", "2"].map((digit) => digit.repeat(40));
 
 const file = (index: number, more: object = {}) => ({
 	filename: `src/${index}.ts`,
+	sha: `content-${index}`,
 	status: "modified",
 	additions: 2,
 	deletions: 1,
@@ -87,10 +88,20 @@ describe("the changes of a pull request", () => {
 				added: 2,
 				removed: 1,
 				diff: "@@ -1 +1,2 @@\n-a\n+b\n+c",
+				contentId: "content-1",
 			},
 			expect.objectContaining({ path: "src/2.ts", oldPath: "src/old.ts", diff: null }),
 			expect.objectContaining({ path: "src/3.ts", change: "added" }),
 		]);
+	});
+
+	it("gives a deleted file one content, whatever it held before", async () => {
+		const files = [file(1, { status: "removed" }), file(2, { status: "removed" })];
+		const { ask } = coreWith(() => ({ files }));
+
+		const changes = await read(await ask());
+
+		expect(changes.files.map(({ contentId }) => contentId)).toEqual(["deleted", "deleted"]);
 	});
 
 	it("gives every file of a large one, in order", async () => {

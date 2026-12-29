@@ -28,7 +28,7 @@ Those moments were spread over terminal logs and GitHub pages, one project at a 
 
 ### Home: what needs you
 
-Home, pictured above, starts with what waits for you, the oldest first. Below are what is running, what comes next and what just finished. Choose a task to read its reports, which of its checks failed, what reviewers ask for, what its pull request changes, its steps and its cost, then open its pull request or issue with one button. When the factory asks a question, you can answer it there. You can also merge a pull request that is ready, or ask the factory to change it. If the pull request has a preview, a second button opens it.
+Home, pictured above, starts with what waits for you, the oldest first. Below are what is running, what comes next and what just finished. Choose a task to read its reports, which of its checks failed, what reviewers ask for, what its pull request changes, with a box to mark each file as reviewed, its steps and its cost, then open its pull request or issue with one button. When the factory asks a question, you can answer it there. You can also merge a pull request that is ready, or ask the factory to change it. If the pull request has a preview, a second button opens it.
 
 Your own pull requests are there too, marked "Outside the factory", each with its description.
 
@@ -110,7 +110,7 @@ Closing the window hides Mira, so notifications go on. <kbd>⌘</kbd><kbd>Q</kbd
 
 - **It talks only to GitHub**, through the `gh` command you are already signed in with. Mira stores no token, and has no account, analytics or server of its own.
 - **It changes three things, and only on your click.** When you answer the factory's question, Mira posts your comment on the issue in your name, then changes the issue's labels so that the factory starts it again. When you ask for changes on a pull request of the factory, Mira comments `/factory revise` on it with your text, which starts a change round. A hidden mark in each comment keeps it from being posted twice. When you confirm a merge, Mira merges the pull request at the commit you saw, never a newer one, and only if the project's rules allow it. Mira never writes to the factory's files.
-- **It remembers only preferences** on your Mac: the last screen and project, hidden projects, the sizes of the window and list, the id of the last commit you read of each open pull request, and your snoozes. It forgets that id once the pull request is merged or closed, and a snooze once it ends.
+- **It remembers only preferences** on your Mac: the last screen and project, hidden projects, the sizes of the window and list, the id of the last commit you read of each open pull request, the paths and content ids of the files you marked as reviewed there, and your snoozes. It forgets those ids and paths once the pull request is merged or closed, and a snooze once it ends.
 
 ## Contribute
 

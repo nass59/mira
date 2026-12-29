@@ -177,6 +177,8 @@ const changedFilesSchema = z.array(
 		removed: z.number(),
 		// A unified diff without its file header. Null when GitHub gives none.
 		diff: z.string().nullable(),
+		// Stays the same until a commit changes the file. Null when GitHub gives none.
+		contentId: z.string().nullable(),
 	}),
 );
 

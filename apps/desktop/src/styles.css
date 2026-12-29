@@ -51,6 +51,10 @@
 	--color-bad-wash: var(--bad-wash);
 	--color-you: var(--you);
 	--color-on-you: var(--on-you);
+	--color-code-word: var(--code-word);
+	--color-code-string: var(--code-string);
+	--color-code-number: var(--code-number);
+	--color-code-name: var(--code-name);
 
 	--background-image-hatch: var(--hatch);
 	--background-image-unsure: linear-gradient(90deg, var(--page) 72%, transparent), var(--hatch);
@@ -97,6 +101,11 @@
 	/* A fill, never text. What sits on it is nearly black too. */
 	--ok-fill: light-dark(#4fcf8b, #62d99b);
 	--on-you: #180b04;
+	/* Code, on the page and on the wash of an added or a removed line, so none is green or red. */
+	--code-word: light-dark(#7a35c2, #c9a7ff);
+	--code-string: light-dark(#8a4b00, #f0b67f);
+	--code-number: light-dark(#0b6a7a, #7fd4e0);
+	--code-name: light-dark(#1b57bf, #7db7ff);
 	/* None is a state's colour. In this order, colour-blind people tell each from the next. A fifth project gets the grey. */
 	--project-1: light-dark(#7a63ea, #9184f7);
 	--project-2: light-dark(#1597a8, #24a3b5);
