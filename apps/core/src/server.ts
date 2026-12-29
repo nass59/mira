@@ -3,7 +3,7 @@ import { answerSchema, commitSchema, mergeSchema } from "@mira/contract/api";
 import type { AnswerTo } from "./answers.ts";
 import type { ChangesOf } from "./changes.ts";
 import type { FactoryLogs } from "./factory-logs.ts";
-import type { ChecksOf, DescriptionOf, PreviewsOf } from "./github.ts";
+import type { ChecksOf, DescriptionOf, PreviewsOf, ReviewsOf } from "./github.ts";
 import type { Merges } from "./merges.ts";
 
 type Options = {
@@ -13,6 +13,7 @@ type Options = {
 	changes: ChangesOf;
 	previews: PreviewsOf;
 	checks: ChecksOf;
+	reviews: ReviewsOf;
 	description: DescriptionOf;
 	answer: AnswerTo;
 	revise: AnswerTo;
@@ -30,6 +31,7 @@ export function createHandler({
 	changes,
 	previews,
 	checks,
+	reviews,
 	description,
 	answer,
 	revise,
@@ -41,6 +43,7 @@ export function createHandler({
 		changes,
 		previews,
 		checks,
+		reviews,
 		descriptions: description,
 		merges: merges.offer,
 	};
@@ -132,7 +135,8 @@ export function createHandler({
 const TRY = "/tries/";
 
 // Such as `/changes/owner/repo/12`. The name goes into a path of GitHub's API, so only its own characters pass.
-const PULL_REQUEST = /^\/(changes|previews|checks|descriptions|merges)\/([\w.-]+\/[\w.-]+)\/(\d+)$/;
+const PULL_REQUEST =
+	/^\/(changes|previews|checks|reviews|descriptions|merges)\/([\w.-]+\/[\w.-]+)\/(\d+)$/;
 
 type Question = (project: string, pullRequest: number, since: string | null) => Promise<unknown>;
 

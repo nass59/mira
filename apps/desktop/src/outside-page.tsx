@@ -9,6 +9,7 @@ import { duration, projectName } from "./format.ts";
 import { IssueLink } from "./github-links.tsx";
 import { OUTSIDE, outsideAction, outsideKey, standingOf, waitsForYou } from "./outside-view.ts";
 import { Previews } from "./previews.tsx";
+import { Reviews } from "./reviews.tsx";
 import { SnoozeButton } from "./snooze.tsx";
 import { outsideAskOf } from "./snoozes.ts";
 import { StateIcon } from "./state-icon.tsx";
@@ -30,8 +31,13 @@ export function OutsidePage({ core, work, colour = "project-other", now, onNext 
 	const { project, pullRequest, title, issues, since } = work;
 	const { label, tone, icon } = standingOf(work);
 	// The clock ticks, and the changes below it may hold thousands of rows.
-	const description = useMemo(
-		() => <Description core={core} project={project} pullRequest={pullRequest} />,
+	const between = useMemo(
+		() => (
+			<>
+				<Reviews core={core} project={project} pullRequest={pullRequest} />
+				<Description core={core} project={project} pullRequest={pullRequest} />
+			</>
+		),
 		[core, project, pullRequest],
 	);
 
@@ -78,7 +84,7 @@ export function OutsidePage({ core, work, colour = "project-other", now, onNext 
 				project={project}
 				pullRequest={pullRequest}
 				isReady={work.state === "review"}
-				description={description}
+				between={between}
 			/>
 		</article>
 	);

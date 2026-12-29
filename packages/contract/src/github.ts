@@ -11,6 +11,8 @@ import {
 	type Previews,
 	previewsSchema,
 	type PullRequestState,
+	type Reviews,
+	reviewsSchema,
 } from "./api.ts";
 
 // What decides how an open pull request stands.
@@ -509,6 +511,120 @@ const descriptionAnswerSchema = z.object({
 // Its Markdown. Empty when it has none.
 export const parseDescription = (json: string): string =>
 	descriptionAnswerSchema.parse(JSON.parse(json)).data.repository.pullRequest.body;
+
+// ponytail: the 100 latest of each, resolved threads included; page through once a pull request has more.
+export const reviewsQuery = (pullRequest: number) => `query ($owner: String!, $name: String!) {
+	repository(owner: $owner, name: $name) {
+		pullRequest(number: ${pullRequest}) {
+			reviews(last: 100, states: [APPROVED, CHANGES_REQUESTED]) {
+				totalCount
+				nodes { state submittedAt url body author { __typename login } }
+			}
+			reviewThreads(last: 100) {
+				totalCount
+				nodes {
+					isResolved isOutdated path line originalLine
+					comments(first: 1) {
+						totalCount
+						nodes { state url body author { __typename login } }
+					}
+				}
+			}
+		}
+	}
+}`;
+
+const totalCount = z.number().int();
+
+const writtenSchema = z.object({
+	url: reviewsSchema.shape.reviews.element.shape.url,
+	body: z.string(),
+	// Null once the account is deleted.
+	author: z.object({ __typename: z.string(), login: z.string() }).nullable(),
+});
+
+const reviewsAnswerSchema = z.object({
+	data: z.object({
+		repository: z.object({
+			pullRequest: z.object({
+				// One that was dismissed has another state, so it is not among them.
+				reviews: nodes(
+					writtenSchema.extend({
+						state: z.enum(["APPROVED", "CHANGES_REQUESTED"]),
+						submittedAt: z.iso.datetime(),
+					}),
+				).extend({ totalCount }),
+				reviewThreads: nodes(
+					z.object({
+						isResolved: z.boolean(),
+						isOutdated: z.boolean(),
+						path: z.string(),
+						// Null once outdated, and for a whole file.
+						line: z.number().int().nullable(),
+						originalLine: z.number().int().nullable(),
+						comments: nodes(
+							writtenSchema.extend({ state: z.enum(["PENDING", "SUBMITTED"]) }),
+						).extend({ totalCount }),
+					}),
+				).extend({ totalCount }),
+			}),
+		}),
+	}),
+});
+
+export function parseReviews(json: string): Reviews {
+	const { reviews, reviewThreads } = reviewsAnswerSchema.parse(JSON.parse(json)).data.repository
+		.pullRequest;
+	const approvals = reviews.nodes.filter(({ state }) => state === "APPROVED");
+
+	// O(n²) in reviews, 100 at most.
+	const asking = reviews.nodes.filter(
+		({ state, author, submittedAt }) =>
+			state === "CHANGES_REQUESTED" &&
+			!approvals.some(
+				(approval) =>
+					author !== null &&
+					approval.author?.login === author.login &&
+					Date.parse(approval.submittedAt) > Date.parse(submittedAt),
+			),
+	);
+
+	const threads = reviewThreads.nodes.flatMap(({ isResolved, comments, ...thread }) => {
+		const first = comments.nodes[0];
+
+		// GitHub also gives you the drafts of a review you did not send yet.
+		if (isResolved || first === undefined || first.state === "PENDING") {
+			return [];
+		}
+
+		return [
+			{
+				...writtenOf(first),
+				path: thread.path,
+				line: thread.line ?? thread.originalLine,
+				isOutdated: thread.isOutdated,
+				replyCount: comments.totalCount - 1,
+			},
+		];
+	});
+
+	return {
+		reviews: peopleFirst(asking.map(writtenOf)),
+		threads: peopleFirst(threads),
+		isPartial: [reviews, reviewThreads].some((found) => found.totalCount > found.nodes.length),
+	};
+}
+
+const writtenOf = ({ url, body, author }: z.infer<typeof writtenSchema>) => ({
+	// GitHub shows a deleted account under this name.
+	author: author?.login ?? "ghost",
+	isBot: author?.__typename === "Bot",
+	text: body,
+	url,
+});
+
+const peopleFirst = <T extends { isBot: boolean }>(written: T[]): T[] =>
+	[...written].sort((a, b) => Number(a.isBot) - Number(b.isBot));
 
 // ponytail: the first 100 checks; page through once a project has more.
 export const checksQuery = (pullRequest: number) => `query ($owner: String!, $name: String!) {

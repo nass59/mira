@@ -5,7 +5,7 @@ import { type Snapshot, snapshotSchema } from "@mira/contract/api";
 import { openAnswers } from "./answers.ts";
 import { openChanges } from "./changes.ts";
 import { openFactoryLogs } from "./factory-logs.ts";
-import { openChecks, openDescription, openGitHub, openPreviews } from "./github.ts";
+import { openChecks, openDescription, openGitHub, openPreviews, openReviews } from "./github.ts";
 import { openMerges } from "./merges.ts";
 import { openRevisions } from "./revisions.ts";
 import { createHandler } from "./server.ts";
@@ -54,6 +54,7 @@ export function startCore(
 		changes: openChanges(call),
 		previews: openPreviews(askPreviews),
 		checks: openChecks(act),
+		reviews: openReviews(act),
 		description: openDescription(act),
 		answer: openAnswers({ call: act, onSent: github.refresh }),
 		revise: openRevisions(act),

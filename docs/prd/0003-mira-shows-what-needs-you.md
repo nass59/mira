@@ -45,6 +45,7 @@ When nothing waits, one line says "All clear. Nothing needs you." If something i
 - One main button opens the right GitHub page, such as "Review PR #391".
 - Below the factory's question, a text box sends your answer to the issue and lets the factory start it again.
 - An open pull request says how many of its checks passed, such as "1/2 passed": green once all did, blue while one runs, red once one failed. It lists each one that failed or still runs by name, with a link to its log, and folds the others.
+- An open pull request shows what reviewers still ask for: the reviews that ask for changes, and each unresolved comment with its file and line. People come before bots, and each links to its place on GitHub. Mira says when it can't read them.
 - A pull request outside the factory shows its description above its changes, folded when it is long. Mira says when there is none, and when it can't read it.
 - On a pull request that is ready, Merge asks you to confirm, then merges the commit you saw with a method the project allows. If something blocks it, Mira says what.
 - On a pull request of the factory that waits for you, "Ask for changes" sends your text to the factory, which starts a change round.

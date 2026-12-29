@@ -2,12 +2,12 @@ import type { Try, TryDetail } from "@mira/contract/api";
 import { isRunning, type Task } from "@mira/core/tasks";
 import type { Handshake } from "@mira/contract/handshake";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "@ui-sdk/react/dialog";
-import { type ComponentProps, type ReactNode, useEffect, useRef, useState } from "react";
+import { type ComponentProps, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Answer } from "./answer.tsx";
 import { AskForChanges } from "./ask-for-changes.tsx";
 import { Changes } from "./changes.tsx";
-import { Checks } from "./checks.tsx";
+import { Checks, isOpen } from "./checks.tsx";
 import { fetchDetail } from "./core-api.ts";
 import { CopyCommand } from "./copy-command.tsx";
 import { CrashGuard } from "./crash-guard.tsx";
@@ -16,6 +16,7 @@ import { IssueLink, MainLink, PullRequestLink } from "./github-links.tsx";
 import { Markdown } from "./markdown.tsx";
 import { Notice } from "./notice.tsx";
 import { Previews } from "./previews.tsx";
+import { Reviews } from "./reviews.tsx";
 import { SnoozeButton } from "./snooze.tsx";
 import { askOf } from "./snoozes.ts";
 import { PartOf, SplitInto } from "./split.tsx";
@@ -113,6 +114,14 @@ export function TaskPage({
 }: PageProps) {
 	const [details, setDetails] = useState<Details>(new Map());
 	const [failed, setFailed] = useState(false);
+	const { project, latest } = task;
+	const reviewed = isOpen(latest.state) ? latest.pullRequest : null;
+	// The clock ticks, and the changes below it may hold thousands of rows.
+	const reviews = useMemo(
+		() =>
+			reviewed === null ? null : <Reviews core={core} project={project} pullRequest={reviewed} />,
+		[core, project, reviewed],
+	);
 
 	// A new snapshot brings a new `task` object, which is when its logs may hold more.
 	// ponytail: reads every try again each time. Keep the ended ones once a task has dozens.
@@ -190,6 +199,7 @@ export function TaskPage({
 							project={task.project}
 							pullRequest={task.latest.pullRequest}
 							isReady={task.latest.state === "review" && task.latest.needsYou}
+							between={reviews}
 						/>
 						<AskForChanges core={core} aTry={task.latest} />
 					</>

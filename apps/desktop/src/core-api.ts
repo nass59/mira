@@ -12,6 +12,8 @@ import {
 	mergeOfferSchema,
 	type Previews,
 	previewsSchema,
+	type Reviews,
+	reviewsSchema,
 	type Sent,
 	sentSchema,
 	type Snapshot,
@@ -57,6 +59,14 @@ export async function fetchChecks(
 	pullRequest: number,
 ): Promise<Checks> {
 	return checksSchema.parse(await get(core, `/checks/${project}/${pullRequest}`));
+}
+
+export async function fetchReviews(
+	core: Handshake,
+	project: string,
+	pullRequest: number,
+): Promise<Reviews> {
+	return reviewsSchema.parse(await get(core, `/reviews/${project}/${pullRequest}`));
 }
 
 export async function fetchDescription(

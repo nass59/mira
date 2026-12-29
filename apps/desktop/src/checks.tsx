@@ -13,7 +13,9 @@ type Props = {
 	state: TryState | PullRequestState;
 };
 
-const OPEN: ReadonlySet<Props["state"]> = new Set<PullRequestState>([
+type State = Props["state"];
+
+const OPEN: ReadonlySet<State> = new Set<PullRequestState>([
 	"draft",
 	"conflict",
 	"ci_failed",
@@ -22,9 +24,11 @@ const OPEN: ReadonlySet<Props["state"]> = new Set<PullRequestState>([
 	"review",
 ]);
 
+export const isOpen = (state: State) => OPEN.has(state);
+
 // What runs on an open pull request, and the log of what failed. Another pull request starts afresh.
 export const Checks = ({ core, project, pullRequest, state }: Props) =>
-	pullRequest === null || !OPEN.has(state) ? null : (
+	pullRequest === null || !isOpen(state) ? null : (
 		<section aria-label="Checks">
 			<Asked
 				key={`${project}#${pullRequest}`}

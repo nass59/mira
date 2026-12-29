@@ -237,6 +237,35 @@ export const checksSchema = z.object({
 // What its author wrote about a pull request, in Markdown, fetched only for the one on screen. Empty when there is none.
 export const descriptionSchema = z.string();
 
+const writtenSchema = z.object({
+	author: z.string(),
+	isBot: z.boolean(),
+	// Markdown.
+	text: z.string(),
+	// Its place on GitHub.
+	url: z.url({ protocol: /^https$/ }),
+});
+
+// What reviewers of a pull request still ask for, fetched only for the one on screen. People come before bots.
+export const reviewsSchema = z.object({
+	// Those that ask for changes. The text is empty when its comments say it all.
+	reviews: z.array(writtenSchema),
+	// Not resolved, each by its first comment.
+	threads: z.array(
+		writtenSchema.extend({
+			path: z.string(),
+			// Null for one about the whole file.
+			line: z.number().int().nullable(),
+			// The code changed since, so the line is of an older commit.
+			isOutdated: z.boolean(),
+			replyCount: z.number().int(),
+		}),
+	),
+	// GitHub has older ones, which Mira did not read.
+	isPartial: z.boolean(),
+});
+
+export type Reviews = z.infer<typeof reviewsSchema>;
 export type Checks = z.infer<typeof checksSchema>;
 export type Previews = z.infer<typeof previewsSchema>;
 export type Changes = z.infer<typeof changesSchema>;
