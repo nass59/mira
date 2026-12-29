@@ -126,11 +126,7 @@ function Shown({ changes, failed, hasMark, url, onRead }: ShownProps) {
 				/>
 			) : null}
 			{changes === undefined ? (
-				// As tall as the summary that replaces it.
-				<p className="flex gap-3 py-1.75 pr-2 pl-7">
-					<span className="font-semibold">Changes</span>
-					<span className="text-soft">{failed ? <GitHubLink url={url} /> : "asking GitHub…"}</span>
-				</p>
+				<PlainSummary title="Changes" text={failed ? <GitHubLink url={url} /> : "asking GitHub…"} />
 			) : (
 				<Files
 					{...(news !== null && view === "new"
@@ -179,6 +175,14 @@ const newCommits = ({ commitCount }: NewChanges) =>
 
 export const SUMMARY =
 	"flex items-baseline gap-3 rounded-md px-2 py-1.75 before:w-2 before:flex-none before:text-soft before:content-['›'] hover:bg-hover [details[open]>&]:before:rotate-90";
+
+// Where there is nothing to unfold. As tall as the summary that may replace it.
+export const PlainSummary = ({ title, text }: { title: string; text: ReactNode }) => (
+	<p className="flex gap-3 py-1.75 pr-2 pl-7">
+		<span className="font-semibold">{title}</span>
+		<span className="text-soft">{text}</span>
+	</p>
+);
 
 type FilesProps = Pick<AllChanges, "fileCount" | "added" | "removed" | "files"> & {
 	view: "new" | "all";

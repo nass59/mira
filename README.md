@@ -30,7 +30,7 @@ Those moments were spread over terminal logs and GitHub pages, one project at a 
 
 Home, pictured above, starts with what waits for you, the oldest first. Below are what is running, what comes next and what just finished. Choose a task to read its reports, which of its checks failed, what its pull request changes, its steps and its cost, then open its pull request or issue with one button. When the factory asks a question, you can answer it there. You can also merge a pull request that is ready, or ask the factory to change it. If the pull request has a preview, a second button opens it.
 
-Your own pull requests are there too, marked "Outside the factory".
+Your own pull requests are there too, marked "Outside the factory", each with its description.
 
 ### World: the factory at work
 

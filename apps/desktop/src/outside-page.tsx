@@ -3,6 +3,7 @@ import type { Handshake } from "@mira/contract/handshake";
 import type { Announced } from "./alerts.ts";
 import { Changes } from "./changes.tsx";
 import { Checks } from "./checks.tsx";
+import { Description } from "./description.tsx";
 import { duration, projectName } from "./format.ts";
 import { IssueLink } from "./github-links.tsx";
 import { OUTSIDE, outsideAction, outsideKey, standingOf, waitsForYou } from "./outside-view.ts";
@@ -66,6 +67,7 @@ export function OutsidePage({ core, work, colour = "project-other", now, onNext 
 				You opened it without the factory, so Mira has no steps or cost for it.
 			</p>
 			<Checks core={core} project={project} pullRequest={work.pullRequest} state={work.state} />
+			<Description core={core} project={project} pullRequest={work.pullRequest} />
 			<Changes
 				core={core}
 				project={project}

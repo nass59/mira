@@ -52,6 +52,7 @@ beforeAll(async () => {
 			"acme/notes": { open: [], pullRequests: [] },
 		},
 		yours,
+		description: `<!-- Say why -->\n${LONG}\n\n| a |\n|---|\n| \`${LONG}\` |`,
 	});
 }, 60_000);
 
@@ -175,11 +176,11 @@ it("moves nothing on the page when GitHub answers", async () => {
 	expect(await below.boundingBox()).toEqual(before);
 }, 15_000);
 
-it.each(["Sort notes", "Search notes"])(
+it.each(["Sort notes", "Search notes", "Pull request 12"])(
 	"fits %s in its pane, whatever its log holds",
 	async (title) => {
 		const page = await mira.open();
-		const task = page.getByRole("region", { name: "Opened task" });
+		const task = page.getByRole("region", { name: /^Opened / });
 
 		await page.getByRole("region", { name: "Tasks" }).getByRole("button", { name: title }).click();
 		await task.getByText(LONG).first().waitFor({ state: "attached" });
