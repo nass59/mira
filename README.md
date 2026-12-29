@@ -103,8 +103,12 @@ Closing the window hides Mira, so notifications go on. <kbd>⌘</kbd><kbd>Q</kbd
 | <kbd>⌘</kbd><kbd>1</kbd> <kbd>⌘</kbd><kbd>2</kbd> <kbd>⌘</kbd><kbd>3</kbd> | Go to Home, World or History |
 | <kbd>↑</kbd> <kbd>↓</kbd> | Move through the list |
 | <kbd>Enter</kbd> | Open the task's main link on GitHub |
+| <kbd>M</kbd> | Merge what is open, once you confirm |
+| <kbd>A</kbd> | Answer the factory's question |
+| <kbd>C</kbd> | Ask for changes |
 | <kbd>S</kbd> | Snooze what is open, or wake it |
 | <kbd>Esc</kbd> | Close what is open, or go back to the list in a narrow window |
+| <kbd>?</kbd> | Show every shortcut |
 
 ## Privacy
 

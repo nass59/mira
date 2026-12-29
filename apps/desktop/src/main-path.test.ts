@@ -143,6 +143,55 @@ it("snoozes with the keyboard alone, and goes on to what waits next", async () =
 	await next.waitFor();
 }, 15_000);
 
+it("decides with the keyboard alone, and never merges with one key", async () => {
+	const page = await mira.open();
+	const task = page.getByRole("region", { name: "Opened task" });
+	const ask = page.getByRole("alertdialog", { name: "Merge PR #11?" });
+	const box = task.getByRole("textbox", { name: "What to change" });
+
+	await page.getByRole("button", { name: "Sort notes" }).click();
+	await task.getByRole("button", { name: "Merge", disabled: false }).waitFor();
+	await page.keyboard.press("m");
+	await ask.waitFor();
+	// Nothing under the dialog.
+	await page.keyboard.press("m");
+	await page.keyboard.press("c");
+
+	expect(await box.isVisible()).toBe(false);
+
+	await page.keyboard.press("Escape");
+	await ask.waitFor({ state: "hidden" });
+
+	// In the snooze menu, a letter goes to a choice.
+	await page.keyboard.press("s");
+	await page.getByRole("menuitem", { name: "Until Monday" }).waitFor();
+	await page.keyboard.press("m");
+
+	expect(await ask.isVisible()).toBe(false);
+
+	await page.keyboard.press("Escape");
+	await page.getByRole("menuitem").first().waitFor({ state: "hidden" });
+	await page.keyboard.press("c");
+	await page.keyboard.type("camels?");
+
+	expect(await box.inputValue()).toBe("camels?");
+	expect(await ask.isVisible()).toBe(false);
+}, 15_000);
+
+it("shows every shortcut with ?, then puts you back in the list", async () => {
+	const page = await mira.open();
+	const row = page.getByRole("button", { name: "Sort notes" });
+	const shortcuts = page.getByRole("dialog", { name: "Shortcuts" });
+
+	await row.click();
+	await page.keyboard.press("?");
+	await shortcuts.getByText("Ask for changes").waitFor();
+	await page.keyboard.press("Escape");
+	await shortcuts.waitFor({ state: "hidden" });
+
+	expect(await row.evaluate((one) => one === document.activeElement)).toBe(true);
+}, 15_000);
+
 it("forgets a snooze that ended while Mira was closed, and keeps one that goes on", async () => {
 	const page = await mira.open();
 	const waiting = page.getByRole("region", { name: "Waiting for you" });

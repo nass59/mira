@@ -31,6 +31,7 @@ export function Answer({ core, aTry }: Props) {
 			core={core}
 			draftKey={id}
 			name="Answer"
+			shortcut="a"
 			label="Your answer"
 			description={`Posts a comment on issue #${issue} in your name, then changes its labels so that the factory starts it again.`}
 			button="Send answer and restart"

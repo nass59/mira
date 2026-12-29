@@ -65,8 +65,14 @@ Each row with an open pull request says how many lines it adds and removes, such
 | `⌘1` `⌘2` `⌘3` | Home, World, History |
 | `↑` `↓` | Move through the list |
 | `Enter` | Open the main GitHub link |
+| `M` | Merge what is open. It opens the same confirmation as the button, so one key never merges |
+| `A` | Go to the text box that answers the factory's question |
+| `C` | Go to the text box that asks for changes |
 | `S` | Snooze what is open, or wake it |
 | `Esc` | Close the menu, or go back in a narrow window |
+| `?` | Show every shortcut. A button beside Mira's name does too |
+
+A key does nothing when its button is not there, or while you type.
 
 History lists every task of the visible projects, and nothing from outside the factory. It also gets four filters: All, Merged, Waiting and Failed. Everything works with the mouse too.
 

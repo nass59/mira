@@ -9,9 +9,11 @@ import {
 	AlertDialogTitle,
 	AlertDialogTrigger,
 } from "@ui-sdk/react/alert-dialog";
+import { useShortcut } from "@ui-sdk/react/shortcuts";
 import { useEffect, useRef, useState } from "react";
 import { fetchMergeOffer, sendMerge } from "./core-api.ts";
 import { Notice } from "./notice.tsx";
+import { isReachable } from "./reachable.ts";
 import { Glyph } from "./state-icon.tsx";
 import { useGitHub } from "./use-github.ts";
 
@@ -200,7 +202,14 @@ type ConfirmProps = {
 
 function Confirm({ title, offer, commitCount, seen, isMerging, onMerge }: ConfirmProps) {
 	const [isOpen, setIsOpen] = useState(false);
+	const trigger = useRef<HTMLButtonElement>(null);
 	const { label, does } = METHODS[offer.method];
+
+	// Only asks, as the button does.
+	useShortcut("m", () => trigger.current?.click(), {
+		layer: trigger,
+		when: () => isReachable(trigger.current),
+	});
 
 	async function confirm() {
 		if (isMerging) {
@@ -215,6 +224,9 @@ function Confirm({ title, offer, commitCount, seen, isMerging, onMerge }: Confir
 		// Open until GitHub answers, so you never miss what it says.
 		<AlertDialog open={isOpen} onOpenChange={(open) => (isMerging ? undefined : setIsOpen(open))}>
 			<AlertDialogTrigger
+				ref={trigger}
+				aria-keyshortcuts="M"
+				title="M"
 				className={`${GO} transition-colors duration-200 starting:bg-hover starting:text-soft`}
 			>
 				<Glyph of="merged" />

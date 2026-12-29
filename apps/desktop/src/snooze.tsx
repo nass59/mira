@@ -2,6 +2,7 @@ import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/react/menu";
 import { useShortcut } from "@ui-sdk/react/shortcuts";
 import { createContext, use, useRef } from "react";
 import { flushSync } from "react-dom";
+import { isReachable } from "./reachable.ts";
 import { asleepOf, nextMonday, type Snooze, tomorrow, untilText } from "./snoozes.ts";
 
 type Snoozes = {
@@ -67,6 +68,8 @@ export function SnoozeButton({ of, ask, now, onNext }: Props) {
 
 	// A press, so the menu opens on its first choice as it does from the keyboard.
 	useShortcut("s", () => box.current?.querySelector("button")?.click(), {
+		// It may be in the dialog that covers World.
+		layer: box,
 		when: () => isReachable(box.current),
 	});
 
@@ -96,11 +99,3 @@ export function SnoozeButton({ of, ask, now, onNext }: Props) {
 		</div>
 	);
 }
-
-// Not in a pane that a narrow window hides, nor under a dialog.
-const isReachable = (element: HTMLElement | null) =>
-	element !== null &&
-	element.checkVisibility() &&
-	[...document.querySelectorAll('[role$="dialog"][data-open]')].every((dialog) =>
-		dialog.contains(element),
-	);

@@ -67,6 +67,25 @@ function write(value: string) {
 const press = () => act(async () => button()?.click());
 
 describe("answering the factory", () => {
+	it("puts you in its text box with A, until it is sent", async () => {
+		const key = () => {
+			const event = new KeyboardEvent("keydown", { key: "a", bubbles: true, cancelable: true });
+
+			act(() => void document.body.dispatchEvent(event));
+		};
+
+		key();
+
+		expect(document.activeElement).toBe(box());
+
+		write("Keep both.");
+		await press();
+		box()?.blur();
+		key();
+
+		expect(box()).toBeNull();
+	});
+
 	it("sends what you wrote, once you press the button", async () => {
 		expect(button()?.disabled).toBe(true);
 
