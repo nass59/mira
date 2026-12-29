@@ -14,6 +14,8 @@ type Props = {
 	list: (onOpen: (key: string) => void) => ReactNode;
 	// Names what is beside the list.
 	label?: string;
+	// Only shows where everything goes: nothing in it can be used or read out.
+	inert?: boolean;
 	// `onShow` goes to another item without reading it: the focus goes to its row.
 	children: (onOpen: (key: string) => void, onShow: (key: string) => void) => ReactNode;
 };
@@ -23,7 +25,15 @@ const PANEL = "p-0 max-wide:flex-1!";
 
 // A list, and beside it what you chose there. You can move the line between them, and Mira remembers where it was. A
 // narrow window shows one of the two.
-export function Panes({ opened, isReading, onOpen, list, label = "Opened task", children }: Props) {
+export function Panes({
+	opened,
+	isReading,
+	onOpen,
+	list,
+	label = "Opened task",
+	inert = false,
+	children,
+}: Props) {
 	const listPane = useRef<HTMLDivElement>(null);
 	const openedPane = useRef<HTMLDivElement>(null);
 	const back = useRef<HTMLButtonElement>(null);
@@ -105,6 +115,7 @@ export function Panes({ opened, isReading, onOpen, list, label = "Opened task", 
 		<Resizable
 			className="min-h-0 flex-1 rounded-none border-0"
 			data-full="panes"
+			inert={inert}
 			// Home and History share one size.
 			autoSaveId="list"
 			// The size you chose comes back with a wide window. Until then CSS keeps both sides usable.

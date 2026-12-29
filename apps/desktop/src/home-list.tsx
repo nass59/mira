@@ -220,9 +220,9 @@ function SnoozedLine({ item: { task, work }, snooze, now, ...rest }: SnoozedLine
 }
 
 // Without a tone, it is not sure.
-const HERO =
-	"mb-2 rounded-lg bg-unsure px-4.5 pt-3.5 pb-4 inset-ring inset-ring-line data-tone:bg-rings data-tone:text-on-you data-tone:inset-ring-0 data-[tone=ok]:bg-ok-fill data-[tone=you]:bg-you";
-const HERO_TITLE = "text-2xl leading-[1.25] font-semibold tracking-[-0.02em]";
+export const HERO =
+	"mb-2 min-h-27 rounded-lg bg-unsure px-4.5 pt-3.5 pb-4 inset-ring inset-ring-line data-tone:bg-rings data-tone:text-on-you data-tone:inset-ring-0 data-[tone=ok]:bg-ok-fill data-[tone=you]:bg-you";
+export const HERO_TITLE = "text-2xl leading-[1.25] font-semibold tracking-[-0.02em]";
 
 type HeroProps = { waiting: Item[]; snoozedCount: number; github: Snapshot["github"]; now: number };
 

@@ -34,6 +34,8 @@ export type GitHub = {
 	};
 	// Its last answer about the project is out of date: the next read asks again.
 	refresh(project: string): void;
+	// Calls `listener` each time GitHub answers, or fails to.
+	onAnswer(listener: () => void): void;
 };
 
 type Options = {
@@ -69,6 +71,7 @@ export function openGitHub({
 	const entries = new Map<string, Entry<Answer>>();
 	const conflicts: Conflicts = new Map();
 	const yours = newEntry<Yours>();
+	const listeners = new Set<() => void>();
 
 	function refreshOld<T>(entry: Entry<T>, fetch: () => Promise<T>): void {
 		if (!entry.asking && Date.now() - entry.askedAt >= maxAgeMs) {
@@ -93,6 +96,10 @@ export function openGitHub({
 			}
 		} finally {
 			entry.asking = false;
+		}
+
+		for (const listener of listeners) {
+			listener();
 		}
 	}
 
@@ -139,6 +146,7 @@ export function openGitHub({
 				entry.askedAt = Number.NEGATIVE_INFINITY;
 			}
 		},
+		onAnswer: (listener) => void listeners.add(listener),
 	};
 }
 

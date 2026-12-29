@@ -30,7 +30,7 @@ export function Group({ name, count, isOpen, note, children }: GroupProps) {
 	);
 }
 
-const ROW =
+export const ROW =
 	"group relative grid w-full grid-cols-[26px_minmax(0,1fr)_auto] items-center gap-x-3 rounded-lg px-2.5 text-start hover:bg-panel aria-[current]:bg-hover";
 const AGE = "col-start-3 row-start-1 text-xs text-soft";
 
