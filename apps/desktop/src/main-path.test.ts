@@ -1,6 +1,7 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { Page } from "playwright-core";
 import { afterAll, beforeAll, expect, it } from "vite-plus/test";
 import { startTestWindow, type TestWindow } from "./test-window.ts";
 
@@ -242,6 +243,53 @@ it("moves nothing on the page when GitHub answers", async () => {
 	expect(await below.boundingBox()).toEqual(before);
 }, 15_000);
 
+it.each(["home", "world", "history"])(
+	"opens on %s with everything in its place, before anything is known",
+	async (screen) => {
+		const page = await mira.open();
+		let answer = () => {};
+
+		const isAnswered = new Promise<void>((resolve) => {
+			answer = resolve;
+		});
+
+		await page.route(/\/tries\?|\/tries$/, async (route) => {
+			await isAnswered;
+			await route.continue();
+		});
+		await page.evaluate((name) => localStorage.setItem("screen", name), screen);
+		await page.reload();
+		await page.getByRole("status").getByText("Mira is loading").waitFor({ state: "attached" });
+
+		const before = await placesOf(page);
+
+		expect(await page.locator("body").innerText()).not.toMatch(/\d|All clear/);
+
+		answer();
+		await page.getByRole("option", { name: "notes" }).waitFor();
+
+		expect(before.length).toBeGreaterThan(8);
+		expect(await placesOf(page)).toEqual(before);
+	},
+	15_000,
+);
+
+// Where each part of the sidebar and of the screen starts, and how tall Home's block is.
+const placesOf = (page: Page) =>
+	page.evaluate(() => {
+		const list = document.querySelector('[aria-label="Tasks"]');
+		const parts = [
+			...document.querySelectorAll("aside > *, [data-full], [data-full] > *:not(ul)"),
+			...[list?.querySelector("header"), list?.querySelector("li")].filter((part) => part != null),
+		];
+
+		return parts.map((part) => {
+			const { x, y, height } = part.getBoundingClientRect();
+
+			return { x, y, height: part.matches("header") ? height : null };
+		});
+	});
+
 it("keeps Merge next to the checks, above the description", async () => {
 	const page = await mira.open();
 	const opened = page.getByRole("region", { name: "Opened pull request" });
@@ -286,7 +334,8 @@ it.each(["Sort notes", "Search notes", "Pull request 12"])(
 
 function writeFactoryLogs(): void {
 	const ts = new Date().toISOString();
-	const started = { ts, type: "delivery.started", project: "acme/shop" };
+	const caps = { dayUsd: 30, deliveriesPerDay: 10 };
+	const started = { ts, type: "delivery.started", project: "acme/shop", caps };
 	const report = `\`\`\`\n${LONG}\n\`\`\``;
 
 	writeLog("try-a", [

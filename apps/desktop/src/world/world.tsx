@@ -87,6 +87,10 @@ function useRecent(core: Handshake | undefined, snapshot: Snapshot) {
 	return { logs, failed };
 }
 
+export const WORLD = "world grid flex-1 grid-rows-[auto_minmax(340px,1fr)_auto] gap-3.5";
+export const WORLD_TOP = "flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1";
+export const SCENE = "scene rounded-lg border border-line";
+
 type IslandProps = Omit<Props, "core"> & { logs: Log[] };
 
 export function Island({ snapshot, logs, colours, now, onOpen }: IslandProps) {
@@ -106,12 +110,8 @@ export function Island({ snapshot, logs, colours, now, onOpen }: IslandProps) {
 	const scene = sceneAt(rooms, tries, queue, isPast ? logsAt(logs, moment) : logs, moment);
 
 	return (
-		<div
-			className="world grid flex-1 grid-rows-[auto_minmax(340px,1fr)_auto] gap-3.5"
-			data-full="island"
-			data-past={isPast}
-		>
-			<header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+		<div className={WORLD} data-full="island" data-past={isPast}>
+			<header className={WORLD_TOP}>
 				<h1>{isPast ? pastTitle(replay, now) : headline(tasks)}</h1>
 				<p className="text-soft">
 					{isPast ? headline(tasks) : today(now)} · Costs and merges: last 24 hours
@@ -183,7 +183,7 @@ function Stage({ scene, moment, replay, colours, busiest, onOpen, children }: St
 	return (
 		// It takes the focus of a click anywhere on it, so Escape works after one.
 		<div
-			className="scene rounded-lg border border-line"
+			className={SCENE}
 			data-sky={sky.name}
 			data-working={isWorking}
 			tabIndex={-1}

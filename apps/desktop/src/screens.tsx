@@ -11,6 +11,7 @@ import { History } from "./history.tsx";
 import { type AnnouncedWork, Home } from "./home.tsx";
 import { isOnHome } from "./home-list.tsx";
 import { Notice } from "./notice.tsx";
+import { Opening } from "./opening.tsx";
 import { outsideKey } from "./outside-view.ts";
 import type { Preferences } from "./preferences.ts";
 import type { Screen } from "./screen-icon.tsx";
@@ -26,6 +27,8 @@ type Props = {
 	core?: Handshake | undefined;
 	status: CoreStatus;
 	snapshot: Snapshot | undefined;
+	// Whether GitHub may still correct the snapshot, so only its problems show.
+	isOpening?: boolean;
 	now: number;
 	// What the last notification you clicked is about: a new object for each click.
 	clicked?: Announced | undefined;
@@ -45,7 +48,17 @@ const MAIN = [
 // the times you went somewhere.
 type Place = { task?: string; announced?: Announced; visit: number };
 
-export function Screens({ core, status, snapshot, now, clicked, preferences, onRemember }: Props) {
+export function Screens({
+	core,
+	status,
+	snapshot: latest,
+	isOpening = false,
+	now,
+	clicked,
+	preferences,
+	onRemember,
+}: Props) {
+	const snapshot = isOpening ? undefined : latest;
 	const { screen, project: chosen, hidden, snoozes } = preferences;
 	const [{ task: start, announced, visit }, setPlace] = useState<Place>({ visit: 0 });
 	const [opened, setOpened] = useState<string | null>(null);
@@ -56,8 +69,9 @@ export function Screens({ core, status, snapshot, now, clicked, preferences, onR
 	const colours = projectColours(projects);
 	const asleep = asleepOf(snoozes, now);
 	const awake = (name: string) => snoozes.filter(({ key }) => key !== name);
-	// One without a recent push leaves by itself.
-	const project = chosen !== null && projects.includes(chosen) ? chosen : null;
+	// One without a recent push leaves by itself, once the projects are known.
+	const isKnown = snapshot === undefined || projects.some((name) => name === chosen);
+	const project = isKnown ? chosen : null;
 
 	function hide(name: string) {
 		onRemember({ hidden: [...hidden, name], project: name === project ? null : project });
@@ -148,9 +162,12 @@ export function Screens({ core, status, snapshot, now, clicked, preferences, onR
 					/>
 					{/* A new visit starts at the top. */}
 					<main key={visit} className={MAIN}>
-						<Notices status={status} problems={snapshot?.problems ?? []} />
+						<Notices status={status} problems={latest?.problems ?? []} />
 						{snapshot === undefined ? (
-							<h1>Reading the factory's logs…</h1>
+							// Without a core, nothing is to come.
+							status === "stopped" ? null : (
+								<Opening screen={screen} now={now} />
+							)
 						) : (
 							<CrashGuard heading={<h1>This screen hit a problem</h1>}>
 								<Shown

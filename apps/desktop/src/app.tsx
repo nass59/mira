@@ -4,6 +4,7 @@ import { useEffect, useEffectEvent, useState } from "react";
 import { type Announced, createAlerts, onAlertClick } from "./alerts.ts";
 import type { CoreStatus } from "./core-connection.ts";
 import { hideOnClose } from "./hide-on-close.ts";
+import { useOpening } from "./opening.tsx";
 import { usePreferences } from "./preferences.ts";
 import { forgetClosed } from "./reading-marks.ts";
 import { runCore } from "./run-core.ts";
@@ -21,6 +22,7 @@ export function App() {
 	const [preferences, remember] = usePreferences();
 	const { hidden, snoozes } = preferences;
 	const now = useNow();
+	const isOpening = useOpening(snapshot);
 	const overCount = snoozes.filter((snooze) => isOver(snooze, now)).length;
 
 	const alertAll = useEffectEvent((latest: Snapshot) => {
@@ -65,6 +67,7 @@ export function App() {
 			core={core}
 			status={status}
 			snapshot={snapshot}
+			isOpening={isOpening}
 			now={now}
 			clicked={clicked}
 			preferences={preferences}

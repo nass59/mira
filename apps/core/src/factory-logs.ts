@@ -156,6 +156,13 @@ export function openFactoryLogs({
 		};
 	}
 
+	// The next poll could be a second away, and the first answer is what Mira waits for to open.
+	github.onAnswer(() => {
+		if (timer !== undefined) {
+			poll();
+		}
+	});
+
 	return { snapshot, detail, recent, watch };
 }
 

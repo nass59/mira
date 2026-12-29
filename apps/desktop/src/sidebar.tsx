@@ -1,6 +1,7 @@
 import type { OutsideWork, Snapshot, Try } from "@mira/contract/api";
 import type { Task } from "@mira/core/tasks";
 import logo from "../src-tauri/icons/icon.svg?no-inline";
+import { Bar } from "./bar.tsx";
 import { Find } from "./find.tsx";
 import { usd } from "./format.ts";
 import { outsideKey, waitsForYou } from "./outside-view.ts";
@@ -24,7 +25,7 @@ type Props = {
 	asleep: ReadonlySet<string>;
 	onHide: (project: string) => void;
 	onShow: (project: string) => void;
-	// Undefined until the core answers.
+	// Undefined while Mira opens.
 	snapshot: Pick<Snapshot, "github" | "factoryOn" | "outside"> | undefined;
 	project: string | null;
 	onProject: (project: string | null) => void;
@@ -119,9 +120,13 @@ export function Sidebar({
 				colours={colours}
 			/>
 			{/* The factory's limit counts the hidden ones too. */}
-			<Today tries={tries} project={project} colours={colours} now={now} />
-			{snapshot === undefined ? null : (
-				<StatusLine github={snapshot.github} factoryOn={snapshot.factoryOn} now={now} />
+			{snapshot === undefined ? (
+				<TodayToCome />
+			) : (
+				<>
+					<Today tries={tries} project={project} colours={colours} now={now} />
+					<StatusLine github={snapshot.github} factoryOn={snapshot.factoryOn} now={now} />
+				</>
 			)}
 		</aside>
 	);
@@ -142,6 +147,27 @@ const CARD =
 const CARD_LINE = "flex justify-between whitespace-nowrap";
 const AMOUNT =
 	"flex items-baseline gap-1.5 text-xl leading-[1.2] font-medium tracking-[-0.02em] whitespace-nowrap text-ink data-[close=true]:text-warn";
+
+// As tall as the card with limits, which the factory logs with each try, and the status line below it.
+function TodayToCome() {
+	return (
+		<>
+			<div className={CARD} aria-hidden="true">
+				<p className={CARD_LINE}>Spent today</p>
+				<p className={AMOUNT}>
+					<Bar className="w-28" />
+				</p>
+				<div className="mb-1.5 h-2 rounded-[4px] bg-hatch" />
+				<p className={CARD_LINE}>Tries today</p>
+				<div className="h-2 rounded-[3px] bg-hatch" />
+			</div>
+			<div className="grid flex-none px-2.5 py-1.5 text-sm" aria-hidden="true">
+				<Bar className="w-20" />
+				<Bar className="w-32" />
+			</div>
+		</>
+	);
+}
 
 // From here on, a limit is close.
 const CLOSE = 0.8;

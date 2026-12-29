@@ -102,6 +102,7 @@ History lists every task of the visible projects, and nothing from outside the f
 
 - **GitHub wins.** Where the log and GitHub disagree about a pull request, every screen shows GitHub's answer.
 - **"All clear" needs a GitHub answer less than 2 minutes old.** Otherwise Home says "Can't check GitHub. Last checked 14:05", and keeps the last known list.
+- **Mira opens without correcting itself.** Until GitHub first answers, each screen shows its layout without a number. After 2 seconds without an answer, it shows what the logs say, and the status line says "Checking GitHub…".
 - **One status line** in the sidebar covers the factory and GitHub. It turns orange after 2 minutes without an answer. Clicking it explains the problem and gives the command to copy.
 - **Factory off:** if issues are queued, Up next says they won't start and gives the `factory dev` command.
 - **Interrupted tasks** move to Waiting for you, count on the Dock icon and notify you once.
