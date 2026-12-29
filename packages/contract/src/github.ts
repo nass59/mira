@@ -1,6 +1,8 @@
 import { z } from "zod";
 import {
 	type ChangedFile,
+	type Checks,
+	checksSchema,
 	type MergeMethod,
 	type MergeOffer,
 	mergeMethods,
@@ -489,6 +491,162 @@ function previewOf(
 
 	return url ? [{ name, state, url }] : [];
 }
+
+// ponytail: the first 100 checks; page through once a project has more.
+export const checksQuery = (pullRequest: number) => `query ($owner: String!, $name: String!) {
+	repository(owner: $owner, name: $name) {
+		pullRequest(number: ${pullRequest}) {
+			commits(last: 1) {
+				nodes {
+					commit {
+						statusCheckRollup {
+							contexts(first: 100) {
+								totalCount
+								nodes {
+									__typename
+									... on CheckRun {
+										name conclusion startedAt detailsUrl
+										checkSuite { workflowRun { event workflow { name } } }
+									}
+									... on StatusContext { context state targetUrl }
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+}`;
+
+const checkRunSchema = z.object({
+	__typename: z.literal("CheckRun"),
+	name: z.string(),
+	// Null until it ends.
+	conclusion: z.string().nullable(),
+	startedAt: z.iso.datetime().nullable(),
+	detailsUrl: z.string().nullable(),
+	checkSuite: z
+		.object({
+			// Null for one that GitHub Actions does not run.
+			workflowRun: z
+				.object({ event: z.string(), workflow: z.object({ name: z.string() }) })
+				.nullable(),
+		})
+		.nullable(),
+});
+
+// The older kind, which some services still send. GitHub keeps only the newest of each.
+const statusSchema = z.object({
+	__typename: z.literal("StatusContext"),
+	context: z.string(),
+	state: z.string(),
+	targetUrl: z.string().nullable(),
+});
+
+const contextsSchema = nodes(
+	z.discriminatedUnion("__typename", [checkRunSchema, statusSchema]),
+).extend({ totalCount: z.number().int() });
+
+const checksAnswerSchema = z.object({
+	data: z.object({
+		repository: z.object({
+			pullRequest: z.object({
+				commits: nodes(
+					z.object({
+						commit: z.object({
+							// Null for one without any check.
+							statusCheckRollup: z.object({ contexts: contextsSchema }).nullable(),
+						}),
+					}),
+				),
+			}),
+		}),
+	}),
+});
+
+type CheckRun = z.infer<typeof checkRunSchema>;
+type Check = Checks["checks"][number];
+
+const CHECK_ORDER: Check["state"][] = ["failed", "running", "passed", "skipped"];
+
+export function parseChecks(json: string): Checks {
+	const { commits } = checksAnswerSchema.parse(JSON.parse(json)).data.repository.pullRequest;
+	const contexts = commits.nodes[0]?.commit.statusCheckRollup?.contexts;
+
+	if (contexts === undefined) {
+		return { total: 0, checks: [] };
+	}
+
+	const runs = contexts.nodes.filter((found) => found.__typename === "CheckRun");
+	const statuses = contexts.nodes.filter((found) => found.__typename === "StatusContext");
+	const newest = newestRuns(runs);
+
+	const checks = [
+		...newest.map((run) => ({
+			name: nameOf(run),
+			state: checkStateOf(run.conclusion),
+			url: logOf(run.detailsUrl),
+		})),
+		...statuses.map(({ context, state, targetUrl }) => ({
+			name: context,
+			state: checkStateOf(state),
+			url: logOf(targetUrl),
+		})),
+	].sort(
+		(a, b) =>
+			CHECK_ORDER.indexOf(a.state) - CHECK_ORDER.indexOf(b.state) || a.name.localeCompare(b.name),
+	);
+
+	return { total: contexts.totalCount - (runs.length - newest.length), checks };
+}
+
+// One that ran again counts once. The same check may run for a push and for the pull request, and those are two.
+function newestRuns(runs: CheckRun[]): CheckRun[] {
+	const newest = new Map<string, CheckRun>();
+
+	for (const run of runs) {
+		const key = JSON.stringify([nameOf(run), run.checkSuite?.workflowRun?.event]);
+		const other = newest.get(key);
+
+		if (other === undefined || startOf(run) >= startOf(other)) {
+			newest.set(key, run);
+		}
+	}
+
+	return [...newest.values()];
+}
+
+// One that has not started yet is the newest.
+const startOf = ({ startedAt }: CheckRun) =>
+	startedAt === null ? Number.POSITIVE_INFINITY : Date.parse(startedAt);
+
+// As GitHub writes it, since many are only called "test".
+function nameOf({ name, checkSuite }: CheckRun): string {
+	const workflow = checkSuite?.workflowRun?.workflow.name;
+
+	return workflow === undefined ? name : `${workflow} / ${name}`;
+}
+
+// The conclusion of a check run, or the state of a status. One that is not known here did not pass, so it shows.
+function checkStateOf(said: string | null): Check["state"] {
+	switch (said) {
+		case null:
+		case "PENDING":
+		case "EXPECTED":
+			return "running";
+		case "SUCCESS":
+			return "passed";
+		case "SKIPPED":
+		case "NEUTRAL":
+			return "skipped";
+		default:
+			return "failed";
+	}
+}
+
+const logOf = (url: string | null) =>
+	checksSchema.shape.checks.element.shape.url.safeParse(url).data ?? null;
 
 // How an issue stands right now, to act on it.
 export const issueQuery = (issue: number) => `query ($owner: String!, $name: String!) {

@@ -219,6 +219,22 @@ export const previewsSchema = z.array(
 	}),
 );
 
+// What runs on the last commit of a pull request, fetched only for the one on screen.
+export const checksSchema = z.object({
+	// More than it lists, when GitHub gives only the first ones.
+	total: z.number().int(),
+	// What needs you first.
+	checks: z.array(
+		z.object({
+			name: z.string(),
+			state: z.enum(["failed", "running", "passed", "skipped"]),
+			// Its log. Null when it has none that Mira may open.
+			url: z.url({ protocol: /^https$/ }).nullable(),
+		}),
+	),
+});
+
+export type Checks = z.infer<typeof checksSchema>;
 export type Previews = z.infer<typeof previewsSchema>;
 export type Changes = z.infer<typeof changesSchema>;
 export type NewChanges = z.infer<typeof newChangesSchema>;
