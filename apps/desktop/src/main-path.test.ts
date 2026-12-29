@@ -250,8 +250,8 @@ it("keeps Merge next to the checks, above the description", async () => {
 		[
 			opened.getByLabel("Checks"),
 			opened.getByRole("button", { name: "Merge" }),
-			opened.getByLabel("Reviews"),
 			opened.getByLabel("Description"),
+			opened.getByLabel("Reviews"),
 			opened.getByLabel("Changes"),
 		].map(async (part) => (await part.boundingBox())?.y ?? Number.NaN),
 	);
