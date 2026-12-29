@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import type { Checks, GitHubStatus, Previews } from "@mira/contract/api";
+import type { Checks, GitHubStatus, Previews, Reviews } from "@mira/contract/api";
 import {
 	checksQuery,
 	type Conflicts,
@@ -9,11 +9,13 @@ import {
 	parseDescription,
 	parsePreviews,
 	parseRepository,
+	parseReviews,
 	parseYours,
 	previewsQuery,
 	projectQuery,
 	type PullRequest,
 	type Repository,
+	reviewsQuery,
 	type Yours,
 	YOURS_QUERY,
 } from "@mira/contract/github";
@@ -260,6 +262,13 @@ export const openChecks =
 	(call: (args: string[]) => Promise<string>): ChecksOf =>
 	async (project, pullRequest) =>
 		parseChecks(await call(questionAbout(project, checksQuery(pullRequest))));
+
+export type ReviewsOf = (project: string, pullRequest: number) => Promise<Reviews>;
+
+export const openReviews =
+	(call: (args: string[]) => Promise<string>): ReviewsOf =>
+	async (project, pullRequest) =>
+		parseReviews(await call(questionAbout(project, reviewsQuery(pullRequest))));
 
 export type DescriptionOf = (project: string, pullRequest: number) => Promise<string>;
 

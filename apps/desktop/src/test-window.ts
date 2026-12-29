@@ -201,13 +201,23 @@ function writeFakeGh(home: string, { projects, yours, description = "" }: FakeGi
 		join(answers, "description.json"),
 		JSON.stringify({ data: { repository: { pullRequest: { body: description } } } }),
 	);
+	writeFileSync(
+		join(answers, "reviews.json"),
+		JSON.stringify({ data: { repository: { pullRequest: NO_REVIEWS } } }),
+	);
 	writeFileSync(join(answers, "yours.json"), JSON.stringify({ data: { viewer } }));
 	writeFileSync(
 		join(home, "bin/gh"),
-		`#!/bin/sh\ncase "$*" in *mergeStateStatus*) cat "${answers}/merge.json";; *contexts*) cat "${answers}/checks.json";; *"{ body }"*) cat "${answers}/description.json";; *viewer*) cat "${answers}/yours.json";; ${previewCases.join(" ")} ${cases.join(" ")} ${changes.join(" ")} *) exit 1;; esac\n`,
+		`#!/bin/sh\ncase "$*" in *mergeStateStatus*) cat "${answers}/merge.json";; *reviewThreads*) cat "${answers}/reviews.json";; *contexts*) cat "${answers}/checks.json";; *"{ body }"*) cat "${answers}/description.json";; *viewer*) cat "${answers}/yours.json";; ${previewCases.join(" ")} ${cases.join(" ")} ${changes.join(" ")} *) exit 1;; esac\n`,
 		{ mode: 0o755 },
 	);
 }
+
+// Those of every pull request.
+const NO_REVIEWS = {
+	reviews: { totalCount: 0, nodes: [] },
+	reviewThreads: { totalCount: 0, nodes: [] },
+};
 
 // The checks of every pull request.
 const PASSED = {

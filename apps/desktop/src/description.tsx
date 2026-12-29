@@ -41,4 +41,4 @@ function Asked({ core, project, pullRequest }: Props) {
 
 // About a screen, which would push the changes out of sight.
 // ponytail: a guess from the text. Measure what is drawn if it folds the wrong ones.
-const isLong = (text: string) => text.length > 2_000 || text.split("\n").length > 30;
+export const isLong = (text: string) => text.length > 2_000 || text.split("\n").length > 30;

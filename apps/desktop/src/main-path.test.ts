@@ -157,7 +157,7 @@ it("moves nothing on the page when GitHub answers", async () => {
 		answer = resolve;
 	});
 
-	await page.route(/\/(changes|checks|merges|previews)\//, async (route) => {
+	await page.route(/\/(changes|checks|merges|previews|reviews)\//, async (route) => {
 		await isAnswered;
 		await route.continue();
 	});
@@ -170,6 +170,7 @@ it("moves nothing on the page when GitHub answers", async () => {
 	answer();
 	await task.getByText("300 files").waitFor();
 	await task.getByText("2/2 passed").waitFor();
+	await task.getByText("nothing left to answer").waitFor();
 	await task.getByRole("button", { name: "Merge", disabled: false }).waitFor();
 	await task.getByRole("link", { name: "Open preview" }).waitFor();
 
@@ -187,6 +188,7 @@ it("keeps Merge next to the checks, above the description", async () => {
 		[
 			opened.getByLabel("Checks"),
 			opened.getByRole("button", { name: "Merge" }),
+			opened.getByLabel("Reviews"),
 			opened.getByLabel("Description"),
 			opened.getByLabel("Changes"),
 		].map(async (part) => (await part.boundingBox())?.y ?? Number.NaN),
