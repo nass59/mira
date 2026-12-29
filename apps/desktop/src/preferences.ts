@@ -17,7 +17,7 @@ const read = (): Preferences => ({
 });
 
 // Where you left Mira, remembered on this Mac. Never put what the factory or GitHub says here (ADR-0021). `Panes`
-// remembers the list's size by itself, and the shell the window's.
+// remembers the list's size by itself, `reading-marks.ts` the commits you read, and the shell the window's size.
 export function usePreferences() {
 	const [preferences, setPreferences] = useState(read);
 

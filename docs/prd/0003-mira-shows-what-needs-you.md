@@ -102,7 +102,7 @@ Note that Mira only reads the factory's files. On GitHub it also sends your answ
 
 <img src="../images/mira-needs-you/data-flow.svg" alt="The factory runs the agents and appends events to ~/.factory, which holds one log per try and one marker per factory process. The Mira core reads those files, and reads pull requests, titles and the queue from GitHub. It never writes to the files. On GitHub it writes only your answers, your requests for changes and your merges, when you click. The core sends updates to the Mira window. The window remembers small preferences on this Mac: screen, project, hidden projects and window size. The window opens links to GitHub, where you act. Your labels on GitHub start tasks in the factory." width="100%">
 
-> **Decision:** Mira may remember small preferences: the screen, the project, hidden projects, and the window and list sizes. It never keeps a copy of factory or GitHub data on disk ([ADR-0021](../adr/0021-mira-is-a-read-only-view-of-the-factory.md)).
+> **Decision:** Mira may remember small preferences: the screen, the project, hidden projects, the window and list sizes, and the last commit you read of each open pull request. It never keeps a copy of factory or GitHub data on disk ([ADR-0021](../adr/0021-mira-is-a-read-only-view-of-the-factory.md)).
 
 > **Risk:** hiding the window must work without custom Rust, and a click on the Dock icon must bring it back. Likelihood: low; impact: medium, since notifications depend on it. Mitigation: test it in the built app at the start of step 1.
 
@@ -142,7 +142,7 @@ Each step is one or more small pull requests, and is useful alone.
 
 ## Security and privacy
 
-Nothing new leaves the Mac except `gh` calls to GitHub, which now also ask for your repositories and open pull requests. Mira still stores no token. Preferences stay on this Mac, and the only project data in them is project names.
+Nothing new leaves the Mac except `gh` calls to GitHub, which now also ask for your repositories and open pull requests. Mira still stores no token. Preferences stay on this Mac, and the only project data in them is project names, and the numbers and commit ids of the open pull requests you read.
 
 ## Success
 

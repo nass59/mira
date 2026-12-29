@@ -32,8 +32,12 @@ export async function fetchChanges(
 	core: Handshake,
 	project: string,
 	pullRequest: number,
+	// The commit you last read.
+	since: string | null,
 ): Promise<Changes> {
-	return changesSchema.parse(await get(core, `/changes/${project}/${pullRequest}`));
+	const query = since === null ? "" : `?since=${since}`;
+
+	return changesSchema.parse(await get(core, `/changes/${project}/${pullRequest}${query}`));
 }
 
 export async function fetchPreviews(

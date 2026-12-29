@@ -2,11 +2,16 @@ import { readFileSync } from "node:fs";
 import type { Snapshot, Try } from "@mira/contract/api";
 import { Popover } from "@ui-sdk/react/popover";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vite-plus/test";
+import { beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import type { CoreStatus } from "./core-connection.ts";
 import { Why } from "./status-line.tsx";
 import { Mira } from "./test-mira.tsx";
 import { at, githubAt, passed, outsideWork, projectsOf, step, aTry } from "./test-tries.ts";
+
+// Rendered under Node, which has none.
+beforeAll(() => {
+	vi.stubGlobal("localStorage", { getItem: () => null });
+});
 
 function screen(tries: Try[], more: Partial<Snapshot> = {}, status: CoreStatus = "connected") {
 	const html = renderToStaticMarkup(

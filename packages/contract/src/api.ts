@@ -167,27 +167,46 @@ export const tryDetailSchema = z.object({
 	),
 });
 
+const changedFilesSchema = z.array(
+	z.object({
+		path: z.string(),
+		// Null unless it was renamed.
+		oldPath: z.string().nullable(),
+		change: z.enum(["added", "removed", "changed"]),
+		added: z.number(),
+		removed: z.number(),
+		// A unified diff without its file header. Null when GitHub gives none.
+		diff: z.string().nullable(),
+	}),
+);
+
+// What is new since the commit you last read.
+const newChangesSchema = z.object({
+	// That commit.
+	from: z.string(),
+	// Those of the pull request only, not the ones it took in from the branch it goes into.
+	commitCount: z.number(),
+	// Whether it took in such commits. Files that only they changed are left out.
+	hasOthers: z.boolean(),
+	// Whether GitHub may have left out some files.
+	isCut: z.boolean(),
+	files: changedFilesSchema,
+});
+
 // What a pull request changes, fetched only for the one on screen.
 export const changesSchema = z.object({
 	// The commit these are the changes of.
 	head: z.string(),
+	// Neither merged nor closed.
+	isOpen: z.boolean(),
+	// Null when you read none, or the last one. Gone when the pull request no longer has it, as after a rebase.
+	news: z.union([newChangesSchema, z.literal("gone")]).nullable(),
 	commitCount: z.number(),
 	// Of the whole pull request: GitHub lists 3,000 files at most.
 	fileCount: z.number(),
 	added: z.number(),
 	removed: z.number(),
-	files: z.array(
-		z.object({
-			path: z.string(),
-			// Null unless it was renamed.
-			oldPath: z.string().nullable(),
-			change: z.enum(["added", "removed", "changed"]),
-			added: z.number(),
-			removed: z.number(),
-			// A unified diff without its file header. Null when GitHub gives none.
-			diff: z.string().nullable(),
-		}),
-	),
+	files: changedFilesSchema,
 });
 
 // Where to try what a pull request does, fetched only for the one on screen. One per app.
@@ -202,6 +221,7 @@ export const previewsSchema = z.array(
 
 export type Previews = z.infer<typeof previewsSchema>;
 export type Changes = z.infer<typeof changesSchema>;
+export type NewChanges = z.infer<typeof newChangesSchema>;
 export type ChangedFile = Changes["files"][number];
 export type Action = z.infer<typeof actionSchema>;
 export type TryDetail = z.infer<typeof tryDetailSchema>;
@@ -253,9 +273,12 @@ export const mergeOfferSchema = z.object({
 	blocker: z.string().nullable(),
 });
 
+// Its whole id, never the name of a branch.
+export const commitSchema = z.string().regex(/^[0-9a-f]{40,64}$/);
+
 export const mergeSchema = z.object({
 	// The commit you saw. GitHub merges nothing else.
-	head: z.string().regex(/^[0-9a-f]{40,64}$/),
+	head: commitSchema,
 	method: z.enum(mergeMethods),
 });
 
