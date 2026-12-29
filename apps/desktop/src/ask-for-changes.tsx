@@ -29,7 +29,7 @@ export function AskForChanges({ core, aTry }: Props) {
 	return (
 		// Open when you come back to what you wrote.
 		<details key={id} open={drafts.has(draftKey)}>
-			<summary className={SUMMARY}>
+			<summary className={SUMMARY} aria-keyshortcuts="C" title="C">
 				<h2 className="font-semibold">Ask for changes</h2>
 			</summary>
 			<div className="px-2 pt-1.75">
@@ -37,6 +37,7 @@ export function AskForChanges({ core, aTry }: Props) {
 					core={core}
 					draftKey={draftKey}
 					name="Ask for changes"
+					shortcut="c"
 					label="What to change"
 					description={`Comments /factory revise on PR #${pullRequest} in your name, with your text. The factory makes 2 change rounds at most on one pull request, then hands it back to you.`}
 					button="Ask for changes"

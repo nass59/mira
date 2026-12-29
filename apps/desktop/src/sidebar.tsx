@@ -6,6 +6,7 @@ import { usd } from "./format.ts";
 import { outsideKey, waitsForYou } from "./outside-view.ts";
 import { ITEM, Projects } from "./projects.tsx";
 import { type Screen, SCREEN_NAMES, ScreenIcon, SCREENS } from "./screen-icon.tsx";
+import { Shortcuts } from "./shortcuts.tsx";
 import { StatusLine } from "./status-line.tsx";
 import { costOn, dailyLimits, startedOn } from "./task-view.ts";
 
@@ -61,13 +62,16 @@ export function Sidebar({
 	return (
 		// The window's own buttons are above the logo.
 		<aside className="flex flex-col gap-5.5 overflow-y-auto pt-8.5 pl-3" data-tauri-drag-region>
-			<p
-				className="flex flex-none cursor-default items-center gap-2.5 px-1.5 text-lg font-semibold tracking-[-0.01em] select-none"
-				data-tauri-drag-region
-			>
-				<img src={logo} alt="" className="pointer-events-none size-7" />
-				Mira
-			</p>
+			<div className="flex flex-none items-center" data-tauri-drag-region>
+				<p
+					className="flex flex-1 cursor-default items-center gap-2.5 px-1.5 text-lg font-semibold tracking-[-0.01em] select-none"
+					data-tauri-drag-region
+				>
+					<img src={logo} alt="" className="pointer-events-none size-7" />
+					Mira
+				</p>
+				<Shortcuts />
+			</div>
 			<Find
 				tasks={tasks}
 				outside={outside}

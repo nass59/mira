@@ -153,4 +153,36 @@ describe("the keyboard", () => {
 
 		expect(screen()).toBe("World");
 	});
+
+	it("goes to the text box that asks for changes, but not to one that isn't there", () => {
+		type("a");
+
+		expect(document.activeElement).toBe(document.body);
+
+		type("c");
+
+		expect(document.activeElement?.closest("section")?.getAttribute("aria-label")).toBe(
+			"Ask for changes",
+		);
+		expect(document.activeElement?.closest("details")?.open).toBe(true);
+	});
+
+	it("decides on a task that covers World too", () => {
+		pressCommand("2");
+
+		const crate = document.querySelector('main [aria-label*="Task 1"]');
+
+		act(() => void crate?.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+
+		expect(document.querySelector('[role="dialog"][data-open]')).not.toBeNull();
+
+		type("s");
+
+		expect(document.querySelector('[role="menu"][data-open]')).not.toBeNull();
+
+		type("Escape");
+		type("c");
+
+		expect(document.activeElement?.tagName).toBe("TEXTAREA");
+	});
 });

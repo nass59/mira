@@ -95,7 +95,7 @@ export function Find({ onScreen, onProject, onTask, onOutside, ...found }: Props
 
 // Back to where you were. After a choice, or when nothing had the focus: the opened row, or in a narrow window that
 // shows no list, the opened task's main link.
-function focusAfter(before: Element | null): HTMLElement | null {
+export function focusAfter(before: Element | null): HTMLElement | null {
 	if (before instanceof HTMLElement && before !== document.body && before.isConnected) {
 		return before;
 	}
