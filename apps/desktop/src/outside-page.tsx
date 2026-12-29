@@ -2,16 +2,10 @@ import type { OutsideWork } from "@mira/contract/api";
 import type { Handshake } from "@mira/contract/handshake";
 import type { Announced } from "./alerts.ts";
 import { Changes } from "./changes.tsx";
+import { Checks } from "./checks.tsx";
 import { duration, projectName } from "./format.ts";
 import { IssueLink } from "./github-links.tsx";
-import {
-	ciOf,
-	OUTSIDE,
-	outsideAction,
-	outsideKey,
-	standingOf,
-	waitsForYou,
-} from "./outside-view.ts";
+import { OUTSIDE, outsideAction, outsideKey, standingOf, waitsForYou } from "./outside-view.ts";
 import { Previews } from "./previews.tsx";
 import { SnoozeButton } from "./snooze.tsx";
 import { outsideAskOf } from "./snoozes.ts";
@@ -33,7 +27,6 @@ type Props = {
 export function OutsidePage({ core, work, colour = "project-other", now, onNext }: Props) {
 	const { project, title, issues, since } = work;
 	const { label, tone, icon } = standingOf(work);
-	const ci = ciOf(work);
 
 	return (
 		<article className="mx-auto grid w-full max-w-[780px] grid-cols-1 gap-7">
@@ -69,14 +62,10 @@ export function OutsidePage({ core, work, colour = "project-other", now, onNext 
 					<span>{OUTSIDE}</span>
 				</p>
 			</PageTop>
-			<div className="grid gap-2">
-				<p className={`font-semibold ${ci === null ? "" : TONES[ci.tone]}`}>
-					{ci?.label ?? "No CI on this pull request"}
-				</p>
-				<p className="text-soft">
-					You opened it without the factory, so Mira has no steps or cost for it.
-				</p>
-			</div>
+			<p className="text-soft">
+				You opened it without the factory, so Mira has no steps or cost for it.
+			</p>
+			<Checks core={core} project={project} pullRequest={work.pullRequest} state={work.state} />
 			<Changes
 				core={core}
 				project={project}

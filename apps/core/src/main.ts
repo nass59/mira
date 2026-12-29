@@ -5,7 +5,7 @@ import { formatHandshake } from "@mira/contract/handshake";
 import { openAnswers } from "./answers.ts";
 import { openChanges } from "./changes.ts";
 import { openFactoryLogs } from "./factory-logs.ts";
-import { callGitHub, openGitHub, openPreviews } from "./github.ts";
+import { callGitHub, openChecks, openGitHub, openPreviews } from "./github.ts";
 import { openMerges } from "./merges.ts";
 import { openRevisions } from "./revisions.ts";
 import { createHandler } from "./server.ts";
@@ -27,6 +27,7 @@ const handler = createHandler({
 	logs,
 	changes: openChanges((path) => callGitHub([path])),
 	previews: openPreviews(),
+	checks: openChecks(callGitHub),
 	answer: openAnswers({ call: act, onSent: github.refresh }),
 	revise: openRevisions(act),
 	merges: openMerges({ call: act, onMerged: github.refresh }),

@@ -1,8 +1,10 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import type { GitHubStatus, Previews } from "@mira/contract/api";
+import type { Checks, GitHubStatus, Previews } from "@mira/contract/api";
 import {
+	checksQuery,
 	type Conflicts,
+	parseChecks,
 	parsePreviews,
 	parseRepository,
 	parseYours,
@@ -248,3 +250,11 @@ export const openPreviews =
 	): PreviewsOf =>
 	async (project, pullRequest) =>
 		parsePreviews(await ask(project, pullRequest));
+
+export type ChecksOf = (project: string, pullRequest: number) => Promise<Checks>;
+
+// `call` gives `gh api` its arguments, and resolves with GitHub's JSON answer.
+export const openChecks =
+	(call: (args: string[]) => Promise<string>): ChecksOf =>
+	async (project, pullRequest) =>
+		parseChecks(await call(questionAbout(project, checksQuery(pullRequest))));

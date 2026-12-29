@@ -124,7 +124,7 @@ describe("a click on a notification", () => {
 
 		expect(document.querySelector('[role="dialog"][data-open]')).toBeNull();
 		expect(opened()).toBe("Add shortcuts");
-		expect(pane()?.textContent).toContain("CI passed");
+		expect(pane()?.textContent).toContain("Review PR #44");
 	});
 
 	it("opens the same one again after you went elsewhere", () => {

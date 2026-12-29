@@ -188,13 +188,36 @@ function writeFakeGh(home: string, { projects, yours }: FakeGitHub): void {
 
 	mkdirSync(join(home, "bin"));
 	writeFileSync(join(answers, "merge.json"), JSON.stringify({ data: { repository: toMerge } }));
+	writeFileSync(
+		join(answers, "checks.json"),
+		JSON.stringify({ data: { repository: { pullRequest: { commits: { nodes: [PASSED] } } } } }),
+	);
 	writeFileSync(join(answers, "yours.json"), JSON.stringify({ data: { viewer } }));
 	writeFileSync(
 		join(home, "bin/gh"),
-		`#!/bin/sh\ncase "$*" in *mergeStateStatus*) cat "${answers}/merge.json";; *viewer*) cat "${answers}/yours.json";; ${previewCases.join(" ")} ${cases.join(" ")} ${changes.join(" ")} *) exit 1;; esac\n`,
+		`#!/bin/sh\ncase "$*" in *mergeStateStatus*) cat "${answers}/merge.json";; *contexts*) cat "${answers}/checks.json";; *viewer*) cat "${answers}/yours.json";; ${previewCases.join(" ")} ${cases.join(" ")} ${changes.join(" ")} *) exit 1;; esac\n`,
 		{ mode: 0o755 },
 	);
 }
+
+// The checks of every pull request.
+const PASSED = {
+	commit: {
+		statusCheckRollup: {
+			contexts: {
+				totalCount: 2,
+				nodes: ["lint", "test"].map((name) => ({
+					__typename: "CheckRun",
+					name,
+					conclusion: "SUCCESS",
+					startedAt: "2026-12-29T10:00:00Z",
+					detailsUrl: "https://github.com/acme/shop/actions/runs/1",
+					checkSuite: { workflowRun: { event: "pull_request", workflow: { name: "CI" } } },
+				})),
+			},
+		},
+	},
+};
 
 function writePreview(answers: string, project: string, number: string, url: string): string {
 	const [owner = "", name = ""] = project.split("/");

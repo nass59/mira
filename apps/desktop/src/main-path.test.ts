@@ -156,18 +156,19 @@ it("moves nothing on the page when GitHub answers", async () => {
 		answer = resolve;
 	});
 
-	await page.route(/\/(changes|merges|previews)\//, async (route) => {
+	await page.route(/\/(changes|checks|merges|previews)\//, async (route) => {
 		await isAnswered;
 		await route.continue();
 	});
 	await page.getByRole("button", { name: "Sort notes" }).click();
 	await task.getByText(LONG).first().waitFor({ state: "attached" });
-	await task.getByText("asking GitHub…").waitFor();
+	await task.getByText("asking GitHub…").first().waitFor();
 
 	const before = await below.boundingBox();
 
 	answer();
 	await task.getByText("300 files").waitFor();
+	await task.getByText("2/2 passed").waitFor();
 	await task.getByRole("button", { name: "Merge", disabled: false }).waitFor();
 	await task.getByRole("link", { name: "Open preview" }).waitFor();
 

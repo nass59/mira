@@ -2,6 +2,8 @@ import {
 	type Answer,
 	type Changes,
 	changesSchema,
+	type Checks,
+	checksSchema,
 	type Merge,
 	type Merged,
 	mergedSchema,
@@ -46,6 +48,14 @@ export async function fetchPreviews(
 	pullRequest: number,
 ): Promise<Previews> {
 	return previewsSchema.parse(await get(core, `/previews/${project}/${pullRequest}`));
+}
+
+export async function fetchChecks(
+	core: Handshake,
+	project: string,
+	pullRequest: number,
+): Promise<Checks> {
+	return checksSchema.parse(await get(core, `/checks/${project}/${pullRequest}`));
 }
 
 export async function fetchMergeOffer(

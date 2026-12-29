@@ -7,6 +7,7 @@ import { flushSync } from "react-dom";
 import { Answer } from "./answer.tsx";
 import { AskForChanges } from "./ask-for-changes.tsx";
 import { Changes } from "./changes.tsx";
+import { Checks } from "./checks.tsx";
 import { fetchDetail } from "./core-api.ts";
 import { CopyCommand } from "./copy-command.tsx";
 import { CrashGuard } from "./crash-guard.tsx";
@@ -178,6 +179,12 @@ export function TaskPage({
 				answer={<Answer core={core} aTry={task.latest} />}
 				changes={
 					<>
+						<Checks
+							core={core}
+							project={task.project}
+							pullRequest={task.latest.pullRequest}
+							state={task.latest.state}
+						/>
 						<Changes
 							core={core}
 							project={task.project}
