@@ -15,14 +15,17 @@ const PROBLEMS = {
 		"GitHub did not confirm your comment. It may not be on the pull request, and the factory may not start. Try again: Mira looks for it first, so it is never posted twice.",
 };
 
+// Where its draft is kept. Null when you can't ask: a question has its own text box.
+export const requestKeyOf = ({ id, pullRequest, state, needsYou }: Try) =>
+	pullRequest === null || !needsYou || state === "needs_info" ? null : `${id}/changes`;
+
 // Asks the factory for a change round on its pull request (ADR-0023).
 export function AskForChanges({ core, aTry }: Props) {
 	const { drafts } = useDrafts();
-	const { id, project, pullRequest, state, needsYou } = aTry;
-	const draftKey = `${id}/changes`;
+	const { id, project, pullRequest } = aTry;
+	const draftKey = requestKeyOf(aTry);
 
-	// A question has its own text box.
-	if (pullRequest === null || !needsYou || state === "needs_info") {
+	if (pullRequest === null || draftKey === null) {
 		return null;
 	}
 
@@ -39,7 +42,7 @@ export function AskForChanges({ core, aTry }: Props) {
 					name="Ask for changes"
 					shortcut="c"
 					label="What to change"
-					description={`Comments /factory revise on PR #${pullRequest} in your name, with your text. The factory makes 2 change rounds at most on one pull request, then hands it back to you.`}
+					description={`Comments /factory revise on PR #${pullRequest} in your name, with your text. The factory makes 2 change rounds at most on one pull request, then hands it back to you. To write about a line, choose its number in the changes.`}
 					button="Ask for changes"
 					sending="Asking for changes…"
 					sent={`Changes asked for. The factory can start a change round on PR #${pullRequest}.`}

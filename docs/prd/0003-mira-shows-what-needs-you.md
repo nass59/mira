@@ -51,7 +51,7 @@ Each row with an open pull request says how many lines it adds and removes, such
 - A pull request outside the factory shows its description above its reviews and changes, folded when it is long. Mira says when there is none, and when it can't read it.
 - On a pull request that is ready, Merge asks you to confirm, then merges the commit you saw with a method the project allows. If something blocks it, Mira says what.
 - Changes colour the code of common languages. Each file has a "Reviewed" box, which folds it and counts it, such as "3 of 12 files reviewed". The mark stays on this Mac, and goes away when a commit changes that file. GitHub's own "Viewed" box does not change.
-- On a pull request of the factory that waits for you, "Ask for changes" sends your text to the factory, which starts a change round.
+- On a pull request of the factory that waits for you, "Ask for changes" sends your text to the factory, which starts a change round. A note you write on a line of its changes goes into that text, with its file, its line and the code.
 - "Snooze" quiets anything that waits for you until tomorrow at 9:00, until Monday at 9:00, or until something changes. It leaves Waiting for you and the Dock count, but `⌘K` still finds it, and History does too if it is a task. It comes back early if what it asks of you changes. When its time is over it comes back and notifies you once. "Wake" brings it back by hand.
 - A task shows all its tries on one timeline, with their total cost.
 - In a narrow window, the task takes the full width, as today. World opens a task over the island, as today.
