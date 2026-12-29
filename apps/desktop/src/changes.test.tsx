@@ -40,6 +40,7 @@ const file = (more: Partial<ChangedFile> = {}): ChangedFile => ({
 	added: 1,
 	removed: 1,
 	diff: "@@ -4,2 +4,2 @@ total()\n same\n-old\n+<b>new</b>\n\\ No newline at end of file",
+	contentId: "a",
 	...more,
 });
 
@@ -164,6 +165,71 @@ describe("the changes of a pull request", () => {
 		await wait(300);
 
 		expect(asked.mock.calls).toEqual([["http://127.0.0.1:1/changes/acme/shop/8"]]);
+	});
+
+	describe("marked as reviewed", () => {
+		const box = (path: string) =>
+			document.querySelector<HTMLInputElement>(`input[aria-label="Reviewed ${path}"]`);
+		const both = [file(), file({ path: "src/new file.ts" })];
+
+		async function comeBack(files: ChangedFile[], more: Partial<AllChanges> = {}) {
+			render(null);
+			await show(files, more);
+			unfold("Changes");
+		}
+
+		async function reviewCart() {
+			await show(both);
+			unfold("Changes");
+			unfold("src/cart.ts");
+			act(() => box("src/cart.ts")?.click());
+		}
+
+		it("fold, are counted, and stay marked when you come back", async () => {
+			await reviewCart();
+
+			expect(text()).toContain("1 of 2 files reviewed");
+			expect(text()).not.toContain("total()");
+
+			await comeBack(both);
+
+			expect(box("src/cart.ts")?.checked).toBe(true);
+			expect(box("src/new file.ts")?.checked).toBe(false);
+		});
+
+		it("can be opened again, and unmarked", async () => {
+			await reviewCart();
+			unfold("src/cart.ts");
+
+			expect(text()).toContain("total()");
+
+			act(() => box("src/cart.ts")?.click());
+
+			expect(text()).toContain("2 files+12");
+			expect(text()).toContain("total()");
+		});
+
+		it("lose the mark when a commit changes that file, and only then", async () => {
+			await reviewCart();
+			act(() => box("src/new file.ts")?.click());
+			await comeBack([file(), file({ path: "src/new file.ts", contentId: "b" })], { head: "two" });
+
+			expect(box("src/cart.ts")?.checked).toBe(true);
+			expect(box("src/new file.ts")?.checked).toBe(false);
+		});
+
+		it("have no box once the pull request is closed, or without an id of its content", async () => {
+			await show([file({ contentId: null })]);
+			unfold("Changes");
+
+			expect(box("src/cart.ts")).toBeNull();
+
+			await reviewCart();
+			await comeBack(both, { isOpen: false });
+
+			expect(box("src/cart.ts")).toBeNull();
+			expect(text()).toContain("2 files+12");
+		});
 	});
 
 	describe("since you last looked", () => {

@@ -344,6 +344,8 @@ export function parseSize(json: string): Size {
 const filesSchema = z.array(
 	z.object({
 		filename: z.string(),
+		// Git's id of its content.
+		sha: z.string().nullable(),
 		previous_filename: z.string().optional(),
 		status: z.string(),
 		additions: z.number().int(),
@@ -383,6 +385,8 @@ function changedFilesOf(files: z.infer<typeof filesSchema>): ChangedFile[] {
 		added: file.additions,
 		removed: file.deletions,
 		diff: file.patch ?? null,
+		// Of a deleted file, GitHub gives what it held before, which depends on what it is compared with.
+		contentId: file.status === "removed" ? "deleted" : file.sha,
 	}));
 }
 

@@ -10,6 +10,7 @@ const LONG = `/var/${"folder/".repeat(60)}notes.ts`;
 
 const FILES = Array.from({ length: 300 }, (_, index) => ({
 	filename: index === 0 ? LONG.slice(1) : `src/${index}.ts`,
+	sha: `content-${index}`,
 	status: "modified" as const,
 	additions: 1_500,
 	deletions: 0,
@@ -97,12 +98,24 @@ it("shows what the pull request changes, with the keyboard alone", async () => {
 	// They are drawn just after it opens, and Tab would go past them before that.
 	await changes.getByRole("listitem").first().waitFor();
 	await page.keyboard.press("Tab");
+	// Past the first file's box.
+	await page.keyboard.press("Tab");
 	await page.keyboard.press("Tab");
 	await page.keyboard.press("Enter");
 
 	await changes.getByText("Added: ").first().waitFor({ state: "attached" });
 	expect(await changes.getByRole("listitem").count()).toBe(300);
 	expect(await changes.getByText("Added: ").count()).toBe(1_500);
+
+	await page.keyboard.press("Tab");
+	await page.keyboard.press("Space");
+	await changes.getByText("1 of 300 files reviewed").waitFor();
+
+	expect(await changes.getByText("Added: ").count()).toBe(0);
+
+	await page.reload();
+	await page.getByRole("button", { name: "Sort notes" }).click();
+	await changes.getByText("1 of 300 files reviewed").waitFor();
 }, 15_000);
 
 it("snoozes with the keyboard alone, and goes on to what waits next", async () => {

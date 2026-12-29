@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import type { Snapshot } from "@mira/contract/api";
 import { beforeEach, describe, expect, it } from "vite-plus/test";
-import { forgetClosed, mark, markOf } from "./reading-marks.ts";
+import { forgetClosed, isReviewed, mark, markOf, review, reviewedFiles } from "./reading-marks.ts";
 import { aTry, githubAt, outsideWork } from "./test-tries.ts";
 
 const snapshotOf = (more: Partial<Snapshot>): Snapshot => ({
@@ -53,5 +53,31 @@ describe("the last commit you read of a pull request", () => {
 		forgetClosed(snapshotOf({ github: githubAt(30, { answeredAt: null }) }));
 
 		expect(markOf("acme/shop#8")).toBe("one");
+	});
+});
+
+describe("the files you reviewed", () => {
+	const file = { path: "src/a b#1/c.ts", contentId: "a" };
+	const isMarked = (pullRequest: string) => isReviewed(reviewedFiles(), pullRequest, file);
+
+	beforeEach(() => {
+		localStorage.clear();
+		review("acme/shop#8", file, true);
+		review("acme/shop#44", file, true);
+	});
+
+	it("are remembered for each pull request, until you take the mark away", () => {
+		review("acme/shop#8", file, false);
+
+		expect([isMarked("acme/shop#8"), isMarked("acme/shop#44")]).toEqual([false, true]);
+		expect(isMarked("acme/shop#4")).toBe(false);
+	});
+
+	it("are forgotten once it is merged or closed", () => {
+		forgetClosed(
+			snapshotOf({ tries: [aTry({ pullRequest: 8, state: "merged" })], outside: [outsideWork()] }),
+		);
+
+		expect([isMarked("acme/shop#8"), isMarked("acme/shop#44")]).toEqual([false, true]);
 	});
 });

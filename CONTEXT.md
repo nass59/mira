@@ -40,6 +40,10 @@ _Avoid_: Muted, hidden, postponed, dismissed
 The last commit of an open pull request that the person read in Mira, which is what "since you last looked" counts from. Opening a file's diff sets it, passing through the page does not.
 _Avoid_: Bookmark, seen, last visit
 
+**Reviewed file**:
+A file of an open pull request that the person marked as done reading, in Mira only. The mark goes away when a commit changes that file.
+_Avoid_: Viewed, read, approved
+
 **Hidden project**:
 A project the person chose not to follow. It is on no screen and announces nothing, but the factory still works on it and its cost still counts in the day.
 _Avoid_: Muted, archived, ignored

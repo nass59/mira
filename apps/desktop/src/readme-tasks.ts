@@ -379,13 +379,26 @@ export const madeUpGitHub = (now: number): FakeGitHub => ({
 				93: [
 					{
 						filename: "src/filters.ts",
+						sha: "a",
 						status: "modified",
 						additions: 3,
 						deletions: 1,
 						patch: FILTERS,
 					},
-					{ filename: "src/filter-menu.tsx", status: "added", additions: 74, deletions: 0 },
-					{ filename: "src/filters.test.ts", status: "modified", additions: 41, deletions: 6 },
+					{
+						filename: "src/filter-menu.tsx",
+						sha: "b",
+						status: "added",
+						additions: 74,
+						deletions: 0,
+					},
+					{
+						filename: "src/filters.test.ts",
+						sha: "c",
+						status: "modified",
+						additions: 41,
+						deletions: 6,
+					},
 				],
 			},
 		},

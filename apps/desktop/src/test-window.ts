@@ -11,6 +11,7 @@ const ORIGIN = "http://localhost:1420";
 
 type FakeFile = {
 	filename: string;
+	sha: string;
 	status: "added" | "modified" | "removed";
 	additions: number;
 	deletions: number;

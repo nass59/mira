@@ -24,6 +24,7 @@ We will compute every screen from the factory's files, and later from GitHub, an
 - **Amended on 2026-12-28 by [ADR-0023](0023-act-on-github-with-three-actions.md):** Mira may write to GitHub for three actions, each on your click. It still never writes to the factory's files.
 - **Amended on 2026-12-29 for [#113](https://github.com/nass59/mira/issues/113):** Mira also remembers reading marks: for each open pull request, the id of the last commit you read, and nothing of its content. Losing one only shows the whole diff again. It is forgotten once the pull request is merged or closed.
 - **Amended on 2026-12-29 for [#104](https://github.com/nass59/mira/issues/104):** Mira also remembers snoozes: for each, the key of the task or pull request, when it ends, and what it asked, as a try's id and its state. Losing one only makes it wait for you again. It is forgotten once it ends.
+- **Amended on 2026-12-29 for [#133](https://github.com/nass59/mira/issues/133):** Mira also remembers the files you marked as reviewed: for each, the pull request, the path, and Git's id of its content, but not the content. Losing one only shows the file as not reviewed. It no longer counts once a commit changes the file, and is forgotten once the pull request is merged or closed.
 - **How changes are noticed:** the core looks at each file's size once a second while a window is open. This also catches a factory process that died, which writes no event.
 
 ## Revisit when
