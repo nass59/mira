@@ -347,9 +347,18 @@ export const mergedSchema = z.discriminatedUnion("outcome", [
 	z.object({ outcome: z.literal("unconfirmed") }),
 ]);
 
+export const closedSchema = z.discriminatedUnion("outcome", [
+	z.object({ outcome: z.literal("closed") }),
+	// The reason is in words for the user.
+	z.object({ outcome: z.literal("not_closed"), reason: z.string() }),
+	// GitHub did not say, so it may be closed.
+	z.object({ outcome: z.literal("unconfirmed") }),
+]);
+
 export type MergeMethod = (typeof mergeMethods)[number];
 export type MergeOffer = z.infer<typeof mergeOfferSchema>;
 export type Merge = z.infer<typeof mergeSchema>;
 export type Merged = z.infer<typeof mergedSchema>;
+export type Closed = z.infer<typeof closedSchema>;
 export type Answer = z.infer<typeof answerSchema>;
 export type Sent = z.infer<typeof sentSchema>;

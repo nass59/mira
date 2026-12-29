@@ -99,7 +99,7 @@ export function Merge({ core, project, pullRequest, head, commitCount, isReady }
 	);
 }
 
-const BUTTON =
+export const BUTTON =
 	"h-9 w-max rounded-full border-0 bg-hover px-4.5 font-semibold inset-ring inset-ring-line hover:bg-panel aria-disabled:text-soft";
 
 // Green, as what is merged is everywhere in Mira.

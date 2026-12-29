@@ -8,6 +8,7 @@ import { Answer } from "./answer.tsx";
 import { AskForChanges, requestKeyOf } from "./ask-for-changes.tsx";
 import { Changes } from "./changes.tsx";
 import { Checks, isOpen } from "./checks.tsx";
+import { Close } from "./close.tsx";
 import { fetchDetail } from "./core-api.ts";
 import { CopyCommand } from "./copy-command.tsx";
 import { CrashGuard } from "./crash-guard.tsx";
@@ -203,12 +204,27 @@ export function TaskPage({
 							between={reviews}
 						/>
 						<AskForChanges core={core} aTry={task.latest} />
+						<CloseTask core={core} aTry={task.latest} />
 					</NotesContext>
 				}
 			/>
 		</article>
 	);
 }
+
+// The factory deletes the branch of a pull request closed without merging, so only GitHub can bring it back.
+const CloseTask = ({ core, aTry }: { core: Handshake | undefined; aTry: Try }) =>
+	aTry.pullRequest === null ? null : (
+		<Close
+			key={`${aTry.project}#${aTry.pullRequest}`}
+			core={core}
+			project={aTry.project}
+			pullRequest={aTry.pullRequest}
+			// GitHub counts the lines of open ones only. A round at work would push to a closed one.
+			isOpen={aTry.lines !== null && !isRunning(aTry)}
+			effect={`The factory counts the task as abandoned: it deletes the branch and does not start issue #${aTry.issue} again. To undo this, restore the branch on GitHub, then open the pull request again.`}
+		/>
+	);
 
 export const TITLE =
 	"min-w-0 text-2xl leading-[1.2] font-semibold tracking-[-0.02em] wrap-anywhere text-balance";

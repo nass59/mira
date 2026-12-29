@@ -151,6 +151,19 @@ describe("a pull request decided while the factory was off", () => {
 		]);
 	});
 
+	it.each(["handed_back", "failed"])("settles a change round that ended as %s", async (outcome) => {
+		const core = startCore(decided("CLOSED"));
+		const opener = tried(1, "done", 11);
+
+		core.write("a", ...opener);
+		core.write("b", ...opener.slice(0, 1), { ts: ts(20), type: "delivery.finished", outcome });
+
+		expect((await answered(core)).tries).toMatchObject([
+			{ id: "a", state: "closed" },
+			{ id: "b", state: "closed", needsYou: false },
+		]);
+	});
+
 	it("is merged on GitHub though the log says closed, and not asked about once the log says merged", async () => {
 		const ask = vi.fn(decided("MERGED"));
 		const core = startCore(ask);

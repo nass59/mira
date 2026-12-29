@@ -4,6 +4,8 @@ import {
 	changesSchema,
 	type Checks,
 	checksSchema,
+	type Closed,
+	closedSchema,
 	descriptionSchema,
 	type Merge,
 	type Merged,
@@ -122,6 +124,17 @@ export async function sendMerge(
 	const init = { method: "POST", body: JSON.stringify(merge) };
 
 	return mergedSchema.parse(await get(core, `/merges/${project}/${pullRequest}`, init));
+}
+
+// Closes the pull request without merging it.
+export async function sendClose(
+	core: Handshake,
+	project: string,
+	pullRequest: number,
+): Promise<Closed> {
+	return closedSchema.parse(
+		await get(core, `/closes/${project}/${pullRequest}`, { method: "POST" }),
+	);
 }
 
 async function get(

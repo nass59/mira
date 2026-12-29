@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { answerSchema, commitSchema, mergeSchema } from "@mira/contract/api";
 import type { AnswerTo } from "./answers.ts";
 import type { ChangesOf } from "./changes.ts";
+import type { CloseOf } from "./closes.ts";
 import type { FactoryLogs } from "./factory-logs.ts";
 import type { ChecksOf, DescriptionOf, PreviewsOf, ReviewsOf } from "./github.ts";
 import type { Merges } from "./merges.ts";
@@ -18,6 +19,7 @@ type Options = {
 	answer: AnswerTo;
 	revise: AnswerTo;
 	merges: Merges;
+	close: CloseOf;
 	heartbeatMs?: number;
 };
 
@@ -36,6 +38,7 @@ export function createHandler({
 	answer,
 	revise,
 	merges,
+	close,
 	heartbeatMs = 5_000,
 }: Options): Handler {
 	const expected = Buffer.from(token);
@@ -58,7 +61,7 @@ export function createHandler({
 	async function respond(request: Request): Promise<Response> {
 		const { pathname, searchParams } = new URL(request.url);
 
-		// The only things Mira can be told to do (ADR-0023).
+		// The only things Mira can be told to do (ADR-0023, ADR-0024).
 		if (request.method === "POST") {
 			const [, action, project = "", number] = ACTION.exec(pathname) ?? [];
 
@@ -75,6 +78,8 @@ export function createHandler({
 					return actionResponse(request, mergeSchema, (given) =>
 						merges.merge(project, Number(number), given),
 					);
+				case "closes":
+					return Response.json(await close(project, Number(number)));
 				default:
 					return notFound();
 			}
@@ -140,8 +145,8 @@ const PULL_REQUEST =
 
 type Question = (project: string, pullRequest: number, since: string | null) => Promise<unknown>;
 
-// `/answers/owner/repo/7` for an issue, `/revisions/owner/repo/12` and `/merges/owner/repo/12` for a pull request.
-const ACTION = /^\/(answers|revisions|merges)\/([\w.-]+\/[\w.-]+)\/(\d+)$/;
+// `/answers/owner/repo/7` for an issue, and `/revisions/owner/repo/12`, `/merges/…` or `/closes/…` for a pull request.
+const ACTION = /^\/(answers|revisions|merges|closes)\/([\w.-]+\/[\w.-]+)\/(\d+)$/;
 
 type Schema<T> = {
 	safeParse: (body: unknown) => { success: true; data: T } | { success: false };

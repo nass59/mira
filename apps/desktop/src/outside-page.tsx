@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import type { Announced } from "./alerts.ts";
 import { Changes } from "./changes.tsx";
 import { Checks } from "./checks.tsx";
+import { Close } from "./close.tsx";
 import { Description } from "./description.tsx";
 import { duration, projectName } from "./format.ts";
 import { IssueLink } from "./github-links.tsx";
@@ -85,6 +86,14 @@ export function OutsidePage({ core, work, colour = "project-other", now, onNext 
 				pullRequest={pullRequest}
 				isReady={work.state === "review"}
 				between={between}
+			/>
+			<Close
+				key={outsideKey(work)}
+				core={core}
+				project={project}
+				pullRequest={pullRequest}
+				isOpen
+				effect="Its branch stays, so you can open it again on GitHub."
 			/>
 		</article>
 	);
