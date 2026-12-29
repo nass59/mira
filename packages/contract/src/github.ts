@@ -300,7 +300,9 @@ function decisionOf({
 }
 
 const sizeSchema = z.object({
+	state: z.enum(["open", "closed"]),
 	head: z.object({ sha: z.string() }),
+	base: z.object({ sha: z.string() }),
 	commits: z.number().int(),
 	changed_files: z.number().int(),
 	additions: z.number().int(),
@@ -309,6 +311,10 @@ const sizeSchema = z.object({
 
 export type Size = {
 	head: string;
+	// The commit its changes start from, on the branch it goes into.
+	base: string;
+	// Neither merged nor closed.
+	isOpen: boolean;
 	commitCount: number;
 	fileCount: number;
 	added: number;
@@ -321,6 +327,8 @@ export function parseSize(json: string): Size {
 
 	return {
 		head: found.head.sha,
+		base: found.base.sha,
+		isOpen: found.state === "open",
 		commitCount: found.commits,
 		fileCount: found.changed_files,
 		added: found.additions,
@@ -341,8 +349,29 @@ const filesSchema = z.array(
 );
 
 // One page of GitHub's REST answer about its files.
-export function parseFiles(json: string): ChangedFile[] {
-	return filesSchema.parse(JSON.parse(json)).map((file) => ({
+export const parseFiles = (json: string): ChangedFile[] =>
+	changedFilesOf(filesSchema.parse(JSON.parse(json)));
+
+const comparisonSchema = z.object({
+	// "ahead" when the second commit holds the first one and more.
+	status: z.enum(["ahead", "behind", "diverged", "identical"]),
+	ahead_by: z.number().int(),
+	// Only on the first page.
+	files: filesSchema.optional(),
+});
+
+// What the second of two commits has and the first has not.
+export type Comparison = { isAhead: boolean; aheadBy: number; files: ChangedFile[] };
+
+// GitHub's REST answer about two commits.
+export function parseComparison(json: string): Comparison {
+	const { status, ahead_by: aheadBy, files = [] } = comparisonSchema.parse(JSON.parse(json));
+
+	return { isAhead: status === "ahead", aheadBy, files: changedFilesOf(files) };
+}
+
+function changedFilesOf(files: z.infer<typeof filesSchema>): ChangedFile[] {
+	return files.map((file) => ({
 		path: file.filename,
 		oldPath: file.status === "renamed" ? (file.previous_filename ?? null) : null,
 		change: file.status === "added" || file.status === "removed" ? file.status : "changed",

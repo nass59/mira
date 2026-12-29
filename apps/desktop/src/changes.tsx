@@ -1,10 +1,16 @@
-import type { ChangedFile, Changes as AllChanges } from "@mira/contract/api";
+import type { ChangedFile, Changes as AllChanges, NewChanges } from "@mira/contract/api";
 import type { Handshake } from "@mira/contract/handshake";
-import { memo, type ReactNode, useState } from "react";
+import {
+	SegmentedControl,
+	SegmentedControlIndicator,
+	SegmentedControlItem,
+} from "@ui-sdk/react/segmented-control";
+import { memo, type ReactNode, useCallback, useState } from "react";
 import { fetchChanges } from "./core-api.ts";
 import { type DiffLine, type Hunk, hunksOf } from "./diff-lines.ts";
-import { Merge } from "./merge.tsx";
+import { CantMerge, Merge, NO_CHECK } from "./merge.tsx";
 import { Notice } from "./notice.tsx";
+import { mark, markOf } from "./reading-marks.ts";
 import { useGitHub } from "./use-github.ts";
 
 type Props = {
@@ -26,7 +32,7 @@ export const Changes = memo(function Changes({ pullRequest, ...props }: Props) {
 type AskedProps = Props & { pullRequest: number };
 
 function Asked({ core, project, pullRequest, isReady }: AskedProps) {
-	const { answer: changes, failed } = useGitHub(fetchChanges, core, project, pullRequest);
+	const { changes, failed, hasMark, onRead } = useChanges(core, project, pullRequest);
 	const url = `https://github.com/${project}/pull/${pullRequest}/files`;
 
 	return (
@@ -41,6 +47,7 @@ function Asked({ core, project, pullRequest, isReady }: AskedProps) {
 					isReady={isReady}
 				/>
 			)}
+			{changes === undefined && isReady ? <CantMerge why={failed ? NO_CHECK : null} /> : null}
 			<section aria-label="Changes">
 				{failed ? (
 					<Notice isAlert>
@@ -49,43 +56,173 @@ function Asked({ core, project, pullRequest, isReady }: AskedProps) {
 							: "GitHub does not answer, so these changes may be out of date."}
 					</Notice>
 				) : null}
-				{changes === undefined ? (
-					<p className="py-2.5 text-soft">
-						Changes: {failed ? <GitHubLink url={url} /> : "asking GitHub…"}
-					</p>
-				) : (
-					<Files changes={changes} url={url} />
-				)}
+				<Shown changes={changes} failed={failed} hasMark={hasMark} url={url} onRead={onRead} />
 			</section>
 		</>
 	);
 }
 
+// What is new is counted from the commit you had read when you came, so it stays while you read it.
+function useChanges(core: Handshake | undefined, project: string, pullRequest: number) {
+	const key = `${project}#${pullRequest}`;
+	const [since, setSince] = useState(() => markOf(key));
+	const [read, setRead] = useState(since);
+	const fetch = useCallback(
+		(...of: [Handshake, string, number]) => fetchChanges(...of, since),
+		[since],
+	);
+	const { answer: changes, failed } = useGitHub(fetch, core, project, pullRequest);
+
+	// A new commit came after what you read here.
+	if (changes !== undefined && read !== since && read !== changes.head) {
+		setSince(read);
+	}
+
+	function onRead() {
+		if (changes?.isOpen === true && read !== changes.head) {
+			mark(key, changes.head);
+			setRead(changes.head);
+		}
+	}
+
+	return { changes, failed, hasMark: since !== null, onRead };
+}
+
+type View = "new" | "all";
+
+type ShownProps = {
+	// Undefined until GitHub answers.
+	changes: AllChanges | undefined;
+	failed: boolean;
+	// Whether you read a commit of it before, so there may be something new.
+	hasMark: boolean;
+	url: string;
+	onRead: () => void;
+};
+
+// What is new since you last looked, or everything. A commit that comes while you read keeps the view you are in.
+function Shown({ changes, failed, hasMark, url, onRead }: ShownProps) {
+	const [view, setView] = useState<View>();
+	const answer = changes?.news ?? null;
+	const news = answer === "gone" ? null : answer;
+
+	// Only the first answer chooses.
+	if (changes !== undefined && view === undefined) {
+		setView(news === null ? "all" : "new");
+	}
+
+	return (
+		<>
+			{answer === "gone" ? (
+				<p className="mb-2 flex min-h-7.5 items-center text-soft">
+					The commit you last read is gone, as after a rebase. These are all the changes.
+				</p>
+			) : null}
+			{answer !== "gone" && (hasMark || news !== null) ? (
+				<Choice
+					view={news === null ? "all" : (view ?? "all")}
+					hasNews={news !== null}
+					onView={setView}
+				/>
+			) : null}
+			{changes === undefined ? (
+				// As tall as the summary that replaces it.
+				<p className="flex gap-3 py-1.75 pr-2 pl-7">
+					<span className="font-semibold">Changes</span>
+					<span className="text-soft">{failed ? <GitHubLink url={url} /> : "asking GitHub…"}</span>
+				</p>
+			) : (
+				<Files
+					{...(news !== null && view === "new"
+						? {
+								view,
+								...sizeOf(news),
+								news,
+								url: `${url}/${news.from}..${changes.head}`,
+							}
+						: { view: "all", ...changes, news: null, url })}
+					onRead={onRead}
+				/>
+			)}
+		</>
+	);
+}
+
+type ChoiceProps = { view: View; hasNews: boolean; onView: (view: View) => void };
+
+// Shows before GitHub answers, and when nothing is new, so nothing below it moves.
+function Choice({ view, hasNews, onView }: ChoiceProps) {
+	return (
+		<SegmentedControl
+			aria-label="Changes to show"
+			className="mb-2 flex w-max max-w-full"
+			value={view}
+			onValueChange={(value) => onView(value === "all" ? "all" : "new")}
+		>
+			<SegmentedControlIndicator />
+			<SegmentedControlItem value="new" disabled={!hasNews}>
+				Since you last looked
+			</SegmentedControlItem>
+			<SegmentedControlItem value="all">All changes</SegmentedControlItem>
+		</SegmentedControl>
+	);
+}
+
+function sizeOf({ files }: NewChanges) {
+	const sum = (key: "added" | "removed") => files.reduce((total, file) => total + file[key], 0);
+
+	return { files, fileCount: files.length, added: sum("added"), removed: sum("removed") };
+}
+
+const newCommits = ({ commitCount }: NewChanges) =>
+	commitCount === 1 ? "1 new commit, " : `${commitCount} new commits, `;
+
 export const SUMMARY =
 	"flex items-baseline gap-3 rounded-md px-2 py-1.75 before:w-2 before:flex-none before:text-soft before:content-['›'] hover:bg-hover [details[open]>&]:before:rotate-90";
 
-// Folded, so hundreds of files don't push away what happened.
-function Files({ changes, url }: { changes: AllChanges; url: string }) {
-	const { fileCount, added, removed, files } = changes;
+type FilesProps = Pick<AllChanges, "fileCount" | "added" | "removed" | "files"> & {
+	view: "new" | "all";
+	// Null when these are all the changes.
+	news: NewChanges | null;
+	url: string;
+	// Called when a file's diff opens.
+	onRead: () => void;
+};
 
+// Folded, so hundreds of files don't push away what happened.
+function Files({ view, news, fileCount, added, removed, files, url, onRead }: FilesProps) {
 	return (
 		<Fold
 			summary={
 				<>
 					<h2 className="font-semibold">Changes</h2>
-					<span className="text-soft">{fileCount === 1 ? "1 file" : `${fileCount} files`}</span>
+					<span className="text-soft">
+						{news === null ? null : newCommits(news)}
+						{fileCount === 1 ? "1 file" : `${fileCount} files`}
+					</span>
 					<Counts added={added} removed={removed} />
 				</>
 			}
 		>
-			<ul>
+			{news?.hasOthers === true ? (
+				<p className="px-2 py-1.75 text-soft">
+					It also took in commits from another branch. Files that only they changed are left out.
+				</p>
+			) : null}
+			{news?.isCut === true ? (
+				<p className="px-2 py-1.75 text-soft">
+					GitHub compares only 300 files, so some may be missing. <GitHubLink url={url} />
+				</p>
+			) : null}
+			{/* The same file has another diff in the other view, so it starts closed there. */}
+			<ul key={view}>
 				{files.map((file) => (
 					// The browser skips the ones out of view.
 					<li
 						key={file.path}
 						className="[contain-intrinsic-size:auto_34px] [content-visibility:auto]"
 					>
-						<File file={file} url={url} />
+						<File file={file} url={url} onRead={onRead} />
 					</li>
 				))}
 			</ul>
@@ -98,12 +235,22 @@ function Files({ changes, url }: { changes: AllChanges; url: string }) {
 	);
 }
 
+type FoldProps = { summary: ReactNode; children: ReactNode; onOpen?: (() => void) | undefined };
+
 // Draws what it holds only once it is open.
-function Fold({ summary, children }: { summary: ReactNode; children: ReactNode }) {
+function Fold({ summary, children, onOpen }: FoldProps) {
 	const [isOpen, setIsOpen] = useState(false);
 
+	function toggle(open: boolean) {
+		setIsOpen(open);
+
+		if (open) {
+			onOpen?.();
+		}
+	}
+
 	return (
-		<details onToggle={(event) => setIsOpen(event.currentTarget.open)}>
+		<details onToggle={(event) => toggle(event.currentTarget.open)}>
 			<summary className={SUMMARY}>{summary}</summary>
 			{isOpen ? children : null}
 		</details>
@@ -112,12 +259,15 @@ function Fold({ summary, children }: { summary: ReactNode; children: ReactNode }
 
 const LABELS = { added: "New", removed: "Deleted", changed: null };
 
-function File({ file, url }: { file: ChangedFile; url: string }) {
+type FileProps = { file: ChangedFile; url: string; onRead: () => void };
+
+function File({ file, url, onRead }: FileProps) {
 	const { path, oldPath, change, added, removed, diff } = file;
 	const label = oldPath === null ? LABELS[change] : "Renamed";
 
 	return (
 		<Fold
+			onOpen={diff === null ? undefined : onRead}
 			summary={
 				<>
 					<code className="min-w-0">{path}</code>

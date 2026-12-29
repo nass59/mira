@@ -169,10 +169,21 @@ describe("merging from Mira", () => {
 		expect(text()).toContain("got a new commit");
 	});
 
+	it("shows a button that is off until GitHub says it can be merged", async () => {
+		const shown = show();
+
+		expect(button("Merge")?.disabled).toBe(true);
+
+		await shown;
+
+		expect(button("Merge")?.disabled).toBe(false);
+	});
+
 	it("says what keeps it from being merged", async () => {
 		offer = { ...offer, blocker: "Not all its checks passed." };
 		await show();
 
-		expect(text()).toBe("Mira can't merge it now. Not all its checks passed.");
+		expect(text()).toBe("MergeNot all its checks passed.");
+		expect(button("Merge")?.disabled).toBe(true);
 	});
 });

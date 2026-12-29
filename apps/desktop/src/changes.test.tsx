@@ -20,6 +20,7 @@ beforeEach(() => {
 
 		return answer();
 	});
+	localStorage.clear();
 	root = createRoot(document.body.appendChild(document.createElement("div")));
 });
 
@@ -44,6 +45,8 @@ const file = (more: Partial<ChangedFile> = {}): ChangedFile => ({
 
 const changesOf = (files: ChangedFile[], more: Partial<AllChanges> = {}): AllChanges => ({
 	head: "one",
+	isOpen: true,
+	news: null,
 	commitCount: 2,
 	fileCount: files.length,
 	added: 12,
@@ -161,5 +164,137 @@ describe("the changes of a pull request", () => {
 		await wait(300);
 
 		expect(asked.mock.calls).toEqual([["http://127.0.0.1:1/changes/acme/shop/8"]]);
+	});
+
+	describe("since you last looked", () => {
+		const news = {
+			from: "one",
+			commitCount: 2,
+			hasOthers: false,
+			isCut: false,
+			files: [file({ path: "src/fix.ts", added: 4, removed: 0 })],
+		};
+		const filesShown = () => [...document.querySelectorAll("li code")].map((c) => c.textContent);
+
+		// Leaves the page, then comes back to it.
+		async function comeBack(files: ChangedFile[], more: Partial<AllChanges>) {
+			render(null);
+			asked.mockReset();
+			await show(files, more);
+		}
+
+		function press(name: string) {
+			const item = [...document.querySelectorAll<HTMLElement>('[role="radio"]')].find(
+				({ textContent }) => textContent === name,
+			);
+
+			expect(item, name).toBeDefined();
+			act(() => item?.click());
+		}
+
+		async function readOne() {
+			await show([file()]);
+			unfold("Changes");
+			unfold("src/cart.ts");
+		}
+
+		it("open on what is new, with all changes one click away", async () => {
+			await readOne();
+			await comeBack([file(), file({ path: "src/fix.ts" })], { head: "two", news });
+
+			expect(asked).toHaveBeenLastCalledWith("http://127.0.0.1:1/changes/acme/shop/8?since=one");
+			expect(text()).toContain("2 new commits, 1 file+4−0");
+
+			unfold("Changes");
+
+			expect(filesShown()).toEqual(["src/fix.ts"]);
+
+			press("All changes");
+
+			// The list stays open.
+			expect(filesShown()).toEqual(["src/cart.ts", "src/fix.ts"]);
+		});
+
+		it("count from a commit only once you opened a file's diff", async () => {
+			await show([file()]);
+			unfold("Changes");
+			await comeBack([file()], {});
+
+			expect(asked).toHaveBeenLastCalledWith("http://127.0.0.1:1/changes/acme/shop/8");
+		});
+
+		it("stay on screen while you read them, until a newer commit comes", async () => {
+			await readOne();
+			await comeBack([file()], { head: "two", news });
+			unfold("Changes");
+			unfold("src/fix.ts");
+			await wait(30_000);
+
+			expect(filesShown()).toEqual(["src/fix.ts"]);
+			expect(asked).toHaveBeenLastCalledWith(expect.stringContaining("?since=one"));
+
+			answer = () => Response.json(changesOf([file()], { head: "three", news }));
+			await wait(30_000);
+			await wait(300);
+
+			expect(asked).toHaveBeenLastCalledWith(expect.stringContaining("?since=two"));
+		});
+
+		it("don't take away what you read when a commit comes", async () => {
+			await readOne();
+			answer = () => Response.json(changesOf([file()], { head: "two", news }));
+			await wait(30_000);
+
+			expect(filesShown()).toEqual(["src/cart.ts"]);
+			expect(text()).toContain("total()");
+
+			press("Since you last looked");
+
+			expect(filesShown()).toEqual(["src/fix.ts"]);
+		});
+
+		it("offer the choice before GitHub answers, and keep it when nothing is new", async () => {
+			await readOne();
+			render(null);
+			render(8);
+
+			const isOff = () =>
+				[...document.querySelectorAll('[role="radio"]')].map(
+					(item) => item.getAttribute("aria-disabled") === "true" || item.hasAttribute("disabled"),
+				);
+
+			expect(text()).toContain("asking GitHub…");
+			expect(isOff()).toEqual([true, false]);
+
+			await wait(300);
+
+			expect(text()).toContain("1 file+12−3");
+			expect(isOff()).toEqual([true, false]);
+		});
+
+		it("are all changes when the commit you read is gone, and say why", async () => {
+			await show([file()], { news: "gone" });
+			unfold("Changes");
+
+			expect(text()).toContain("as after a rebase");
+			expect(filesShown()).toEqual(["src/cart.ts"]);
+		});
+
+		it("say when files may be missing", async () => {
+			await show([file()], { head: "two", news: { ...news, hasOthers: true, isCut: true } });
+			unfold("Changes");
+
+			expect(text()).toContain("took in commits from another branch");
+			expect(text()).toContain("compares only 300 files");
+			expect(link()).toBe("https://github.com/acme/shop/pull/8/files/one..two");
+		});
+
+		it("remember nothing of a pull request that is no longer open", async () => {
+			await show([file()], { isOpen: false });
+			unfold("Changes");
+			unfold("src/cart.ts");
+
+			expect(localStorage).toHaveLength(0);
+		});
 	});
 });

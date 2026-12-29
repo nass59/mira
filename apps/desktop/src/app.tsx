@@ -5,6 +5,7 @@ import { type Announced, createAlerts, onAlertClick } from "./alerts.ts";
 import type { CoreStatus } from "./core-connection.ts";
 import { hideOnClose } from "./hide-on-close.ts";
 import { usePreferences } from "./preferences.ts";
+import { forgetClosed } from "./reading-marks.ts";
 import { runCore } from "./run-core.ts";
 import { Screens } from "./screens.tsx";
 import { createStuckAlerts } from "./stuck.ts";
@@ -32,6 +33,12 @@ export function App() {
 			alert(snapshot.tries, snapshot.github.unanswered, snapshot.outside, hidden);
 		}
 	}, [alert, snapshot, hidden]);
+
+	useEffect(() => {
+		if (snapshot !== undefined) {
+			forgetClosed(snapshot);
+		}
+	}, [snapshot]);
 
 	useEffect(() => {
 		// Without the core, an old snapshot would make every agent look silent.

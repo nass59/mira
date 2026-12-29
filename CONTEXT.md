@@ -32,6 +32,10 @@ _Avoid_: Manual task, external task
 Said of a task or outside work that can't go on until the person acts, such as a pull request to review, a question to answer, or a task cut short because the factory stopped. A pull request does not wait for you while its CI runs.
 _Avoid_: Blocked, pending, inbox
 
+**Reading mark**:
+The last commit of an open pull request that the person read in Mira, which is what "since you last looked" counts from. Opening a file's diff sets it, passing through the page does not.
+_Avoid_: Bookmark, seen, last visit
+
 **Hidden project**:
 A project the person chose not to follow. It is on no screen and announces nothing, but the factory still works on it and its cost still counts in the day.
 _Avoid_: Muted, archived, ignored

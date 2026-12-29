@@ -104,6 +104,34 @@ it("shows what the pull request changes, with the keyboard alone", async () => {
 	expect(await changes.getByText("Added: ").count()).toBe(1_500);
 }, 15_000);
 
+it("moves nothing on the page when GitHub answers", async () => {
+	const page = await mira.open();
+	const task = page.getByRole("region", { name: "Opened task" });
+	const below = task.getByText("Ask for changes").first();
+	let answer = () => {};
+
+	const isAnswered = new Promise<void>((resolve) => {
+		answer = resolve;
+	});
+
+	await page.route(/\/(changes|merges|previews)\//, async (route) => {
+		await isAnswered;
+		await route.continue();
+	});
+	await page.getByRole("button", { name: "Sort notes" }).click();
+	await task.getByText(LONG).first().waitFor({ state: "attached" });
+	await task.getByText("asking GitHub…").waitFor();
+
+	const before = await below.boundingBox();
+
+	answer();
+	await task.getByText("300 files").waitFor();
+	await task.getByRole("button", { name: "Merge", disabled: false }).waitFor();
+	await task.getByRole("link", { name: "Open preview" }).waitFor();
+
+	expect(await below.boundingBox()).toEqual(before);
+}, 15_000);
+
 it.each(["Sort notes", "Search notes"])(
 	"fits %s in its pane, whatever its log holds",
 	async (title) => {

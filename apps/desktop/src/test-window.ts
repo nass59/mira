@@ -221,7 +221,9 @@ function writeChanges(answers: string, project: string, number: string, files: F
 	const sum = (key: "additions" | "deletions") =>
 		files.reduce((total, file) => total + file[key], 0);
 	const size = {
-		head: { sha: `commit-${number}` },
+		head: { sha: commitOf(number) },
+		state: "open",
+		base: { sha: commitOf(0) },
 		commits: 2,
 		changed_files: files.length,
 		additions: sum("additions"),
@@ -241,13 +243,16 @@ function writeChanges(answers: string, project: string, number: string, files: F
 	return [`*"${path}") cat "${name}.json";;`, ...pages];
 }
 
+// Shaped as a real one, or the core refuses it.
+const commitOf = (number: number | string) => String(number).padStart(40, "0");
+
 // One that is ready for review.
 const standing = (number: number) => ({
 	number,
 	isDraft: false,
 	mergeable: "MERGEABLE",
 	reviewDecision: null,
-	headRefOid: `commit-${number}`,
+	headRefOid: commitOf(number),
 	statusCheckRollup: { state: "SUCCESS" },
 });
 

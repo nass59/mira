@@ -1,5 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
-import { answerSchema, mergeSchema } from "@mira/contract/api";
+import { answerSchema, commitSchema, mergeSchema } from "@mira/contract/api";
 import type { AnswerTo } from "./answers.ts";
 import type { ChangesOf } from "./changes.ts";
 import type { FactoryLogs } from "./factory-logs.ts";
@@ -43,7 +43,7 @@ export function createHandler({
 	}
 
 	async function respond(request: Request): Promise<Response> {
-		const { pathname } = new URL(request.url);
+		const { pathname, searchParams } = new URL(request.url);
 
 		// The only things Mira can be told to do (ADR-0023).
 		if (request.method === "POST") {
@@ -69,9 +69,18 @@ export function createHandler({
 
 		const asked = request.method === "GET" ? PULL_REQUEST.exec(pathname) : null;
 
-		return asked === null
-			? route(request, logs, heartbeatMs)
-			: gitHubResponse(questions[asked[1] ?? ""] ?? changes, asked[2] ?? "", Number(asked[3]));
+		if (asked === null) {
+			return route(request, logs, heartbeatMs);
+		}
+
+		const [, name = "", project = "", number] = asked;
+		const ask = questions[name] ?? changes;
+		// The commit you last read. It goes into a path of GitHub's API too.
+		const since = commitSchema.nullable().safeParse(searchParams.get("since"));
+
+		return since.success
+			? gitHubResponse(() => ask(project, Number(number), since.data))
+			: new Response("Bad request", { status: 400 });
 	}
 
 	return async (request, port) => {
@@ -115,7 +124,7 @@ const TRY = "/tries/";
 // Such as `/changes/owner/repo/12`. The name goes into a path of GitHub's API, so only its own characters pass.
 const PULL_REQUEST = /^\/(changes|previews|merges)\/([\w.-]+\/[\w.-]+)\/(\d+)$/;
 
-type Question = (project: string, pullRequest: number) => Promise<unknown>;
+type Question = (project: string, pullRequest: number, since: string | null) => Promise<unknown>;
 
 // `/answers/owner/repo/7` for an issue, `/revisions/owner/repo/12` and `/merges/owner/repo/12` for a pull request.
 const ACTION = /^\/(answers|revisions|merges)\/([\w.-]+\/[\w.-]+)\/(\d+)$/;
@@ -136,13 +145,9 @@ async function actionResponse<T>(
 		: new Response("Bad request", { status: 400 });
 }
 
-async function gitHubResponse(
-	ask: Question,
-	project: string,
-	pullRequest: number,
-): Promise<Response> {
+async function gitHubResponse(ask: () => Promise<unknown>): Promise<Response> {
 	try {
-		return Response.json(await ask(project, pullRequest));
+		return Response.json(await ask());
 	} catch (error) {
 		console.error(error instanceof Error ? error.message : error);
 
