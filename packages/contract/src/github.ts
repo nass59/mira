@@ -1018,3 +1018,10 @@ function blockerOf({ viewerPermission, pullRequest }: MergeRepository): string |
 			return "GitHub is still working out whether it can be merged.";
 	}
 }
+
+// GitHub's REST answer to closing a pull request. One that was merged is closed too.
+const closedAnswerSchema = z.object({ state: z.literal("closed"), merged: z.boolean() });
+
+export const parseClosed = (json: string) => ({
+	isMerged: closedAnswerSchema.parse(JSON.parse(json)).merged,
+});

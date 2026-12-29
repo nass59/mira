@@ -8,6 +8,7 @@ import { Answer } from "./answer.tsx";
 import { AskForChanges, requestKeyOf } from "./ask-for-changes.tsx";
 import { Changes } from "./changes.tsx";
 import { Checks, isOpen } from "./checks.tsx";
+import { Close } from "./close.tsx";
 import { fetchDetail } from "./core-api.ts";
 import { CopyCommand } from "./copy-command.tsx";
 import { CrashGuard } from "./crash-guard.tsx";
@@ -15,6 +16,7 @@ import { duration, projectName } from "./format.ts";
 import { IssueLink, MainLink, PullRequestLink } from "./github-links.tsx";
 import { NotesContext } from "./line-note.tsx";
 import { Markdown } from "./markdown.tsx";
+import { waitOf } from "./merge.tsx";
 import { Notice } from "./notice.tsx";
 import { Previews } from "./previews.tsx";
 import { Reviews } from "./reviews.tsx";
@@ -124,6 +126,24 @@ export function TaskPage({
 		[core, project, reviewed],
 	);
 
+	const { pullRequest, issue } = latest;
+	// GitHub counts the lines of open ones only. A round at work would push to a closed one.
+	const canClose = latest.lines !== null && !isRunning(latest);
+	// The factory deletes the branch of a pull request closed without merging, so only GitHub can bring it back.
+	const close = useMemo(
+		() =>
+			pullRequest === null ? null : (
+				<Close
+					core={core}
+					project={project}
+					pullRequest={pullRequest}
+					isOpen={canClose}
+					effect={`The factory counts the task as abandoned: it deletes the branch and does not start issue #${issue} again. To undo this, restore the branch on GitHub, then open the pull request again.`}
+				/>
+			),
+		[core, project, pullRequest, issue, canClose],
+	);
+
 	// A new snapshot brings a new `task` object, which is when its logs may hold more.
 	// ponytail: reads every try again each time. Keep the ended ones once a task has dozens.
 	useEffect(() => {
@@ -200,6 +220,8 @@ export function TaskPage({
 							project={task.project}
 							pullRequest={task.latest.pullRequest}
 							isReady={task.latest.state === "review" && task.latest.needsYou}
+							wait={waitOf(task.latest.state)}
+							close={close}
 							between={reviews}
 						/>
 						<AskForChanges core={core} aTry={task.latest} />

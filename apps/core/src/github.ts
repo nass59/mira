@@ -185,6 +185,13 @@ function statusOf(yours: Entry<unknown>, seen: [string, Entry<unknown>][]): GitH
 export const failureOf = (error: unknown) =>
 	(error ?? {}) as { code?: unknown; stdout?: unknown; stderr?: unknown };
 
+// Why GitHub refused a call, in its own words. Undefined when it did not say, such as after a timeout.
+export function refusalIn(error: unknown): string | undefined {
+	const { stderr } = failureOf(error);
+
+	return /gh: ([\s\S]*?) \(HTTP 4\d\d\)/.exec(typeof stderr === "string" ? stderr : "")?.[1];
+}
+
 // Such as a trial on a made-up project: the snapshot lists it as unread.
 function isUnknownProject(error: unknown): boolean {
 	const { stdout } = failureOf(error);

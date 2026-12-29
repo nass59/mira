@@ -61,7 +61,13 @@ const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 const render = (pullRequest: number | null) =>
 	act(() =>
 		root.render(
-			<Changes core={CORE} project="acme/shop" pullRequest={pullRequest} isReady={false} />,
+			<Changes
+				core={CORE}
+				project="acme/shop"
+				pullRequest={pullRequest}
+				isReady={false}
+				wait={null}
+			/>,
 		),
 	);
 

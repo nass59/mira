@@ -33,9 +33,10 @@ There is no Approve action. The factory opens pull requests in your name, and Gi
 - **Negative:** an answer takes several calls, which can fail halfway. The labels that start the factory go last, so it never starts without your answer.
 - **Needs the factory to read comments:** triage reads those of the accounts it trusts since [factory#163](https://github.com/nass59/factory/issues/163). Before that, it would miss an answer and ask again.
 - **Follow-ups:** one issue per action, from [#107](https://github.com/nass59/mira/issues/107). The first one also updates the README, which says that Mira changes nothing.
+- **Amended on 2026-12-29 by [ADR-0024](0024-close-a-pull-request-from-mira.md):** a fourth action, closing a pull request without merging it.
 
 ## Revisit when
-A fourth action is wanted, which needs its own ADR, or the factory serves an API that takes decisions.
+Another action is wanted, which needs its own ADR, or the factory serves an API that takes decisions.
 
 ## Sources
 Issue [#107](https://github.com/nass59/mira/issues/107), session with Claude Code, 2026-12-28.

@@ -34,10 +34,12 @@ export function triesFrom(logs: Log[], isAlive: (pid: number) => boolean): Try[]
 	});
 }
 
+const GAVE_UP: ReadonlySet<TryState> = new Set<TryState>(["interrupted", "handed_back", "failed"]);
+
 // A change round works on the pull request another Delivery opened, and only that one's log says how it ended.
 function followOpener(aTry: Try, opener: Try): Try {
-	// Once the pull request is merged or closed, a round that was cut short asks nothing more of you.
-	const isSettled = aTry.state === "interrupted" && opener.decidedAt !== null;
+	// Once the pull request is merged or closed, a round that did not get through asks nothing more of you.
+	const isSettled = GAVE_UP.has(aTry.state) && opener.decidedAt !== null;
 
 	return {
 		...aTry,

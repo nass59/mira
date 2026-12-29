@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { formatHandshake } from "@mira/contract/handshake";
 import { openAnswers } from "./answers.ts";
 import { openChanges } from "./changes.ts";
+import { openCloses } from "./closes.ts";
 import { openFactoryLogs } from "./factory-logs.ts";
 import {
 	callGitHub,
@@ -40,6 +41,7 @@ const handler = createHandler({
 	answer: openAnswers({ call: act, onSent: github.refresh }),
 	revise: openRevisions(act),
 	merges: openMerges({ call: act, onMerged: github.refresh }),
+	close: openCloses({ call: act, onClosed: github.refresh }),
 });
 
 const server = Bun.serve({

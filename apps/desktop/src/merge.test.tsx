@@ -3,7 +3,7 @@ import type { Merged, MergeOffer } from "@mira/contract/api";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { Merge } from "./merge.tsx";
+import { Merge, waitOf } from "./merge.tsx";
 
 const SEEN = "a".repeat(40);
 const NEWER = "b".repeat(40);
@@ -45,7 +45,7 @@ afterEach(() => {
 	vi.useRealTimers();
 });
 
-async function show(head = SEEN, isReady = true, commitCount = 2) {
+async function show(head = SEEN, isReady = true, commitCount = 2, wait: string | null = null) {
 	act(() =>
 		root.render(
 			<Merge
@@ -55,6 +55,7 @@ async function show(head = SEEN, isReady = true, commitCount = 2) {
 				head={head}
 				commitCount={commitCount}
 				isReady={isReady}
+				wait={wait}
 			/>,
 		),
 	);
@@ -167,6 +168,17 @@ describe("merging from Mira", () => {
 		await show(NEWER);
 
 		expect(text()).toContain("got a new commit");
+	});
+
+	it("shows a button that is off, and why, while its checks run", async () => {
+		await show(SEEN, false, 2, waitOf("ci"));
+
+		expect(text()).toBe("MergeIt waits for its checks.");
+		expect(button("Merge")?.disabled).toBe(true);
+
+		await show();
+
+		expect(button("Merge")?.disabled).toBe(false);
 	});
 
 	it("shows a button that is off until GitHub says it can be merged", async () => {

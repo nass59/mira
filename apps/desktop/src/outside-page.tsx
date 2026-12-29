@@ -4,10 +4,12 @@ import { useMemo } from "react";
 import type { Announced } from "./alerts.ts";
 import { Changes } from "./changes.tsx";
 import { Checks } from "./checks.tsx";
+import { Close } from "./close.tsx";
 import { Description } from "./description.tsx";
 import { duration, projectName } from "./format.ts";
 import { IssueLink } from "./github-links.tsx";
 import { OUTSIDE, outsideAction, outsideKey, standingOf, waitsForYou } from "./outside-view.ts";
+import { waitOf } from "./merge.tsx";
 import { Previews } from "./previews.tsx";
 import { Reviews } from "./reviews.tsx";
 import { SnoozeButton } from "./snooze.tsx";
@@ -37,6 +39,19 @@ export function OutsidePage({ core, work, colour = "project-other", now, onNext 
 				<Description core={core} project={project} pullRequest={pullRequest} />
 				<Reviews core={core} project={project} pullRequest={pullRequest} />
 			</>
+		),
+		[core, project, pullRequest],
+	);
+
+	const close = useMemo(
+		() => (
+			<Close
+				core={core}
+				project={project}
+				pullRequest={pullRequest}
+				isOpen
+				effect="Its branch stays, so you can open it again on GitHub."
+			/>
 		),
 		[core, project, pullRequest],
 	);
@@ -84,6 +99,8 @@ export function OutsidePage({ core, work, colour = "project-other", now, onNext 
 				project={project}
 				pullRequest={pullRequest}
 				isReady={work.state === "review"}
+				wait={waitOf(work.state)}
+				close={close}
 				between={between}
 			/>
 		</article>

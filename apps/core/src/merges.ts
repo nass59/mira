@@ -1,6 +1,6 @@
 import type { Merge, Merged, MergeOffer } from "@mira/contract/api";
 import { mergeQuery, type MergeStanding, parseMergeStanding } from "@mira/contract/github";
-import { failureOf, questionAbout, withFields } from "./github.ts";
+import { questionAbout, refusalIn, withFields } from "./github.ts";
 
 export type Merges = {
 	offer: (project: string, pullRequest: number) => Promise<MergeOffer>;
@@ -105,10 +105,7 @@ function refusalOf({ head, methods, offer }: MergeStanding, asked: Merge): strin
 
 // What a failed call did, from its error and how the pull request stands after it.
 function outcomeOf(error: unknown, head: string, after: MergeStanding | undefined): Merged {
-	const { stderr } = failureOf(error);
-	const refusal = /gh: ([\s\S]*?) \(HTTP 4\d\d\)/.exec(
-		typeof stderr === "string" ? stderr : "",
-	)?.[1];
+	const refusal = refusalIn(error);
 
 	if (after?.isMerged === true) {
 		return { outcome: "merged" };
