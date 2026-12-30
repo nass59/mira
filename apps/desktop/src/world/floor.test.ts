@@ -1,4 +1,5 @@
 import type { QueuedIssue, Snapshot, Try } from "@mira/contract/api";
+import type { FactoryEvent, Log } from "@mira/contract/factory-log";
 import { describe, expect, it } from "vite-plus/test";
 import {
 	at,
@@ -15,9 +16,14 @@ import { QUEUE, TRAY } from "./layout.ts";
 
 const NOW = Date.parse(at(30));
 
-type More = { hidden?: string[]; asleep?: string[] } & Partial<Snapshot>;
+type More = {
+	hidden?: string[];
+	asleep?: string[];
+	now?: number;
+	past?: Log[];
+} & Partial<Snapshot>;
 
-const floorOf = (tries: Try[], { hidden = [], asleep = [], ...more }: More = {}) =>
+const floorOf = (tries: Try[], { hidden = [], asleep = [], now = NOW, past, ...more }: More = {}) =>
 	floorAt({
 		snapshot: {
 			tries,
@@ -33,7 +39,8 @@ const floorOf = (tries: Try[], { hidden = [], asleep = [], ...more }: More = {})
 		},
 		hidden,
 		asleep: new Set(asleep),
-		now: NOW,
+		now,
+		past,
 	});
 
 const placesOf = ({ machines }: Floor) =>
@@ -199,6 +206,91 @@ describe("the title", () => {
 		const floor = floorOf([aTry({ ...running, ...limits }), other]);
 
 		expect(floor.machines.map(({ isAtLimit }) => isAtLimit)).toEqual([true, false]);
+		expect(titleAt(floor)).toBe("1 running");
+	});
+});
+
+describe("the replay", () => {
+	const run = (minute: number, stage: string): FactoryEvent => ({
+		ts: at(minute),
+		type: "run.started",
+		stage,
+	});
+	const passOn = (minute: number, next: string): FactoryEvent => ({
+		ts: at(minute),
+		type: "run.finished",
+		next,
+		summary: null,
+	});
+	// It went through a stage that the project's newest Blueprint no longer has.
+	const past: Log[] = [
+		{
+			id: "try-a",
+			events: [
+				{
+					ts: at(0),
+					type: "delivery.started",
+					project: "acme/shop",
+					ticket: "7",
+					branch: "factory/7-a",
+				},
+				run(1, "implement"),
+				passOn(5, "audit"),
+				run(5, "audit"),
+				passOn(9, "pr"),
+				run(9, "pr"),
+				passOn(10, "end"),
+				{ ts: at(10), type: "pr.opened", number: 3 },
+				{ ts: at(10), type: "delivery.finished", outcome: "done" },
+				{ ts: at(20), type: "gate.decided", decision: "approved" },
+			],
+		},
+	];
+	const blueprint = {
+		isGuess: false,
+		start: "implement",
+		stages: [
+			{ name: "implement", to: ["pr"] },
+			{ name: "pr", to: ["end"] },
+		],
+	};
+	const live = [
+		aTry({
+			state: "merged",
+			endedAt: at(10),
+			decidedAt: at(20),
+			pullRequest: 3,
+			steps: [
+				passed("implement", 1, 5, 1, "audit"),
+				passed("audit", 5, 9, 1, "pr"),
+				passed("pr", 9, 10, 1, "end"),
+			],
+		}),
+		aTry({ id: "b", issue: "8", state: "merged", startedAt: at(25), blueprint }),
+	];
+	const then = (minute: number, more: More = {}) =>
+		floorOf(live, { now: Date.parse(at(minute)), past, ...more });
+
+	it("shows where each task was, and takes it away once merged", () => {
+		expect(placesOf(then(2))).toEqual([["7", "implement"]]);
+		expect(placesOf(then(6))).toEqual([["7", "audit"]]);
+		expect(placesOf(then(15))).toEqual([["7", TRAY]]);
+		expect(placesOf(then(22))).toEqual([]);
+	});
+
+	it("keeps every machine and its shape from the first moment to the last", () => {
+		const [first, ...others] = [-5, 2, 6, 15, 22, 29].map((minute) =>
+			then(minute).machines.map(({ project, layout }) => ({ project, layout })),
+		);
+
+		expect(stationsOf(then(-5))).toEqual(["implement", "audit", "pr"]);
+		expect(others).toEqual(others.map(() => first));
+	});
+
+	it("leaves out what is only known now: what is up next, and that the factory is off", () => {
+		const floor = then(6, { queue: [queued("9")], factoryOn: false });
+
+		expect(placesOf(floor)).toEqual([["7", "audit"]]);
 		expect(titleAt(floor)).toBe("1 running");
 	});
 });

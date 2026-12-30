@@ -1,6 +1,8 @@
 import { moment as momentText } from "../format.ts";
-import { vars } from "./iso.tsx";
 import { type Replay, type Span, startOf } from "./replay.ts";
+
+export const BUTTON =
+	"rounded-md border border-line bg-panel px-3 py-1.5 text-sm font-semibold whitespace-nowrap text-ink hover:bg-hover disabled:text-soft aria-pressed:border-work aria-pressed:bg-work-wash aria-pressed:text-work";
 
 type Props = { replay: Replay; spans: Span[]; colours: ReadonlyMap<string, string>; now: number };
 
@@ -12,33 +14,43 @@ export function Memory({ replay, spans, colours, now }: Props) {
 	const percent = (time: number) => `${(time / (now - from)) * 100}%`;
 
 	return (
-		<div className="memory">
-			<button type="button" onClick={replay.toggle} disabled={spans.length === 0}>
+		<div className="flex items-center gap-3">
+			{/* As wide with each of its words, so the track keeps its length. */}
+			<button
+				type="button"
+				className={`${BUTTON} min-w-34`}
+				onClick={replay.toggle}
+				disabled={spans.length === 0}
+			>
 				{buttonText(replay)}
 			</button>
-			<div className="track">
+			<div className="relative h-7 flex-1">
 				<div aria-hidden="true">
 					{lanesOf(spans).map(({ id, project, start, end, mergedAt, lane }) => (
 						<div key={id}>
 							{end < start ? null : (
 								<span
-									className="ran"
-									style={vars({
-										"--c": `var(--${colours.get(project)})`,
-										"--from": percent(start - from),
-										"--long": percent(end - start),
-										"--lane": lane,
-									})}
+									className="absolute h-1.25 min-w-0.75 rounded-full"
+									style={{
+										background: `var(--${colours.get(project) ?? "project-other"})`,
+										insetInlineStart: percent(start - from),
+										inlineSize: percent(end - start),
+										insetBlockStart: 3 + lane * 7,
+									}}
 								/>
 							)}
 							{mergedAt === null ? null : (
-								<span className="merged" style={vars({ "--from": percent(mergedAt - from) })} />
+								<span
+									className="absolute bottom-0 -ms-0.75 size-1.5 rounded-full bg-ok"
+									style={{ insetInlineStart: percent(mergedAt - from) }}
+								/>
 							)}
 						</div>
 					))}
 				</div>
 				<input
 					type="range"
+					className={TRACK}
 					aria-label="Moment of the last 24 hours"
 					aria-valuetext={momentText(new Date(moment ?? now).toISOString(), now)}
 					min={from}
@@ -48,12 +60,16 @@ export function Memory({ replay, spans, colours, now }: Props) {
 					onChange={(event) => replay.goTo(Number(event.target.value))}
 				/>
 			</div>
-			<button type="button" aria-pressed={moment === null} onClick={replay.live}>
+			<button type="button" className={BUTTON} aria-pressed={moment === null} onClick={replay.live}>
 				Live
 			</button>
 		</div>
 	);
 }
+
+// Only its line shows, over the bars.
+const TRACK =
+	"absolute inset-0 m-0 size-full cursor-ew-resize appearance-none bg-transparent [&::-webkit-slider-thumb]:h-7 [&::-webkit-slider-thumb]:w-0.75 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-sm [&::-webkit-slider-thumb]:bg-ink";
 
 function buttonText({ moment, isPlaying }: Replay): string {
 	if (isPlaying) {

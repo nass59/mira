@@ -140,8 +140,10 @@ describe("snoozing", () => {
 		snooze();
 		press("nav button", "World");
 
-		expect(document.querySelector("main")?.innerHTML).not.toContain("Task 1: PR to review");
-		expect(document.querySelector("main")?.innerHTML).toContain("Task 2: PR to review");
+		const main = document.querySelector("main")?.textContent;
+
+		expect(main).not.toContain("Task 1");
+		expect(main).toContain("PR to reviewTask 2");
 
 		press("button", "Find");
 		press('[role="dialog"] [role="option"]', "Task 1");

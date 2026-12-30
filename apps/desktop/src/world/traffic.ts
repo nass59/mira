@@ -1,5 +1,5 @@
 import { type Curve, Group, Mesh, MeshPhysicalMaterial, type Vector3 } from "three";
-import type { Crate, Machine } from "./floor.ts";
+import type { Crate, Machine, Pace } from "./floor.ts";
 import { type Point, TRAY, wayBetween } from "./layout.ts";
 import type { DroneBody } from "./looks.ts";
 import { BELT, DECK, FONT, type MachineParts, type Target } from "./machine.ts";
@@ -12,6 +12,12 @@ const HOLD = 1.32;
 const BELT_SPEED = 3.2;
 const DRONE_SPEED = 7;
 const SHRINK_SECONDS = 0.6;
+// A replay shows a day in 40 seconds.
+const REPLAY_SPEED = 3;
+// How far a drone bobs, and follows it late.
+const BOB = 0.1;
+// Nearer than this, it has arrived.
+const NEAR = 0.01;
 // Beyond these layers, only the label counts them.
 const LAYERS = 3;
 const SKY = at(-13, 15, -7);
@@ -44,8 +50,9 @@ export type Traffic = {
 	group: Group;
 	// Crates a click can hit.
 	targets: () => Mesh[];
-	show: (machine: Machine, isOn: boolean) => void;
-	tick: (time: number, passed: number) => void;
+	show: (machine: Machine, isOn: boolean, pace: Pace) => void;
+	// `isAlive` while the factory works, so the drones bob. Says whether a crate or a drone is still on its way.
+	tick: (time: number, passed: number, isAlive: boolean) => boolean;
 	dispose: () => void;
 };
 
@@ -72,6 +79,7 @@ export function createTraffic(
 		world(layout.pad, 0.35),
 	);
 	let isFirst = true;
+	let shown: Pace = "live";
 
 	group.add(parts.bringer.group, parts.taker.group);
 
@@ -111,7 +119,23 @@ export function createTraffic(
 		};
 	}
 
-	function add(crate: Crate): Rider {
+	function free(rider: Rider): void {
+		for (const drone of [bringer, taker]) {
+			if (drone.rider === rider) {
+				drone.rider = null;
+				drone.fetch = null;
+			}
+		}
+	}
+
+	function putDown(rider: Rider): void {
+		free(rider);
+		rider.legs = [];
+		rider.ride = null;
+		rider.mesh.position.copy(rider.rest);
+	}
+
+	function add(crate: Crate, isAtOnce: boolean): Rider {
 		const mesh = crateOf(crate, colour);
 		const rider: Rider = { mesh, crate, rest: restOf(crate), legs: [], ride: null, fades: null };
 
@@ -120,7 +144,7 @@ export function createTraffic(
 		group.add(mesh);
 		riders.set(crate.key, rider);
 
-		if (!isFirst && !isStill()) {
+		if (!isFirst && !isAtOnce) {
 			mesh.position.copy(bringer.hover).add(SKY);
 			rider.legs.push(flight(bringer, rider, () => rider.rest));
 		}
@@ -128,10 +152,10 @@ export function createTraffic(
 		return rider;
 	}
 
-	function leave(rider: Rider, isMerged: boolean): void {
+	function leave(rider: Rider, isMerged: boolean, isAtOnce: boolean): void {
 		riders.delete(rider.crate.key);
 
-		if (isStill()) {
+		if (isAtOnce) {
 			remove(rider);
 
 			return;
@@ -149,36 +173,41 @@ export function createTraffic(
 	}
 
 	function remove(rider: Rider): void {
-		for (const drone of [bringer, taker]) {
-			if (drone.rider === rider) {
-				drone.rider = null;
-				drone.fetch = null;
-			}
-		}
-
+		free(rider);
 		gone.delete(rider);
 		group.remove(rider.mesh);
 		disposeOf(rider.mesh, new Set());
 	}
 
-	function show({ crates, merged, isAtLimit }: Machine, isOn: boolean): void {
+	function show({ crates, merged, isAtLimit }: Machine, isOn: boolean, pace: Pace): void {
 		const keys = new Set(crates.map(({ key }) => key));
+		// Nothing travels from now to a moment of the past, or back.
+		const isJump = pace === "sought" || (pace === "live") !== (shown === "live");
+		const isAtOnce = isJump || isStill();
+
+		if (isAtOnce) {
+			for (const rider of gone) {
+				remove(rider);
+			}
+		}
 
 		for (const [key, rider] of riders) {
 			if (!keys.has(key)) {
-				leave(rider, merged.has(key));
+				leave(rider, merged.has(key), isAtOnce);
 			}
 		}
 
 		for (const crate of crates) {
-			const rider = riders.get(crate.key) ?? add(crate);
+			const rider = riders.get(crate.key) ?? add(crate, isAtOnce);
 			const before = rider.crate;
 
 			rider.crate = crate;
 			rider.rest = restOf(crate);
 			rider.mesh.visible = crate.slot < LAYERS * 3;
 
-			if (before.place !== crate.place && !isStill()) {
+			if (isAtOnce && (before.place !== crate.place || before.slot !== crate.slot)) {
+				putDown(rider);
+			} else if (before.place !== crate.place) {
 				rider.legs.push(legBetween(rider, before, crate));
 			}
 		}
@@ -187,29 +216,35 @@ export function createTraffic(
 		bringer.isGrounded = !isOn || isAtLimit;
 		taker.isGrounded = !isOn;
 		isFirst = false;
+		shown = pace;
 	}
 
 	return {
 		group,
 		targets: () => [...riders.values()].map(({ mesh }) => mesh),
 		show,
-		tick(time, passed) {
+		tick(time, seconds, isAlive) {
+			const passed = seconds * (shown === "live" ? 1 : REPLAY_SPEED);
+
 			for (const rider of [...riders.values(), ...gone]) {
 				if (rider.fades !== null) {
 					rider.fades -= passed;
 					rider.mesh.scale.setScalar(Math.max(0.001, rider.fades / SHRINK_SECONDS));
 				}
 
-				if (rider.fades !== null && rider.fades <= 0) {
+				if (rider.fades !== null && (rider.fades <= 0 || isStill())) {
 					remove(rider);
-				} else if (moveRider(rider, passed, isStill())) {
+				} else if (moveRider(rider, passed * hurryOf(rider), isStill())) {
 					remove(rider);
 				}
 			}
 
-			for (const drone of [bringer, taker]) {
-				moveDrone(drone, time, passed, isStill());
-			}
+			// Each one moves, so not `some`, which stops at the first.
+			const flying = [bringer, taker].filter((drone) =>
+				moveDrone(drone, isAlive ? time : null, passed * hurryOf(drone.rider), isStill()),
+			);
+
+			return flying.length > 0 || gone.size > 0 || [...riders.values()].some(isOnItsWay);
 		},
 		dispose() {
 			for (const rider of [...riders.values(), ...gone]) {
@@ -245,6 +280,11 @@ const timed = (curve: Curve<Vector3>, speed: number) => ({
 	done: 0,
 });
 
+// With more ways to go, each one goes faster, so a crate is never far behind its task.
+const hurryOf = (rider: Rider | null) => Math.max(1, rider?.legs.length ?? 0);
+
+const isOnItsWay = ({ legs, mesh, rest }: Rider) => legs.length > 0 || !mesh.position.equals(rest);
+
 const ease = (share: number) => share * share * (3 - 2 * share);
 
 // Returns whether it has left for good.
@@ -253,7 +293,12 @@ function moveRider(rider: Rider, passed: number, isStill: boolean): boolean {
 
 	if (isStill || leg === undefined) {
 		// The others move up when the first one leaves.
-		rider.mesh.position.lerp(rider.rest, isStill ? 1 : 1 - Math.exp(-6 * passed));
+		if (isStill || rider.mesh.position.distanceTo(rider.rest) < NEAR) {
+			rider.mesh.position.copy(rider.rest);
+		} else {
+			rider.mesh.position.lerp(rider.rest, 1 - Math.exp(-6 * passed));
+		}
+
 		rider.legs = [];
 
 		return isStill && leg?.isLast === true;
@@ -296,7 +341,8 @@ function isHeldBy(drone: Drone, rider: Rider): boolean {
 	return drone.rider === rider && drone.fetch === null;
 }
 
-function moveDrone(drone: Drone, time: number, passed: number, isStill: boolean): void {
+// It bobs only when there is a `time`. Returns whether it is still on its way.
+function moveDrone(drone: Drone, time: number | null, passed: number, isStill: boolean): boolean {
 	const { body, rider, fetch, hover, pad, isGrounded } = drone;
 	const { position } = body.group;
 
@@ -305,7 +351,7 @@ function moveDrone(drone: Drone, time: number, passed: number, isStill: boolean)
 		drone.fetch = null;
 		position.copy(isGrounded ? pad : hover);
 
-		return;
+		return false;
 	}
 
 	if (fetch !== null) {
@@ -315,15 +361,24 @@ function moveDrone(drone: Drone, time: number, passed: number, isStill: boolean)
 	} else if (rider !== null) {
 		position.copy(rider.mesh.position).add(at(0, HOLD, 0));
 	} else {
-		const bob = isGrounded ? 0 : Math.sin(time * 1.3 + hover.x) * 0.1;
-		const goal = (isGrounded ? pad : hover).clone().add(at(0, bob, 0));
+		const place = isGrounded ? pad : hover;
+		const bob = isGrounded || time === null ? 0 : Math.sin(time * 1.3 + hover.x) * BOB;
+		const goal = place.clone().add(at(0, bob, 0));
 
-		position.lerp(goal, 1 - Math.exp(-2 * passed));
+		if (bob === 0 && position.distanceTo(goal) < NEAR) {
+			position.copy(goal);
+		} else {
+			position.lerp(goal, 1 - Math.exp(-2 * passed));
+		}
 	}
 
 	if (rider !== null || !isGrounded || position.distanceTo(pad) > 0.1) {
 		body.spin(passed);
 	}
+
+	const place = isGrounded ? pad : hover;
+
+	return rider !== null || position.distanceTo(place) > (time === null || isGrounded ? 0 : 2 * BOB);
 }
 
 function crateOf({ issue }: Crate, colour: string): Mesh {

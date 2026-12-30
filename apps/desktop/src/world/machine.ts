@@ -59,8 +59,10 @@ export type MachineParts = {
 	// Places that shine on what is around them.
 	lamps: () => { place: Vector3; colour: string }[];
 	show: (machine: Machine) => void;
-	// `power` goes from 0, off, to 1.
-	tick: (time: number, passed: number, power: number) => void;
+	isAtWork: () => boolean;
+	// `power` goes from 0, off, to 1. Without motion, no time passes and its light changes at once. Says whether its
+	// light still changes.
+	tick: (time: number, passed: number, power: number, isStill: boolean) => boolean;
 };
 
 export type Paint = { colour: string; letters: string };
@@ -126,6 +128,7 @@ export function buildMachine(
 				})),
 			...(tray.isLit() ? [{ place: world(layout.tray, 1.6), colour: COLOURS.waiting }] : []),
 		],
+		isAtWork: () => stations.some(({ isOn }) => isOn),
 		show(machine) {
 			current = machine;
 			tray.light(cratesAt(machine, TRAY).length > 0);
@@ -137,11 +140,13 @@ export function buildMachine(
 				);
 			}
 		},
-		tick(time, passed, power) {
+		tick(time, passed, power, isStill) {
 			// A quiet machine keeps a faint glow, so it differs from one that is off.
 			const wanted = power * (current?.crates.length === 0 ? 0.22 : 1);
 
-			glow += (wanted - glow) * Math.min(1, passed * 3);
+			const isDone = isStill || Math.abs(wanted - glow) < 0.005;
+
+			glow = isDone ? wanted : glow + (wanted - glow) * Math.min(1, passed * 3);
 			strips.color.setScalar(0.03 + glow * 0.97);
 			sign.material.color.setScalar(0.35 + power * 0.65);
 
@@ -149,6 +154,8 @@ export function buildMachine(
 				move(time + station.x, isOn, passed);
 				robot.group.position.y = isOn ? Math.abs(Math.sin(time * 5 + station.x)) * 0.06 : 0;
 			}
+
+			return !isDone;
 		},
 	};
 }

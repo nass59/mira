@@ -36,10 +36,10 @@ Your own pull requests are there too, marked "Outside the factory", each with it
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/world-dark.png">
-  <img src="docs/images/readme/world-light.png" alt="Mira's World screen: the factory as a small island. Robots work in rooms named Triage, Implement, Review and Pull request. Crates with issue numbers wait at the start, sit on benches, wait for you in an orange area, or leave on a truck once merged." width="100%">
+  <img src="docs/images/readme/world-light.png" alt="Mira's World screen: a dark floor with one steel machine for each project. Robots stand at stations named Triage, Implement, Review and Pull request, along a belt. Crates with issue numbers wait at the start, sit at a station that glows blue, or wait for you in an orange tray, and drones bring and take them. Under the picture, a track replays the last 24 hours, and the same tasks are in rows." width="100%">
 </picture>
 
-Each room is a step and each crate is an issue. Enter a room to read what its agents do, or replay the last 24 hours.
+Each project has a machine, with a station for each step of its own Blueprint, and each crate is an issue. Choose a machine or a station to look closer, open a crate's task, or replay the last 24 hours.
 
 ### History: what was done, what it cost, and if it gets better
 
