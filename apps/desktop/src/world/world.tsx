@@ -32,6 +32,8 @@ type Props = {
 	colours: ReadonlyMap<string, string>;
 	now: number;
 	onOpen: (key: string) => void;
+	// More buttons, next to those of the camera.
+	children?: React.ReactNode;
 };
 
 // The factory as an island. Rooms are steps, robots are agents, crates are issues.
@@ -93,7 +95,7 @@ export const SCENE = "scene rounded-lg border border-line";
 
 type IslandProps = Omit<Props, "core"> & { logs: Log[] };
 
-export function Island({ snapshot, logs, colours, now, onOpen }: IslandProps) {
+export function Island({ snapshot, logs, colours, now, onOpen, children }: IslandProps) {
 	const spans = spansOf(snapshot.tries, now);
 	const replay = useReplay(spans, now);
 	const moment = replay.moment ?? now;
@@ -124,6 +126,7 @@ export function Island({ snapshot, logs, colours, now, onOpen }: IslandProps) {
 				colours={colours}
 				busiest={busiestRoom(rooms, tries)}
 				onOpen={onOpen}
+				buttons={children}
 			>
 				<Memory replay={replay} spans={spans} colours={colours} now={now} />
 			</Stage>
@@ -169,10 +172,11 @@ type StageProps = {
 	colours: ReadonlyMap<string, string>;
 	busiest: PlaceName | null;
 	onOpen: (key: string) => void;
+	buttons: React.ReactNode;
 	children: React.ReactNode;
 };
 
-function Stage({ scene, moment, replay, colours, busiest, onOpen, children }: StageProps) {
+function Stage({ scene, moment, replay, colours, busiest, onOpen, buttons, children }: StageProps) {
 	const svg = useRef<SVGSVGElement>(null);
 	const { place, look, isFollowing, follow } = usePlace(busiest);
 	const sky = skyAt(moment);
@@ -213,6 +217,7 @@ function Stage({ scene, moment, replay, colours, busiest, onOpen, children }: St
 				<button type="button" aria-pressed={isFollowing} onClick={follow}>
 					Follow the work
 				</button>
+				{buttons}
 			</div>
 			{children}
 		</div>
@@ -321,7 +326,7 @@ function Drawing({ scene, colours, isPast, isHurried, onLook, onOpen }: DrawingP
 }
 
 // The shell opens a click on a real link in the browser, and it does not know the ones of SVG.
-function openIssue({ project, issue }: { project: string; issue: string }) {
+export function openIssue({ project, issue }: { project: string; issue: string }) {
 	const link = document.createElement("a");
 
 	link.href = `https://github.com/${project}/issues/${issue}`;
@@ -388,7 +393,7 @@ function YourPlace({ isLit, onLook }: { isLit: boolean; onLook: (place: PlaceNam
 type DoingProps = { tasks: Task[]; moment: number; onOpen: (key: string) => void };
 
 // The same, in words.
-function Doing({ tasks, moment, onOpen }: DoingProps) {
+export function Doing({ tasks, moment, onOpen }: DoingProps) {
 	const doing = tasks.filter(({ latest }) => isRunning(latest));
 
 	return doing.length === 0 ? null : (

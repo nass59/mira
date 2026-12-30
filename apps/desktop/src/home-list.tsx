@@ -25,7 +25,9 @@ export type Groups = {
 
 const FINISHED_SHOWN = 10;
 
-const isGoing = ({ latest }: Task) => isRunning(latest) || latest.state === "ci";
+// It runs, or its pull request waits for CI.
+export const isGoing = ({ latest }: Pick<Task, "latest">) =>
+	isRunning(latest) || latest.state === "ci";
 
 // In a group that Home never folds or cuts. History has every task.
 export const isOnHome = (task: Task) => task.latest.needsYou || isGoing(task);

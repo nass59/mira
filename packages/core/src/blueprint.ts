@@ -16,8 +16,10 @@ const isEarlier = (positions: ReadonlyMap<string, number>, next: string, stage: 
 	(positions.get(next) ?? Infinity) < (positions.get(stage) ?? -1);
 
 // Work is sent back when it goes to an earlier stage of its Blueprint. Every screen uses this one rule.
-export const isSentBack = ({ stage, next }: Step, { blueprint }: Pick<Try, "blueprint">) =>
-	next !== null && isEarlier(positionsIn(blueprint), next, stage);
+export const isSentBack = (
+	{ stage, next }: Pick<Step, "stage" | "next">,
+	{ blueprint }: Pick<Try, "blueprint">,
+) => next !== null && isEarlier(positionsIn(blueprint), next, stage);
 
 export function canSendBack(stage: string, blueprint: Blueprint): boolean {
 	const positions = positionsIn(blueprint);
@@ -70,6 +72,37 @@ export function guessBlueprint(tries: Pick<Try, "steps">[]): Blueprint {
 		to: to.filter(isPossible),
 	}));
 
+	follow(stages, tries, () => true);
+
+	return { isGuess: true, start: stages[0]?.name ?? null, stages };
+}
+
+// The one a project's next task will follow: that of its latest try whose log says it, or else the guess. Tries come
+// oldest first.
+export function newestBlueprint(tries: Pick<Try, "blueprint">[]): Blueprint | undefined {
+	const logged = tries.filter(({ blueprint }) => !blueprint.isGuess);
+
+	return (logged.at(-1) ?? tries.at(-1))?.blueprint;
+}
+
+// The same, with the stages it no longer has but that these tries went through.
+export function withStagesOf(blueprint: Blueprint, tries: Pick<Try, "steps">[]): Blueprint {
+	const known = new Set(blueprint.stages.map(({ name }) => name));
+	const stages = blueprint.stages.map(({ name, to }) => ({ name, to: [...to] }));
+
+	// Its own stages keep the ways it gives them.
+	follow(stages, tries, (stage, next) => !known.has(stage) || (next !== "end" && !known.has(next)));
+
+	return { ...blueprint, stages };
+}
+
+// Adds to `stages` what the tries went through, and the ways they took that `isNew` lets in.
+// O(n) in steps, times the few stages.
+function follow(
+	stages: Blueprint["stages"],
+	tries: Pick<Try, "steps">[],
+	isNew: (stage: string, next: string) => boolean,
+): void {
 	// A stage nobody knows stands right after the one that first led to it.
 	const place = (name: string, before: string | undefined) => {
 		const known = stages.find((stage) => stage.name === name);
@@ -89,7 +122,7 @@ export function guessBlueprint(tries: Pick<Try, "steps">[]): Blueprint {
 		for (const [index, { stage, next }] of steps.entries()) {
 			const { to } = place(stage, steps[index - 1]?.stage);
 
-			if (next !== null && !to.includes(next)) {
+			if (next !== null && !to.includes(next) && isNew(stage, next)) {
 				to.push(next);
 			}
 
@@ -98,6 +131,4 @@ export function guessBlueprint(tries: Pick<Try, "steps">[]): Blueprint {
 			}
 		}
 	}
-
-	return { isGuess: true, start: stages[0]?.name ?? null, stages };
 }
