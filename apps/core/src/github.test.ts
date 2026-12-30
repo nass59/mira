@@ -509,16 +509,16 @@ describe("tries with GitHub", () => {
 	});
 
 	it.each([
-		[{ code: "ENOENT" }, "brew install gh"],
-		[{ code: 4 }, "gh auth login"],
-		[{ code: 1, stderr: "gh: Bad credentials (HTTP 401)" }, "gh auth login"],
-	])("gives the command that fixes gh failing with %o", async (failure, command) => {
+		[{ code: "ENOENT" }, "no_gh", "brew install gh"],
+		[{ code: 4 }, "signed_out", "gh auth login"],
+		[{ code: 1, stderr: "gh: Bad credentials (HTTP 401)" }, "signed_out", "gh auth login"],
+	])("gives the command that fixes gh failing with %o", async (failure, kind, command) => {
 		const core = startCore(() => Promise.reject(Object.assign(new Error("gh"), failure)));
 
 		core.write("a", ...tried(1));
 
 		await vi.waitFor(async () => {
-			expect((await core.snapshot()).github.problem?.command).toBe(command);
+			expect((await core.snapshot()).github.problem).toMatchObject({ kind, command });
 		});
 	});
 

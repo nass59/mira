@@ -205,16 +205,22 @@ function problemOf(error: unknown): GitHubStatus["problem"] {
 
 	if (code === "ENOENT") {
 		return {
+			kind: "no_gh",
 			text: "Mira can't find the gh command, which it needs to read GitHub.",
 			command: "brew install gh",
 		};
 	}
 
 	if (code === GH_SIGNED_OUT || isRejected) {
-		return { text: "The gh command is signed out of GitHub.", command: "gh auth login" };
+		return {
+			kind: "signed_out",
+			text: "The gh command is signed out of GitHub.",
+			command: "gh auth login",
+		};
 	}
 
 	return {
+		kind: "no_answer",
 		text: "GitHub does not answer. Check your connection, and what gh says about it.",
 		command: "gh auth status",
 	};

@@ -127,7 +127,14 @@ export const githubStatusSchema = z.object({
 	// Projects GitHub never answered about, so what waits for you there is a guess from the logs.
 	unanswered: z.array(z.string()),
 	// Why the one silent the longest got no answer the last time.
-	problem: z.object({ text: z.string(), command: z.string() }).nullable(),
+	problem: z
+		.object({
+			kind: z.enum(["no_gh", "signed_out", "no_answer"]),
+			text: z.string(),
+			// Fixes it, or says more about it.
+			command: z.string(),
+		})
+		.nullable(),
 });
 
 export const snapshotSchema = z.object({

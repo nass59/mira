@@ -72,7 +72,7 @@ Mira still opens, and shows what GitHub knows:
 - the projects you own that had a push in the last 30 days, or have your open pull request
 - issues with the two labels above, in Up next, though nothing starts them
 
-World has no work to show, and History stays empty.
+World has no work to show, and History stays empty. They need [the factory's logs](docs/factory-logs.md).
 
 ## Install
 
@@ -91,7 +91,7 @@ bun run build:app
 open apps/desktop/src-tauri/target/release/bundle/macos/Mira.app
 ```
 
-To keep it, move `Mira.app` to your Applications folder. There is nothing to set up: Mira finds your projects in the factory's logs and on GitHub.
+To keep it, move `Mira.app` to your Applications folder. Mira finds your projects in the factory's logs and on GitHub. If it can show nothing, a setup check opens with the command that fixes it. To open it at any time, click the factory's status at the bottom left.
 
 Closing the window hides Mira, so notifications go on. <kbd>⌘</kbd><kbd>Q</kbd> quits. To stop following a project, hide it with the eye beside its name.
 
@@ -135,6 +135,7 @@ The tests need Google Chrome, but neither the factory nor GitHub. `bun run forma
 Good places to start:
 
 - [CONTEXT.md](CONTEXT.md): the words Mira uses, such as task, try and outside work
+- [The logs Mira reads](docs/factory-logs.md): the factory's files, and the events in them
 - [Code standards](docs/agents/code-standards.md): how code is written and tested here
 - [Decisions](docs/adr): why Mira is built this way
 - [Product plan](docs/prd/0003-mira-shows-what-needs-you.md): what Mira shows, and what it leaves out

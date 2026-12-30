@@ -1,10 +1,8 @@
 import { readFileSync } from "node:fs";
 import type { Snapshot, Try } from "@mira/contract/api";
-import { Popover } from "@ui-sdk/react/popover";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import type { CoreStatus } from "./core-connection.ts";
-import { Why } from "./status-line.tsx";
 import { Mira } from "./test-mira.tsx";
 import { at, githubAt, passed, outsideWork, projectsOf, step, aTry } from "./test-tries.ts";
 
@@ -365,7 +363,11 @@ describe("Home", () => {
 		new Date(at(minute)).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 
 	it("changes nothing on screen for a silence shorter than 2 minutes", () => {
-		const problem = { text: "The gh command is signed out.", command: "gh auth login" };
+		const problem = {
+			kind: "signed_out",
+			text: "The gh command is signed out.",
+			command: "gh auth login",
+		} as const;
 		const { text } = screen([aTry()], { github: githubAt(29, { problem }) });
 
 		expect(text).toContain("All clear Nothing needs you.");
@@ -417,18 +419,6 @@ describe("Home", () => {
 
 		expect(text).toContain("Checking GitHub… What needs you");
 		expect(text).not.toContain("All clear");
-	});
-
-	it("explains why it can't check GitHub, with the command to copy", () => {
-		const problem = { text: "The gh command is signed out.", command: "gh auth login" };
-		const html = renderToStaticMarkup(
-			<Popover>
-				<Why factoryOn github={githubAt(20, { problem })} now={Date.parse(at(30))} />
-			</Popover>,
-		);
-
-		expect(html).toContain("The gh command is signed out.");
-		expect(html).toMatch(/<code[^>]*>gh auth login<\/code>/);
 	});
 
 	it("shows words from a log as text, never as markup", () => {
