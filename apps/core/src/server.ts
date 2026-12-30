@@ -1,10 +1,10 @@
 import { timingSafeEqual } from "node:crypto";
-import { answerSchema, commitSchema, mergeSchema } from "@mira/contract/api";
+import { answerSchema, commitSchema, contentIdSchema, mergeSchema } from "@mira/contract/api";
 import type { AnswerTo } from "./answers.ts";
 import type { ChangesOf } from "./changes.ts";
 import type { CloseOf } from "./closes.ts";
 import type { FactoryLogs } from "./factory-logs.ts";
-import type { AboutOf, ChecksOf, DescriptionOf, PreviewsOf, ReviewsOf } from "./github.ts";
+import type { AboutOf, ChecksOf, DescriptionOf, FileOf, PreviewsOf, ReviewsOf } from "./github.ts";
 import type { IconOf } from "./icons.ts";
 import type { Merges } from "./merges.ts";
 
@@ -19,6 +19,7 @@ type Options = {
 	checks: ChecksOf;
 	reviews: ReviewsOf;
 	description: DescriptionOf;
+	file: FileOf;
 	answer: AnswerTo;
 	revise: AnswerTo;
 	merges: Merges;
@@ -40,6 +41,7 @@ export function createHandler({
 	checks,
 	reviews,
 	description,
+	file,
 	answer,
 	revise,
 	merges,
@@ -94,6 +96,14 @@ export function createHandler({
 
 		if (named !== undefined) {
 			return gitHubResponse(() => (kind === "icons" ? icon(named) : about(named)));
+		}
+
+		const [, home = "", id] = (request.method === "GET" && FILE.exec(pathname)) || [];
+
+		if (id !== undefined) {
+			return contentIdSchema.safeParse(id).success
+				? gitHubResponse(() => file(home, id))
+				: new Response("Bad request", { status: 400 });
 		}
 
 		const asked = request.method === "GET" ? PULL_REQUEST.exec(pathname) : null;
@@ -152,6 +162,9 @@ const TRY = "/tries/";
 
 // Such as `/projects/owner/repo`.
 const PROJECT = /^\/(projects|icons)\/([\w.-]+\/[\w.-]+)$/;
+
+// Such as `/files/owner/repo/` and the id of its content.
+const FILE = /^\/files\/([\w.-]+\/[\w.-]+)\/([^/]+)$/;
 
 // Such as `/changes/owner/repo/12`. The name goes into a path of GitHub's API, so only its own characters pass.
 const PULL_REQUEST =

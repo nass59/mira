@@ -32,7 +32,7 @@ function show({ isUnfolded = true, latest = ready } = {}) {
 		root.render(
 			<KeepDrafts>
 				<NotesContext value={requestKeyOf(latest)}>
-					{isUnfolded ? <Diff diff={DIFF} path="src/cart.ts" /> : null}
+					{isUnfolded ? <Diff diff={DIFF} path="src/cart.ts" readFile={null} /> : null}
 					<AskForChanges core={{ port: 1, token: "a" }} aTry={latest} />
 				</NotesContext>
 			</KeepDrafts>,

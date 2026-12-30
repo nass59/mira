@@ -16,6 +16,8 @@ type FakeFile = {
 	additions: number;
 	deletions: number;
 	patch?: string;
+	// All of it. Without it, GitHub does not answer about it.
+	text?: string;
 };
 
 type FakeProject = {
@@ -336,7 +338,20 @@ function writeChanges(answers: string, project: string, number: string, files: F
 		return `*"${path}/files?per_page=100&page=${index + 1}") cat "${page}";;`;
 	});
 
-	return [`*"${path}") cat "${name}.json";;`, ...pages];
+	const texts = files.flatMap(({ sha, text }) => {
+		if (text === undefined) {
+			return [];
+		}
+
+		const blob = join(answers, `${sha}.json`);
+		const content = Buffer.from(text).toString("base64");
+
+		writeFileSync(blob, JSON.stringify({ content, encoding: "base64" }));
+
+		return [`*"/git/blobs/${sha}") cat "${blob}";;`];
+	});
+
+	return [`*"${path}") cat "${name}.json";;`, ...pages, ...texts];
 }
 
 const linesOf = (files: FakeFile[]) => ({

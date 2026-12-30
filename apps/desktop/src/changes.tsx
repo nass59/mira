@@ -6,7 +6,7 @@ import {
 	SegmentedControlItem,
 } from "@ui-sdk/react/segmented-control";
 import { memo, type ReactNode, useCallback, useState } from "react";
-import { fetchChanges } from "./core-api.ts";
+import { fetchChanges, fetchFile } from "./core-api.ts";
 import { Diff } from "./diff.tsx";
 import { CantMerge, Merge, NO_CHECK } from "./merge.tsx";
 import { Notice } from "./notice.tsx";
@@ -40,6 +40,14 @@ type AskedProps = Props & { pullRequest: number };
 function Asked({ core, project, pullRequest, isReady, wait, close, between }: AskedProps) {
 	const { changes, failed, hasMark, onRead } = useChanges(core, project, pullRequest);
 	const url = `https://github.com/${project}/pull/${pullRequest}/files`;
+
+	async function readFile(contentId: string) {
+		if (core === undefined) {
+			throw new Error("The core is not running");
+		}
+
+		return fetchFile(core, project, contentId);
+	}
 
 	return (
 		<>
@@ -76,6 +84,7 @@ function Asked({ core, project, pullRequest, isReady, wait, close, between }: As
 					hasMark={hasMark}
 					url={url}
 					onRead={onRead}
+					readFile={readFile}
 				/>
 			</section>
 		</>
@@ -110,6 +119,9 @@ function useChanges(core: Handshake | undefined, project: string, pullRequest: n
 
 type View = "new" | "all";
 
+// Gives the whole text of a file by the id of its content.
+type ReadFile = (contentId: string) => Promise<string>;
+
 type ShownProps = {
 	// The pull request, as "owner/repo#12".
 	of: string;
@@ -120,10 +132,11 @@ type ShownProps = {
 	hasMark: boolean;
 	url: string;
 	onRead: () => void;
+	readFile: ReadFile;
 };
 
 // What is new since you last looked, or everything. A commit that comes while you read keeps the view you are in.
-function Shown({ of, changes, failed, hasMark, url, onRead }: ShownProps) {
+function Shown({ of, changes, failed, hasMark, url, onRead, readFile }: ShownProps) {
 	const [view, setView] = useState<View>();
 	const answer = changes?.news ?? null;
 	const news = answer === "gone" ? null : answer;
@@ -162,6 +175,7 @@ function Shown({ of, changes, failed, hasMark, url, onRead }: ShownProps) {
 							}
 						: { view: "all", ...changes, news: null, url })}
 					onRead={onRead}
+					readFile={readFile}
 				/>
 			)}
 		</>
@@ -216,11 +230,12 @@ type FilesProps = Pick<AllChanges, "isOpen" | "fileCount" | "added" | "removed" 
 	url: string;
 	// Called when a file's diff opens.
 	onRead: () => void;
+	readFile: ReadFile;
 };
 
 // Folded, so hundreds of files don't push away what happened.
 function Files(props: FilesProps) {
-	const { of, isOpen, view, news, fileCount, added, removed, files, url, onRead } = props;
+	const { of, isOpen, view, news, fileCount, added, removed, files, url, onRead, readFile } = props;
 	const [isUnfolded, setIsUnfolded] = useState(false);
 	const [marks, setMarks] = useState(reviewedFiles);
 	const reviewedCount = isOpen ? files.filter((file) => isReviewed(marks, of, file)).length : 0;
@@ -264,6 +279,7 @@ function Files(props: FilesProps) {
 							file={file}
 							url={url}
 							onRead={onRead}
+							readFile={readFile}
 							isReviewed={isReviewed(marks, of, file)}
 							// Once it is merged or closed, there is nothing left to review.
 							onReview={
@@ -307,13 +323,14 @@ type FileProps = {
 	file: ChangedFile;
 	url: string;
 	onRead: () => void;
+	readFile: ReadFile;
 	isReviewed: boolean;
 	// Null when it can't be marked.
 	onReview: ((isReviewed: boolean) => void) | null;
 };
 
-function File({ file, url, onRead, isReviewed, onReview }: FileProps) {
-	const { path, oldPath, change, added, removed, diff } = file;
+function File({ file, url, onRead, readFile, isReviewed, onReview }: FileProps) {
+	const { path, oldPath, change, added, removed, diff, contentId } = file;
 	const label = oldPath === null ? LABELS[change] : "Renamed";
 	const [isOpen, setIsOpen] = useState(false);
 
@@ -358,7 +375,11 @@ function File({ file, url, onRead, isReviewed, onReview }: FileProps) {
 							{whyNoDiff(file)} <GitHubLink url={url} />
 						</p>
 					) : (
-						<Diff diff={diff} path={path} />
+						<Diff
+							diff={diff}
+							path={path}
+							readFile={contentId === null ? null : () => readFile(contentId)}
+						/>
 					)}
 				</div>
 			</Fold>
