@@ -14,6 +14,7 @@ import {
 	openPreviews,
 	openReviews,
 } from "./github.ts";
+import { openIcons } from "./icons.ts";
 import { openMerges } from "./merges.ts";
 import { openRevisions } from "./revisions.ts";
 import { createHandler } from "./server.ts";
@@ -60,6 +61,7 @@ export function startCore(
 		allowedOrigins: new Set([ORIGIN]),
 		logs,
 		about: openAbout(act),
+		icon: openIcons(act),
 		changes: openChanges(call),
 		previews: openPreviews(askPreviews),
 		checks: openChecks(act),

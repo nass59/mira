@@ -54,6 +54,7 @@ beforeAll(async () => {
 			"acme/notes": { open: [], pullRequests: [] },
 		},
 		yours,
+		icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><rect width="1" height="1"/></svg>',
 		description: `<!-- Say why -->\n${LONG}\n\n| a |\n|---|\n| \`${LONG}\` |`,
 		readme: `# Notes\n\n<p align="center"><img src="https://example.com/a.png" alt="A shop"></p>\n\n[Docs](docs/a.md)\n\n| Station | Workflow | What it may do |\n|---|---|---|\n| Intake | \`intake.yml\` | ${"Open one issue for each new item. ".repeat(9)} |\n\n${LONG}\n\n\`\`\`\n${LONG}\n\`\`\``,
 	});
@@ -290,6 +291,37 @@ const placesOf = (page: Page) =>
 			return { x, y, height: part.matches("header") ? height : null };
 		});
 	});
+
+it("shows the image of a project in place of its letter, and moves nothing", async () => {
+	const page = await mira.open();
+	const row = page.getByRole("option", { name: "shop" });
+	const parts = () =>
+		row.evaluate((option) =>
+			[option, ...option.children].map((part) => JSON.stringify(part.getBoundingClientRect())),
+		);
+	let answer = () => {};
+
+	const isAnswered = new Promise<void>((resolve) => {
+		answer = resolve;
+	});
+
+	await page.route(/\/icons\//, async (route) => {
+		await isAnswered;
+		await route.continue();
+	});
+	await page.reload();
+	await row.locator("[data-letters=S]").waitFor();
+
+	const before = await parts();
+
+	answer();
+	await row.locator("img").waitFor();
+
+	expect(await row.locator("img").evaluate((image: HTMLImageElement) => image.decode())).toBe(
+		undefined,
+	);
+	expect(await parts()).toEqual(before);
+}, 15_000);
 
 it("keeps Merge next to the checks, above the description", async () => {
 	const page = await mira.open();

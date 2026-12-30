@@ -21,6 +21,7 @@ import { useRef, useState } from "react";
 import { scoreOf } from "./find-match.ts";
 import { projectName } from "./format.ts";
 import { OUTSIDE, outsideKey, standingOf } from "./outside-view.ts";
+import { ProjectIcon } from "./project-icon.tsx";
 import { type Screen, SCREEN_NAMES, ScreenIcon, SCREENS } from "./screen-icon.tsx";
 import { StateIcon } from "./state-icon.tsx";
 import { Swatch } from "./swatch.tsx";
@@ -185,9 +186,15 @@ function Menu({
 								label={label}
 								onSelect={() => onProject(name)}
 							>
-								<span className="mx-[8.5px]">
-									<Swatch colour={name === null ? undefined : colours.get(name)} />
-								</span>
+								{name === null ? (
+									<span className="mx-[8.5px]">
+										<Swatch />
+									</span>
+								) : (
+									<span className="mx-1.25">
+										<ProjectIcon project={name} colour={colours.get(name)} />
+									</span>
+								)}
 								{label}
 							</CommandItem>
 						);

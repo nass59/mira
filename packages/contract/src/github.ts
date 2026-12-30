@@ -586,6 +586,66 @@ export function parseReadme(json: string): NonNullable<About["readme"]> {
 	};
 }
 
+// Where a project's icon can be, the best place first. The first is the root.
+const ICON_FOLDERS = [
+	"",
+	"public",
+	"app",
+	"src/app",
+	"apps/web/public",
+	"apps/web/app",
+	"src-tauri/icons",
+	"apps/desktop/src-tauri/icons",
+];
+
+// Not a logo: it is often a wide word, which nobody can read this small.
+const ICON_NAMES = [
+	"icon.svg",
+	"icon.png",
+	"favicon.svg",
+	"favicon.png",
+	"apple-touch-icon.png",
+	"favicon.ico",
+];
+
+export const ICON_QUERY = `query ($owner: String!, $name: String!) {
+	repository(owner: $owner, name: $name) {
+		${ICON_FOLDERS.map(
+			(folder, index) =>
+				`folder${index}: object(expression: "HEAD:${folder}") { ... on Tree { entries { name oid size } } }`,
+		).join("\n\t\t")}
+	}
+}`;
+
+const iconFolderSchema = z
+	.object({
+		entries: z.array(
+			z.object({ name: z.string(), oid: z.string().regex(/^[0-9a-f]+$/), size: z.number() }),
+		),
+	})
+	.nullable();
+
+const iconAnswerSchema = z.object({
+	data: z.object({ repository: z.record(z.string(), iconFolderSchema) }),
+});
+
+// The id of the best one of at most `maxBytes`.
+export function parseIconPlace(json: string, maxBytes: number): string | undefined {
+	const folders = iconAnswerSchema.parse(JSON.parse(json)).data.repository;
+
+	return ICON_FOLDERS.flatMap((_, index) => {
+		const entries = folders[`folder${index}`]?.entries ?? [];
+
+		return ICON_NAMES.flatMap((name) => entries.filter((entry) => entry.name === name));
+	}).find(({ size }) => size > 0 && size <= maxBytes)?.oid;
+}
+
+const blobSchema = z.object({ content: z.string(), encoding: z.literal("base64") });
+
+// GitHub's REST answer about a file's content, which it breaks into lines.
+export const parseBlob = (json: string): string =>
+	blobSchema.parse(JSON.parse(json)).content.replaceAll("\n", "");
+
 // Fetched only for the one on screen.
 export const descriptionQuery = (pullRequest: number) => `query ($owner: String!, $name: String!) {
 	repository(owner: $owner, name: $name) {

@@ -51,6 +51,8 @@ export type FakeGitHub = {
 	description?: string;
 	// Of every project. Without one, GitHub says that there is none.
 	readme?: string;
+	// The SVG of every project. Without one, they have no image.
+	icon?: string;
 };
 
 export type TestWindow = {
@@ -114,7 +116,7 @@ export async function startTestWindow(home: string, github: FakeGitHub): Promise
 // First in the core's PATH, so the real gh is never run.
 function writeFakeGh(
 	home: string,
-	{ projects, yours, description = "", readme }: FakeGitHub,
+	{ projects, yours, description = "", readme, icon }: FakeGitHub,
 ): void {
 	const answers = join(home, "github");
 	const now = new Date().toISOString();
@@ -221,10 +223,30 @@ function writeFakeGh(
 			encoding: "base64",
 		}),
 	);
+	writeFileSync(
+		join(answers, "icon-folders.json"),
+		JSON.stringify({
+			data: {
+				repository: {
+					folder0:
+						icon === undefined
+							? null
+							: { entries: [{ name: "icon.svg", oid: "a1", size: icon.length }] },
+				},
+			},
+		}),
+	);
+	writeFileSync(
+		join(answers, "icon.json"),
+		JSON.stringify({
+			content: Buffer.from(icon ?? "").toString("base64"),
+			encoding: "base64",
+		}),
+	);
 	writeFileSync(join(answers, "yours.json"), JSON.stringify({ data: { viewer } }));
 	writeFileSync(
 		join(home, "bin/gh"),
-		`#!/bin/sh\ncase "$*" in */readme) ${readme === undefined ? `echo "gh: Not Found (HTTP 404)" >&2; exit 1` : `cat "${answers}/readme.json"`};; *languages*) cat "${answers}/about.json";; *mergeStateStatus*) cat "${answers}/merge.json";; *reviewThreads*) cat "${answers}/reviews.json";; *contexts*) cat "${answers}/checks.json";; *"{ body }"*) cat "${answers}/description.json";; *viewer*) cat "${answers}/yours.json";; ${previewCases.join(" ")} ${cases.join(" ")} ${changes.join(" ")} *) exit 1;; esac\n`,
+		`#!/bin/sh\ncase "$*" in */readme) ${readme === undefined ? `echo "gh: Not Found (HTTP 404)" >&2; exit 1` : `cat "${answers}/readme.json"`};; */git/blobs/a1) cat "${answers}/icon.json";; *folder0*) cat "${answers}/icon-folders.json";; *languages*) cat "${answers}/about.json";; *mergeStateStatus*) cat "${answers}/merge.json";; *reviewThreads*) cat "${answers}/reviews.json";; *contexts*) cat "${answers}/checks.json";; *"{ body }"*) cat "${answers}/description.json";; *viewer*) cat "${answers}/yours.json";; ${previewCases.join(" ")} ${cases.join(" ")} ${changes.join(" ")} *) exit 1;; esac\n`,
 		{ mode: 0o755 },
 	);
 }

@@ -51,6 +51,7 @@
 	--color-bad-wash: var(--bad-wash);
 	--color-you: var(--you);
 	--color-on-you: var(--on-you);
+	--color-tile: var(--tile);
 	--color-code-word: var(--code-word);
 	--color-code-string: var(--code-string);
 	--color-code-number: var(--code-number);
@@ -101,6 +102,8 @@
 	/* A fill, never text. What sits on it is nearly black too. */
 	--ok-fill: light-dark(#4fcf8b, #62d99b);
 	--on-you: #180b04;
+	/* Behind a project's image, which is often dark on nothing. */
+	--tile: light-dark(#ffffff, #e4e4e8);
 	/* Code, on the page and on the wash of an added or a removed line, so none is green or red. */
 	--code-word: light-dark(#7a35c2, #c9a7ff);
 	--code-string: light-dark(#8a4b00, #f0b67f);

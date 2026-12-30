@@ -12,8 +12,8 @@ import { duration, projectName } from "./format.ts";
 import { groupsOf } from "./home-list.tsx";
 import { OutsideRow, WaitingRow } from "./list-rows.tsx";
 import { isBlank, Markdown } from "./markdown.tsx";
+import { ProjectIcon } from "./project-icon.tsx";
 import { freshnessOf } from "./status-line.tsx";
-import { Swatch } from "./swatch.tsx";
 import { Card } from "./task-cards.tsx";
 import { PageTop, TITLE } from "./task-story.tsx";
 import { amountText } from "./task-view.ts";
@@ -58,8 +58,8 @@ export function ProjectPage({
 		<div>
 			<article className="mx-auto grid w-full max-w-[780px] grid-cols-1 gap-7">
 				<PageTop project={project} action={{ label: "Open on GitHub", path: "", isYours: false }}>
-					<p className="flex items-center gap-2 text-soft">
-						<Swatch colour={colour} />
+					<p className="flex items-center gap-2 pl-1.75 text-soft">
+						<ProjectIcon project={project} colour={colour} />
 						{project}
 					</p>
 					<h1 className={TITLE}>{projectName(project)}</h1>
