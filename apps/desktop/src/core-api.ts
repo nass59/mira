@@ -9,6 +9,7 @@ import {
 	type Closed,
 	closedSchema,
 	descriptionSchema,
+	fileTextSchema,
 	type Icon,
 	iconSchema,
 	type Merge,
@@ -89,6 +90,14 @@ export async function fetchDescription(
 	pullRequest: number,
 ): Promise<string> {
 	return descriptionSchema.parse(await get(core, `/descriptions/${project}/${pullRequest}`));
+}
+
+export async function fetchFile(
+	core: Handshake,
+	project: string,
+	contentId: string,
+): Promise<string> {
+	return fileTextSchema.parse(await get(core, `/files/${project}/${contentId}`));
 }
 
 export async function fetchMergeOffer(

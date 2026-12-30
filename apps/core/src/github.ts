@@ -7,6 +7,7 @@ import {
 	type Conflicts,
 	descriptionQuery,
 	parseAbout,
+	parseBlob,
 	parseChecks,
 	parseDescription,
 	parsePreviews,
@@ -295,6 +296,17 @@ export function openAbout(call: (args: string[]) => Promise<string>): AboutOf {
 		return { ...parseAbout(answer), readme };
 	};
 }
+
+export type FileOf = (project: string, contentId: string) => Promise<string>;
+
+// By the id of its content, so it is never a newer version than the diff on screen.
+export const openFile =
+	(call: (args: string[]) => Promise<string>): FileOf =>
+	async (project, contentId) =>
+		Buffer.from(
+			parseBlob(await call([`repos/${project}/git/blobs/${contentId}`])),
+			"base64",
+		).toString("utf8");
 
 export type PreviewsOf = (project: string, pullRequest: number) => Promise<Previews>;
 

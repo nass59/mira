@@ -24,6 +24,18 @@ const FILES = Array.from({ length: 300 }, (_, index) => ({
 	),
 }));
 
+// Its line 100 changed.
+const TALL = {
+	filename: "src/2.ts",
+	sha: "c".repeat(40),
+	status: "modified" as const,
+	additions: 1,
+	deletions: 1,
+	patch:
+		"@@ -97,7 +97,7 @@\n line 97\n line 98\n line 99\n-old\n+line 100\n line 101\n line 102\n line 103",
+	text: Array.from({ length: 300 }, (_, index) => `line ${index + 1}\n`).join(""),
+};
+
 let temp: string;
 let mira: TestWindow;
 
@@ -50,7 +62,7 @@ beforeAll(async () => {
 					{ number: 8, title: "Search notes" },
 				],
 				pullRequests: [11],
-				files: { 11: FILES },
+				files: { 11: [...FILES.slice(0, 2), TALL, ...FILES.slice(3)] },
 				previews: { 11: "https://shop-11.example.com/" },
 				branch: { number: 11, headRefName: BRANCH, state: "OPEN", closedAt: null },
 			},
@@ -126,6 +138,35 @@ it("shows what the pull request changes, with the keyboard alone", async () => {
 	await page.reload();
 	await page.getByRole("button", { name: "Sort notes" }).click();
 	await changes.getByText("1 of 300 files reviewed").waitFor();
+}, 15_000);
+
+it("shows more of a file around a change, and does not move what you read", async () => {
+	const page = await mira.open();
+	const changes = page.getByRole("region", { name: "Opened task" }).getByLabel("Changes");
+	const read = changes.getByText(/^(Added: )?line 100$/).last();
+	const placeOf = async () => Math.round((await read.boundingBox())?.y ?? 0);
+
+	// Chrome holds the page still by itself. The app's WebView does not.
+	await page.addStyleTag({ content: "* { overflow-anchor: none !important }" });
+	await page.getByRole("button", { name: "Sort notes" }).click();
+	await changes.getByText("300 files").click();
+	await changes.getByText("src/2.ts", { exact: true }).click();
+
+	const above = changes.getByRole("button", { name: "Show more before line 97" });
+
+	await above.scrollIntoViewIfNeeded();
+
+	const place = await placeOf();
+
+	await above.click();
+	await changes.getByText("line 77", { exact: true }).waitFor({ state: "attached" });
+
+	expect(await changes.getByText("line 76", { exact: true }).count()).toBe(0);
+	expect(await placeOf()).toBe(place);
+
+	await changes.getByRole("button", { name: "Show more after line 103" }).click();
+	await changes.getByText("line 123", { exact: true }).waitFor({ state: "attached" });
+	expect(await placeOf()).toBe(place);
 }, 15_000);
 
 it("snoozes with the keyboard alone, and goes on to what waits next", async () => {

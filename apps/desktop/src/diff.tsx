@@ -1,7 +1,8 @@
 import { Fragment, type KeyboardEvent, use, useMemo, useRef, useState } from "react";
 import { colouredLines, type Piece } from "./code-colours.ts";
-import { type DiffLine, hunksOf } from "./diff-lines.ts";
+import { type DiffLine, gapsOf, hunksOf } from "./diff-lines.ts";
 import { LineNote, nameOf, NotesContext } from "./line-note.tsx";
+import { MoreLines, useMoreLines } from "./more-lines.tsx";
 
 const LINES: Record<DiffLine["kind"], { mark: string; name: string | null; look: string }> = {
 	added: { mark: "+", name: "Added: ", look: "bg-ok-wash" },
@@ -10,7 +11,14 @@ const LINES: Record<DiffLine["kind"], { mark: string; name: string | null; look:
 	note: { mark: "", name: null, look: "text-soft italic" },
 };
 
-export function Diff({ diff, path }: { diff: string; path: string }) {
+type Props = {
+	diff: string;
+	path: string;
+	// Gives the whole file as the diff leaves it. Null when it can't be read.
+	readFile: (() => Promise<string>) | null;
+};
+
+export function Diff({ diff, path, readFile }: Props) {
 	// Kept, or marking any file would colour every open one again, at 10 ms for 3,000 lines.
 	const hunks = useMemo(
 		() => hunksOf(diff).map((hunk) => ({ ...hunk, colours: colouredLines(hunk.lines, path) })),
@@ -18,6 +26,8 @@ export function Diff({ diff, path }: { diff: string; path: string }) {
 	);
 	const notesTo = use(NotesContext);
 	const box = useRef<HTMLDivElement>(null);
+	const more = useMoreLines({ box, diff, path, readFile });
+	const gaps = gapsOf(hunks, more.fileLength);
 	// The name of the line you write on, or of the one whose note was just added.
 	const [noted, setNoted] = useState<{ name: string; isAdded: boolean }>();
 	const firstNumbered = hunks[0]?.lines.find(({ number }) => number !== null);
@@ -50,31 +60,43 @@ export function Diff({ diff, path }: { diff: string; path: string }) {
 		);
 	}
 
+	const draw = (line: DiffLine, pieces: Piece[]) => (
+		<>
+			<Line
+				line={line}
+				pieces={pieces}
+				isFirst={line === firstNumbered}
+				onNote={notesTo === null ? null : () => setNoted({ name: nameOf(line), isAdded: false })}
+			/>
+			{below(line)}
+		</>
+	);
+
 	return (
 		<div
 			ref={box}
+			// Takes the focus when the button that had it goes away.
+			tabIndex={-1}
 			className="overflow-hidden rounded-sm border border-line font-mono text-xs"
 			onKeyDown={moveToLine}
 		>
-			{hunks.map(({ header, lines, colours }) => (
-				<div key={header}>
-					<p className="bg-panel px-2 py-1 wrap-anywhere text-soft">{header}</p>
-					{lines.map((line, index) => (
-						// The lines of a diff never move.
-						<Fragment key={index}>
-							<Line
-								line={line}
-								pieces={colours[index] ?? []}
-								isFirst={line === firstNumbered}
-								onNote={
-									notesTo === null ? null : () => setNoted({ name: nameOf(line), isAdded: false })
-								}
-							/>
-							{below(line)}
-						</Fragment>
-					))}
-				</div>
-			))}
+			{gaps.map((gap, index) => {
+				const hunk = hunks[index];
+
+				return (
+					// A diff's parts never move.
+					<Fragment key={index}>
+						<MoreLines gap={gap} index={index} header={hunk?.header} more={more} draw={draw} />
+						{hunk === undefined ? null : (
+							<div data-hunk={index}>
+								{hunk.lines.map((line, place) => (
+									<Fragment key={place}>{draw(line, hunk.colours[place] ?? [])}</Fragment>
+								))}
+							</div>
+						)}
+					</Fragment>
+				);
+			})}
 		</div>
 	);
 }

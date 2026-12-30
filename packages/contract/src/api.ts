@@ -224,6 +224,12 @@ export const changesSchema = z.object({
 	files: changedFilesSchema,
 });
 
+// Git's id of a file's content, never its path.
+export const contentIdSchema = z.string().regex(/^[0-9a-f]{40,64}$/);
+
+// The whole text of a file, fetched only when you ask for more of it.
+export const fileTextSchema = z.string();
+
 // Where to try what a pull request does, fetched only for the one on screen. One per app.
 export const previewsSchema = z.array(
 	z.object({
