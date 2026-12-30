@@ -14,6 +14,14 @@ export const factoryEventSchema = z.discriminatedUnion("type", [
 		pid: z.number().int().positive().optional(),
 		// Logs from before 2026-12-24 have no caps, and no model or skills below (factory#106).
 		caps: z.object({ dayUsd: z.number(), deliveriesPerDay: z.number() }).optional(),
+		// The Blueprint it runs: where it starts by default, and its stages in order, each with where it can go next, or
+		// "end". Logs from before 2026-12-30 have neither (factory#167).
+		start: z.string().min(1).optional(),
+		stages: z
+			.array(
+				z.object({ name: z.string().min(1), to: z.array(z.object({ stage: z.string().min(1) })) }),
+			)
+			.optional(),
 	}),
 	z.object({ ts, type: z.literal("delivery.refused"), ...ref, why: z.string().nullish() }),
 	z.object({

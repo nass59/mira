@@ -5,6 +5,7 @@
 	"type": "module",
 	"exports": {
 		"./backlog": "./src/backlog.ts",
+		"./blueprint": "./src/blueprint.ts",
 		"./costs": "./src/costs.ts",
 		"./decisions": "./src/decisions.ts",
 		"./detail": "./src/detail.ts",

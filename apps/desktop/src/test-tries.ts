@@ -1,4 +1,4 @@
-import type { GitHubStatus, OutsideWork, Step, Try } from "@mira/contract/api";
+import type { Blueprint, GitHubStatus, OutsideWork, Step, Try } from "@mira/contract/api";
 
 // Minutes after the try's start.
 export const at = (minute: number) => new Date(Date.UTC(2026, 0, 15, 10, minute)).toISOString();
@@ -28,6 +28,34 @@ export const step = (stage: string, from: number, more: Partial<Step> = {}): Ste
 export const passed = (stage: string, from: number, to: number, costUsd: number, next: string) =>
 	step(stage, from, { endedAt: at(to), costUsd, next });
 
+// The factory's usual stages.
+const usual: Blueprint = {
+	isGuess: false,
+	start: "triage",
+	stages: [
+		{ name: "triage", to: ["implement", "architect", "end"] },
+		{ name: "architect", to: ["implement", "end"] },
+		{ name: "implement", to: ["review"] },
+		{ name: "review", to: ["implement", "pr"] },
+		{ name: "pr", to: ["end"] },
+	],
+};
+
+// Work goes from implement to qa, which can send it back, and review can too. Only some goes through docs.
+export const withQa: Blueprint = {
+	isGuess: false,
+	start: "plan",
+	stages: [
+		{ name: "plan", to: ["docs", "implement", "end"] },
+		{ name: "docs", to: ["review"] },
+		{ name: "implement", to: ["qa"] },
+		{ name: "qa", to: ["implement", "review"] },
+		{ name: "review", to: ["qa", "fix", "pr"] },
+		{ name: "pr", to: ["end"] },
+		{ name: "fix", to: ["review"] },
+	],
+};
+
 export const aTry = (more: Partial<Try> = {}): Try => ({
 	id: "try-a",
 	project: "acme/shop",
@@ -45,6 +73,7 @@ export const aTry = (more: Partial<Try> = {}): Try => ({
 	splitInto: [],
 	needsYou: false,
 	dailyLimits: null,
+	blueprint: usual,
 	steps: [],
 	...more,
 });

@@ -50,6 +50,7 @@ const live = (more: Partial<Try>): Try => ({
 	lines: null,
 	needsYou: false,
 	dailyLimits: null,
+	blueprint: { isGuess: true, start: "implement", stages: [{ name: "implement", to: ["qa"] }] },
 	steps: [],
 	splitInto: [],
 	...more,
@@ -107,6 +108,10 @@ describe("the tries at a moment", () => {
 		expect(triesAt(logs, [live({})], NOW - 40 * 60_000)).toMatchObject([
 			{ title: "Remember the currency", pullRequest: null },
 		]);
+	});
+
+	it("keeps the Blueprint, which may be a guess from older logs", () => {
+		expect(triesAt(logs, [live({})], NOW)[0]?.blueprint).toEqual(live({}).blueprint);
 	});
 
 	it("takes a try without a recent log as it is", () => {

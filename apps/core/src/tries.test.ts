@@ -64,6 +64,71 @@ const decided = (minute: number, decision: string) => ({
 	pullRequest: { number: 12, branch: BRANCH },
 });
 
+describe("the Blueprint of a try", () => {
+	const stages = [
+		{ name: "plan", to: [{ stage: "qa", when: "it is ready" }, { stage: "end" }] },
+		{ name: "qa", to: [{ stage: "end" }] },
+	];
+
+	it("is the one its log has", async () => {
+		const core = startCore();
+
+		core.write("a", { ...started, start: "plan", stages }, runStarted(1, "plan"));
+
+		const { tries, problems } = await core.snapshot();
+
+		expect(problems).toEqual([]);
+		expect(tries[0]?.blueprint).toEqual({
+			isGuess: false,
+			start: "plan",
+			stages: [
+				{ name: "plan", to: ["qa", "end"] },
+				{ name: "qa", to: ["end"] },
+			],
+		});
+	});
+
+	it("is guessed for an older log, from those of its project that don't say it either", async () => {
+		const core = startCore();
+		const step = (minute: number, stage: string, next: string) => [
+			runStarted(minute, stage),
+			runFinished(minute + 1, stage, next, 1),
+		];
+
+		core.write(
+			"a",
+			started,
+			...step(1, "implement", "qa"),
+			...step(3, "qa", "implement"),
+			...step(5, "implement", "qa"),
+			...step(7, "qa", "review"),
+			...step(9, "review", "pr"),
+			...step(11, "pr", "end"),
+		);
+		core.write("b", { ...started, branch: "b" }, ...step(1, "triage", "docs"));
+		core.write("c", { ...started, branch: "c", project: "acme/notes" }, ...step(1, "ping", "end"));
+		core.write("d", { ...started, branch: "d", start: "plan", stages }, runStarted(1, "plan"));
+
+		const { tries } = await core.snapshot();
+
+		expect(tries[1]?.blueprint).toEqual({
+			isGuess: true,
+			start: "triage",
+			stages: [
+				{ name: "triage", to: ["implement", "end", "docs"] },
+				{ name: "docs", to: [] },
+				{ name: "implement", to: ["review", "qa"] },
+				{ name: "qa", to: ["implement", "review"] },
+				{ name: "review", to: ["implement", "pr"] },
+				{ name: "pr", to: ["end"] },
+			],
+		});
+		expect(tries[0]?.blueprint).toEqual(tries[1]?.blueprint);
+		expect(tries[2]?.blueprint.stages).toEqual([{ name: "ping", to: ["end"] }]);
+		expect(tries[3]?.blueprint.isGuess).toBe(false);
+	});
+});
+
 describe("tries", () => {
 	it("knows the pull request of a try whose log only says how it was decided", async () => {
 		const core = startCore();
@@ -130,6 +195,14 @@ describe("tries", () => {
 				lines: null,
 				splitInto: [],
 				dailyLimits: null,
+				blueprint: {
+					isGuess: true,
+					start: "triage",
+					stages: [
+						{ name: "triage", to: ["implement", "end"] },
+						{ name: "implement", to: [] },
+					],
+				},
 				steps: [
 					{
 						stage: "triage",

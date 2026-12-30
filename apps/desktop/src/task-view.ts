@@ -1,4 +1,5 @@
 import type { Action, Step, Try, TryState } from "@mira/contract/api";
+import { isSentBack, stagesAfter } from "@mira/core/blueprint";
 import { type Cost, isAtWork, totalCost } from "@mira/core/costs";
 import { isRunning, type Task } from "@mira/core/tasks";
 import { clock, duration, isSameDay, usd } from "./format.ts";
@@ -71,8 +72,7 @@ export function dailyLimits(tries: Try[], project: string | null) {
 		: undefined;
 }
 
-// The stages a running try still has to go through, on the factory's usual line. None for a project's own stages, whose
-// order the log does not say.
+// The stages a running try still has to go through, as its Blueprint says.
 export function toComeOf(aTry: Try): string[] {
 	const last = aTry.steps.at(-1);
 
@@ -80,19 +80,14 @@ export function toComeOf(aTry: Try): string[] {
 		return [];
 	}
 
-	// A step that failed while the try goes on runs again.
-	const next = last.endedAt === null ? null : (last.next ?? last.stage);
-	const line = Object.keys(STAGE_NAMES);
-	const at = line.indexOf(next ?? last.stage);
-
-	if (at === -1) {
-		return [];
+	if (last.endedAt === null) {
+		return stagesAfter(last.stage, aTry.blueprint);
 	}
 
-	// Triage sends only some tasks to the architect.
-	return line
-		.slice(next === null ? at + 1 : at)
-		.filter((stage) => stage !== "architect" || stage === next);
+	// A step that failed while the try goes on runs again.
+	const next = last.next ?? last.stage;
+
+	return next === "end" ? [] : [next, ...stagesAfter(next, aTry.blueprint)];
 }
 
 // A step without an end ran until now, or until the last sign of life of a try that is over.
@@ -179,8 +174,10 @@ export function outcomeOf(step: Step, aTry: Try): Outcome {
 		return { text: "Failed", tone: "bad", icon: "failed" };
 	}
 
-	if (step.stage === "review" && step.next === "implement") {
-		return { text: "Sent back to implement", tone: "warn", icon: "handed_back" };
+	if (isSentBack(step, aTry)) {
+		const text = `Sent back to ${stageName(step.next).toLowerCase()}`;
+
+		return { text, tone: "warn", icon: "handed_back" };
 	}
 
 	if (step.next === "end" && step === aTry.steps.at(-1) && aTry.splitInto.length > 0) {
@@ -188,7 +185,7 @@ export function outcomeOf(step: Step, aTry: Try): Outcome {
 	}
 
 	if (step.next === "end") {
-		return ["triage", "architect"].includes(step.stage)
+		return aTry.state === "needs_info"
 			? { text: "Needs an answer from you", tone: "warn", icon: "needs_info" }
 			: { text: "Finished", tone: "ok", icon: "done" };
 	}

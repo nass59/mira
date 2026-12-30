@@ -1,4 +1,5 @@
 import type { Try } from "@mira/contract/api";
+import { canSendBack, isSentBack } from "./blueprint.ts";
 import { type Cost, totalCost } from "./costs.ts";
 import { isIn, type Period, periodsOf, stepsIn } from "./periods.ts";
 import type { Task } from "./tasks.ts";
@@ -57,10 +58,10 @@ function resultsIn(tasks: Task[], period: Period): Results {
 		),
 		sentBack: shareOf(
 			tasks
-				.filter((task) => startsIn(period, reviewsOf(task)[0]))
+				.filter((task) => startsIn(period, stepsThatCanSendBack(task)[0]))
 				.map((task) => ({
 					task,
-					isHit: reviewsOf(task).some(({ next }) => next === "implement"),
+					isHit: task.tries.some((aTry) => aTry.steps.some((step) => isSentBack(step, aTry))),
 				})),
 		),
 		timeToDecide: timeToDecide(tasks, period),
@@ -77,8 +78,10 @@ const triesUntil = (task: Task, at: string) =>
 const startsIn = (period: Period, first: { startedAt: string } | undefined) =>
 	first !== undefined && isIn(period, first.startedAt);
 
-const reviewsOf = ({ tries }: Task) =>
-	tries.flatMap(({ steps }) => steps).filter(({ stage }) => stage === "review");
+const stepsThatCanSendBack = ({ tries }: Task) =>
+	tries.flatMap(({ steps, blueprint }) =>
+		steps.filter(({ stage }) => canSendBack(stage, blueprint)),
+	);
 
 // The factory may ask about a split too, but the split itself asked nothing.
 const asked = ({ state, splitInto }: Try) => state === "needs_info" && splitInto.length === 0;
