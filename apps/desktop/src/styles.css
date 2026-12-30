@@ -211,6 +211,12 @@
 		border-collapse: collapse;
 	}
 
+	/* Not `anywhere`, which lets a column get as narrow as one letter. A table that is too wide scrolls. */
+	.markdown table,
+	.markdown table code {
+		overflow-wrap: break-word;
+	}
+
 	.markdown :is(th, td) {
 		padding: 5px 10px;
 		border: 1px solid var(--ui-border);
