@@ -61,7 +61,7 @@ export function Projects({
 			<div className="relative">
 				<Listbox
 					aria-labelledby="projects"
-					className="grid w-auto auto-rows-fr gap-0.5 border-0 bg-transparent p-0"
+					className="grid w-auto grid-cols-1 auto-rows-fr gap-0.5 border-0 bg-transparent p-0"
 					value={project ?? ALL}
 					onValueChange={(value) =>
 						onProject(typeof value === "string" && value !== ALL ? value : null)

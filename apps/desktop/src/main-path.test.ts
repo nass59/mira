@@ -9,6 +9,9 @@ const BRANCH = "factory/7-a";
 // Wider than any pane, with nowhere to break.
 const LONG = `/var/${"folder/".repeat(60)}notes.ts`;
 
+// A project whose name is wider than the sidebar.
+const WIDE = "a-very-wide-name-for-one-project";
+
 const FILES = Array.from({ length: 300 }, (_, index) => ({
 	filename: index === 0 ? LONG.slice(1) : `src/${index}.ts`,
 	sha: `content-${index}`,
@@ -52,6 +55,7 @@ beforeAll(async () => {
 				branch: { number: 11, headRefName: BRANCH, state: "OPEN", closedAt: null },
 			},
 			"acme/notes": { open: [], pullRequests: [] },
+			[`acme/${WIDE}`]: { open: [], pullRequests: [] },
 		},
 		yours,
 		icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><rect width="1" height="1"/></svg>',
@@ -330,6 +334,21 @@ it("shows the image of a project in place of its letter, and moves nothing", asy
 			.locator("img[src^=data]")
 			.waitFor();
 	}
+}, 15_000);
+
+it("fits every project in the sidebar, however long its name", async () => {
+	const page = await mira.open();
+	const row = page.getByRole("option", { name: WIDE });
+
+	await row.waitFor();
+
+	const hidden = await row.evaluate((option) => {
+		const section = option.closest("section")!;
+
+		return section.scrollWidth - section.clientWidth;
+	});
+
+	expect(hidden).toBe(0);
 }, 15_000);
 
 it("keeps Merge next to the checks, above the description", async () => {

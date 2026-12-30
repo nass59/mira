@@ -154,7 +154,7 @@ export function Screens({
 				>
 					{/* The window has no title bar of its own, so its empty edges move it. */}
 					<div
-						className="grid h-dvh grid-cols-[220px_minmax(0,1fr)] gap-2 py-2 pr-2"
+						className="grid h-dvh grid-cols-[240px_minmax(0,1fr)] gap-2 py-2 pr-2"
 						data-tauri-drag-region
 					>
 						<Sidebar
