@@ -1,104 +1,80 @@
-import { type RefObject, useLayoutEffect, useRef } from "react";
-import { project } from "./iso.tsx";
-import { type PlaceName, type Rooms, TRUCK, YOU } from "./map.ts";
+import { Box3, MathUtils, type PerspectiveCamera, type Vector3 } from "three";
+import { at } from "./pieces.ts";
 
-type View = { x: number; y: number; w: number; h: number };
+// Where the camera is: what it looks at, how far from it, and from which side and height, in radians.
+export type Eye = { at: Vector3; far: number; turn: number; up: number };
 
-const WHOLE: View = { x: -134, y: -134, w: 1040, h: 556 };
-export const WHOLE_VIEW_BOX = `${WHOLE.x} ${WHOLE.y} ${WHOLE.w} ${WHOLE.h}`;
+// A little from the left, so the machines show two sides.
+export const TURN = -0.62;
+const UP = 0.62;
+const UP_CLOSE = 0.55;
 
-// Tall enough for the walls and the robots' words.
-const MIN_HEIGHT = 190;
+// How much air is left around: a station keeps its neighbours in view.
+const AIR = { floor: 1.08, machine: 1.14, station: 1.9 };
 
-type Aim = { x: number; y: number; w: number };
+export type View = keyof typeof AIR;
 
-// Undefined for a room that is no longer there, such as after another project is chosen.
-function aimAt(rooms: Rooms, place: PlaceName): Aim | undefined {
-	switch (place) {
-		case "queue":
-			return { x: 50, y: 70, w: 230 };
-		case "you":
-			return { x: YOU.x + 60, y: 80, w: 280 };
-		case "truck":
-			return { x: TRUCK.x + 62, y: 80, w: 280 };
-		default: {
-			const room = rooms.find(({ name }) => name === place);
+function axesOf(turn: number, up: number) {
+	const toEye = at(Math.sin(turn) * Math.cos(up), Math.sin(up), Math.cos(turn) * Math.cos(up));
+	const right = at(Math.cos(turn), 0, -Math.sin(turn));
 
-			return room && { x: room.x + room.w / 2, y: 36, w: room.w * 1.15 + 60 };
-		}
-	}
+	return { toEye, right, above: toEye.clone().cross(right) };
 }
 
-export function viewOf(rooms: Rooms, place: PlaceName | null, ratio: number): View {
-	const aim = place === null ? undefined : aimAt(rooms, place);
+// The nearest place from which every point shows.
+// O(n) in points, about 20 for each machine, each time you look elsewhere.
+export function eyeFor(points: Vector3[], view: View, turn: number, lens: PerspectiveCamera): Eye {
+	const up = view === "station" ? UP_CLOSE : UP;
+	const { toEye, right, above } = axesOf(turn, up);
+	const tall = Math.tan(MathUtils.degToRad(lens.fov / 2));
+	const wide = tall * lens.aspect;
+	const middle = new Box3().setFromPoints(points).getCenter(at(0, 0, 0));
+	let far = 0;
 
-	if (aim === undefined) {
-		return WHOLE;
-	}
+	// What is nearer looks bigger, so the middle moves a little each time. Six times is plenty.
+	for (let round = 0; round < 6; round += 1) {
+		const seen = points.map((point) => {
+			const from = point.clone().sub(middle);
 
-	const { x, y, w } = aim;
-	const [cx, cy] = project([x, y, 34]);
-	const height = Math.max(MIN_HEIGHT, w * ratio);
-	const width = height / ratio;
-
-	return { x: cx - width / 2, y: cy - height / 2, w: width, h: height };
-}
-
-// Glides to a place, or to the whole island. It writes to the SVG itself: a frame of React for each step would be slow.
-export function useCamera(
-	ref: RefObject<SVGSVGElement | null>,
-	rooms: Rooms,
-	place: PlaceName | null,
-) {
-	const view = useRef(WHOLE);
-
-	useLayoutEffect(() => {
-		const svg = ref.current;
-
-		if (svg === null) {
-			return;
-		}
-
-		const isStill = matchMedia("(prefers-reduced-motion: reduce)").matches;
-		let frame = 0;
-
-		function glide(node: SVGSVGElement) {
-			const to = viewOf(rooms, place, node.clientHeight / node.clientWidth || 0.5);
-			const next = isStill ? to : stepTo(view.current, to);
-
-			view.current = next;
-			show(node, next);
-			frame = next === to ? 0 : requestAnimationFrame(() => glide(node));
-		}
-
-		const resized = new ResizeObserver(() => {
-			cancelAnimationFrame(frame);
-			glide(svg);
+			return { x: from.dot(right), y: from.dot(above), z: from.dot(toEye) };
 		});
 
-		// Calls back once at the start too.
-		resized.observe(svg);
+		far = Math.max(
+			...seen.map(({ x, y, z }) => Math.max(Math.abs(x) / wide, Math.abs(y) / tall) + z),
+		);
 
-		return () => {
-			resized.disconnect();
-			cancelAnimationFrame(frame);
-		};
-	}, [ref, rooms, place]);
+		const xs = seen.map(({ x, z }) => x / (far - z));
+		const ys = seen.map(({ y, z }) => y / (far - z));
+		const centre = (values: number[]) => (Math.min(...values) + Math.max(...values)) / 2;
+
+		middle.addScaledVector(right, centre(xs) * far).addScaledVector(above, centre(ys) * far);
+	}
+
+	return { at: middle, far: far * AIR[view], turn, up };
 }
 
-function stepTo(from: View, to: View): View {
-	const near = (["x", "y", "w", "h"] as const).every((key) => Math.abs(to[key] - from[key]) < 0.2);
-	const step = (key: keyof View) => from[key] + (to[key] - from[key]) * 0.11;
+// Goes a part of the way, and says whether it is still under way.
+export function follow(eye: Eye, wanted: Eye, share: number): boolean {
+	eye.at.lerp(wanted.at, share);
+	eye.far += (wanted.far - eye.far) * share;
+	eye.turn += (wanted.turn - eye.turn) * share;
+	eye.up += (wanted.up - eye.up) * share;
 
-	return near ? to : { x: step("x"), y: step("y"), w: step("w"), h: step("h") };
+	const away =
+		eye.at.distanceTo(wanted.at) +
+		Math.abs(eye.far - wanted.far) +
+		(Math.abs(eye.turn - wanted.turn) + Math.abs(eye.up - wanted.up)) * eye.far;
+
+	if (away > 0.02) {
+		return true;
+	}
+
+	Object.assign(eye, wanted, { at: wanted.at.clone() });
+
+	return false;
 }
 
-function show(svg: SVGSVGElement, { x, y, w, h }: View) {
-	svg.setAttribute("viewBox", `${x} ${y} ${w} ${h}`);
-
-	// Words keep about their size on screen, however close the camera or small the window.
-	const size = 0.98 / Math.min(svg.clientWidth / w, svg.clientHeight / h);
-
-	svg.style.setProperty("--say", `${Math.min(1.15, size * 1.15)}`);
-	svg.style.setProperty("--label", `${Math.min(1.35, size)}`);
+export function placeLens(lens: PerspectiveCamera, { at: middle, far, turn, up }: Eye): void {
+	lens.position.copy(middle).addScaledVector(axesOf(turn, up).toEye, far);
+	lens.lookAt(middle);
 }

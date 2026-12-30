@@ -6,8 +6,7 @@ import { ROW } from "./list-rows.tsx";
 import { Panes } from "./panes.tsx";
 import type { Screen } from "./screen-icon.tsx";
 import { TITLE } from "./task-story.tsx";
-import { skyAt } from "./world/sky.ts";
-import { SCENE, WORLD, WORLD_TOP } from "./world/world.tsx";
+import { PICTURE, WORLD, WORLD_TOP } from "./world/world.tsx";
 
 // How long the logs wait for GitHub before they show alone.
 const WAIT_MS = 2_000;
@@ -36,11 +35,11 @@ export function useOpening(snapshot: Snapshot | undefined): boolean {
 }
 
 // The screen to come, without anything it doesn't know yet.
-export function Opening({ screen, now }: { screen: Screen; now: number }) {
+export function Opening({ screen }: { screen: Screen }) {
 	return (
 		<>
 			<Announced />
-			{screen === "world" ? <WorldToCome now={now} /> : <ListToCome screen={screen} />}
+			{screen === "world" ? <WorldToCome /> : <ListToCome screen={screen} />}
 		</>
 	);
 }
@@ -143,19 +142,16 @@ function HistoryToCome() {
 	);
 }
 
-// Only the sky: what stands below it depends on the tasks.
-function WorldToCome({ now }: { now: number }) {
+// Only the dark floor: what stands on it depends on the tasks.
+function WorldToCome() {
 	return (
-		<div className={WORLD} data-full="island" inert>
+		<div className={WORLD} data-full="world" inert>
 			<header className={WORLD_TOP}>
 				<h1>
 					<Bar className="w-48" />
 				</h1>
-				<p>
-					<Bar className="w-80" />
-				</p>
 			</header>
-			<div className={SCENE} data-sky={skyAt(now).name} />
+			<div className={PICTURE} />
 		</div>
 	);
 }

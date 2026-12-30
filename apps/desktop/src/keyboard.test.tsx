@@ -171,9 +171,11 @@ describe("the keyboard", () => {
 	it("decides on a task that covers World too", () => {
 		pressCommand("2");
 
-		const crate = document.querySelector('main [aria-label*="Task 1"]');
+		const row = [...document.querySelectorAll<HTMLElement>("main button")].find(
+			({ textContent }) => textContent === "Task 1",
+		);
 
-		act(() => void crate?.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+		act(() => row?.click());
 
 		expect(document.querySelector('[role="dialog"][data-open]')).not.toBeNull();
 

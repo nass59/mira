@@ -1,286 +1,469 @@
-import type { QueuedIssue, Step, Try, TryDetail } from "@mira/contract/api";
-import type { Log } from "@mira/contract/factory-log";
-import { detailFrom } from "@mira/core/detail";
-import { DAY_MS } from "@mira/core/moment";
-import { isRunning, keyOf, tasksOf } from "@mira/core/tasks";
-import { duration } from "../format.ts";
-import { titleOf } from "../task-button.tsx";
-import { describe, liveOf, RESULTS, stageName, waitsSince } from "../task-view.ts";
 import {
-	CRATE,
-	type PlaceName,
-	type Room,
-	type RoomName,
-	type Rooms,
-	type Spot,
-	spotAt,
-	spotIn,
-} from "./map.ts";
+	Box3,
+	Color,
+	DirectionalLight,
+	HalfFloatType,
+	type Material,
+	MathUtils,
+	Mesh,
+	NeutralToneMapping,
+	PCFShadowMap,
+	PerspectiveCamera,
+	PlaneGeometry,
+	PointLight,
+	Raycaster,
+	Scene,
+	ShadowMaterial,
+	Vector2,
+	Vector3,
+	WebGLRenderer,
+	WebGLRenderTarget,
+} from "three";
+import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
+import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
+import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
+import { type Eye, eyeFor, follow, placeLens, TURN } from "./camera.ts";
+import type { Floor, Pace } from "./floor.ts";
+import { placeMachines, type Point } from "./layout.ts";
+import { buildMachine, createHalo, type MachineParts, type Paint, type Target } from "./machine.ts";
+import { at, disposeOf } from "./pieces.ts";
+import { COLOURS, createMaterials, mirror, studio } from "./steel.ts";
+import { createTraffic, type Traffic } from "./traffic.ts";
 
-// "idle" without a try, "quiet" when its agent has done nothing for a while, "stuck" when it can't go on.
-export type Mood = "idle" | "work" | "quiet" | "stuck";
+// What you look at: all machines, one, or one of its stations.
+export type Look = { project: string | null; station: string | null };
 
-export type Crate = {
-	// One per issue: a new try is the same crate.
-	key: string;
-	project: string;
-	issue: string;
-	place: PlaceName;
-	spot: Spot;
-	label: string;
-	isOpen: boolean;
-	pieces: number;
-	// The result of its latest checks.
-	seal: "ok" | "bad" | null;
-	// On its way back from review.
-	isBack: boolean;
+export type WorldScene = {
+	show: (floor: Floor, pace: Pace, paintOf: (project: string) => Paint) => void;
+	look: (next: Look) => void;
+	// What is under a point of the window.
+	under: (x: number, y: number) => Target | undefined;
+	// Turns the camera around by some more, in radians.
+	turn: (angle: number) => void;
+	dispose: () => void;
 };
 
-export type Worker = { room: RoomName; bench: number; mood: Mood; skills: string[]; says: string };
+type Unit = { key: string; parts: MachineParts; traffic: Traffic };
 
-export type Boards = Record<"triage" | "implement" | "review", string[]>;
+const SUN = 2;
+const FILL = 0.8;
+const ENVIRONMENT = 1.15;
+const LAMP = 3.5;
+// Changing their number would build every material again, so there are always as many.
+const LAMPS = 8;
+// Between two pictures while only robots and drones move, which makes about 30 a second.
+const WORK_PAUSE_MS = 20;
 
-export type Scene = {
-	rooms: Rooms;
-	crates: Crate[];
-	// One per bench, busy or not.
-	workers: Worker[];
-	boards: Boards;
-	// Spent in the 24 hours before.
-	costs: Record<RoomName, number>;
-};
+// Draws World on `canvas`, and keeps each child of `labels` over the place that its `data-place` names. Throws when
+// this Mac can't draw in 3D.
+export function createScene(canvas: HTMLCanvasElement, labels: HTMLElement): WorldScene {
+	const renderer = new WebGLRenderer({ canvas, antialias: true });
+	const scene = new Scene();
+	const lens = new PerspectiveCamera(26, 1, 1, 800);
+	const materials = createMaterials();
+	const shared = new Set<Material>(Object.values(materials));
+	const halo = createHalo();
+	const environment = studio(renderer);
+	const lights = createLights(scene);
+	const composer = composerOf(renderer, scene, lens);
+	const still = matchMedia("(prefers-reduced-motion: reduce)");
+	const eye: Eye = { at: at(0, 0, 0), far: 60, turn: TURN, up: 0.62 };
+	let wanted: Eye = eye;
+	let units: Unit[] = [];
+	let looking: Look = { project: null, station: null };
+	let turned = 0;
+	let isOn = true;
+	let power = 1;
+	let isPlaced = false;
+	let shown = "";
 
-export const PIECES = 6;
+	scene.background = new Color(COLOURS.back);
+	scene.environment = environment;
 
-const WRITES: ReadonlySet<string> = new Set(["Write", "Edit"]);
+	function aim(): void {
+		const unit = units.find(({ parts }) => parts.project === looking.project);
+		const station = unit?.parts.cornersOf.get(looking.station ?? "");
+		const all = units.flatMap(({ parts }) => parts.corners);
 
-export const isRecent = (at: string | null, moment: number) =>
-	at !== null && Date.parse(at) <= moment && Date.parse(at) > moment - DAY_MS;
+		if (all.length === 0) {
+			return;
+		}
 
-// What stands where on the island. `tries`, `queue` and `logs` hold what was known at `moment`.
-// O(n) in events of the last day, on every tick of the clock: about 700 on a busy one.
-export function sceneAt(
-	rooms: Rooms,
-	tries: Try[],
-	queue: QueuedIssue[],
-	logs: Log[],
-	moment: number,
-): Scene {
-	const details = new Map(logs.map((log) => [log.id, detailFrom(log.events)]));
-	const latest = tasksOf(tries).map((task) => task.latest);
-	const atWork = [
-		...latest.filter(isRunning),
-		// Last, so one that waits for CI never takes the bench of one that works.
-		...latest.filter((aTry) => aTry.state === "ci"),
-	];
-	const crateOf = (aTry: Try, place: PlaceName, spot: Spot, where: string): Crate => ({
-		key: keyOf(aTry),
-		project: aTry.project,
-		issue: aTry.issue,
-		place,
-		spot,
-		label: `#${aTry.issue} ${titleOf(aTry)}: ${where}`,
-		...contentOf(details.get(aTry.id), place),
-		isBack: place === "implement" && aTry.steps.at(-2)?.stage === "review",
-	});
-	const seats = rooms.flatMap((room) =>
-		atWork
-			.filter((aTry) => roomOf(rooms, aTry.steps.at(-1)) === room.name)
-			.map((aTry, index) => ({
-				room,
-				bench: room.benches[index],
-				aTry,
-				spot: spotAt(room, index),
-			})),
-	);
-	const byEnd = (a: Try, b: Try) =>
-		Date.parse(a.decidedAt ?? a.endedAt ?? "") - Date.parse(b.decidedAt ?? b.endedAt ?? "");
-	const merged = latest.filter(
-		(aTry) => aTry.state === "merged" && isRecent(aTry.decidedAt, moment),
-	);
+		const view = station !== undefined ? "station" : unit !== undefined ? "machine" : "floor";
 
-	return {
-		rooms,
-		crates: [
-			...queue.map((issue, index) => waiting(issue, index)),
-			...seats.map(({ room, aTry, spot }) => crateOf(aTry, room.name, spot, stageName(room.name))),
-			...latest
-				.filter((aTry) => aTry.needsYou)
-				.sort((a, b) => waitsSince(a) - waitsSince(b))
-				.map((aTry, index) =>
-					crateOf(aTry, "you", spotIn("you", index), RESULTS[aTry.state].label),
-				),
-			...merged
-				.sort(byEnd)
-				.map((aTry, index) => crateOf(aTry, "truck", spotIn("truck", index), "Merged")),
-		].sort((a, b) => depth(a.spot) - depth(b.spot)),
-		workers: rooms.flatMap((room) =>
-			room.benches.map((bench) =>
-				workerAt(room, bench, seats.find((seat) => seat.bench === bench)?.aTry, moment),
-			),
-		),
-		boards: boardsOf(tries, details, seats),
-		costs: costsOf(rooms, tries, moment),
-	};
-}
+		wanted = eyeFor(station ?? unit?.parts.corners ?? all, view, TURN + turned, lens);
 
-// What is nearer is drawn later.
-const depth = ({ x, y, z }: Spot) => (x + CRATE / 2) * 0.47 + (y + CRATE / 2) * 0.88 + z * 0.2;
+		// It starts where it should be, and flies from then on.
+		if (!isPlaced || still.matches) {
+			Object.assign(eye, wanted, { at: wanted.at.clone() });
+			isPlaced = true;
+		}
 
-// ponytail: any other stage of a Blueprint works in Implement. Give it its own room once a project has one.
-function roomOf(rooms: Rooms, step: Step | undefined): RoomName {
-	const stage = step === undefined ? "triage" : step.stage;
-
-	return rooms.find((room) => room.name === stage)?.name ?? "implement";
-}
-
-const waiting = (issue: QueuedIssue, index: number): Crate => ({
-	key: keyOf(issue),
-	project: issue.project,
-	issue: issue.issue,
-	place: "queue",
-	spot: spotIn("queue", index),
-	label: `#${issue.issue} ${issue.title}: Up next, on GitHub`,
-	isOpen: false,
-	pieces: 0,
-	seal: null,
-	isBack: false,
-});
-
-// A crate gets a piece for each file its agent writes or edits.
-function contentOf(detail: TryDetail | undefined, place: PlaceName) {
-	const steps = detail?.steps ?? [];
-	const isOpen = ["triage", "architect", "implement"].includes(place);
-	const checks = steps.filter((step) => step.checks.length > 0).at(-1)?.checks;
-	const writes = steps.flatMap((step) => step.actions).filter(({ tool }) => WRITES.has(tool));
-	const result = checks?.every((check) => check.ok) ? ("ok" as const) : ("bad" as const);
-
-	return {
-		isOpen,
-		pieces: Math.min(PIECES, writes.length),
-		seal: isOpen || checks === undefined ? null : result,
-	};
-}
-
-function workerAt(room: Room, bench: number, aTry: Try | undefined, moment: number): Worker {
-	if (aTry === undefined) {
-		return { room: room.name, bench, mood: "idle", skills: [], says: "" };
+		wake();
 	}
 
-	const step = aTry.steps.at(-1);
-	const skills = [...new Set([...(step?.skills ?? []), ...(step?.givenSkills ?? [])])];
+	function remove({ parts, traffic }: Unit): void {
+		traffic.dispose();
+		scene.remove(parts.group, traffic.group);
+		disposeOf(parts.group, shared);
+		disposeOf(traffic.group, shared);
 
-	return { room: room.name, bench, skills, ...moodOf(aTry, moment) };
-}
-
-// Fits over a robot; the rows under the island say the rest.
-const BRIEF: Record<string, string> = {
-	"In the browser": "Browsing",
-	"Opening skill": "Learning",
-	"Looking for a tool": "Searching",
-	"Moving to the next step": "Moving on",
-};
-
-function moodOf(aTry: Try, moment: number): Pick<Worker, "mood" | "says"> {
-	if (aTry.state === "ci") {
-		return { mood: "work", says: "CI running" };
+		for (const target of parts.targets) {
+			target.geometry.dispose();
+		}
 	}
 
-	if (aTry.state !== "working") {
-		return { mood: "stuck", says: RESULTS[aTry.state].label };
+	// It is called on every tick of the clock, but draws only when something changed.
+	function show(floor: Floor, pace: Pace, paintOf: (project: string) => Paint): void {
+		const { machines } = floor;
+		const next = JSON.stringify([
+			machines,
+			floor.isOn,
+			pace,
+			machines.map(({ project }) => paintOf(project)),
+		]);
+
+		if (next === shown) {
+			return;
+		}
+
+		shown = next;
+
+		const places = placeMachines(floor.machines.map(({ layout }) => layout.area));
+		const old = new Map(units.map((unit) => [unit.key, unit]));
+
+		units = floor.machines.map((machine, index) => {
+			const place: Point = places[index] ?? { x: 0, z: 0 };
+			const paint = paintOf(machine.project);
+			const { stations, belts } = machine.layout;
+			// A machine is built again only when something about its shape changes.
+			const key = JSON.stringify([machine.project, place, paint, stations, belts]);
+			const known = old.get(key);
+
+			if (known !== undefined) {
+				old.delete(key);
+
+				return known;
+			}
+
+			const parts = buildMachine(machine, place, paint, materials, halo);
+			const traffic = createTraffic(parts, paint.colour, () => still.matches);
+
+			scene.add(parts.group, traffic.group);
+
+			return { key, parts, traffic };
+		});
+
+		const isChanged = old.size > 0 || !isPlaced || units.length !== lights.count;
+
+		for (const unit of old.values()) {
+			remove(unit);
+		}
+
+		for (const [index, { parts, traffic }] of units.entries()) {
+			const machine = floor.machines[index];
+
+			if (machine !== undefined) {
+				parts.show(machine);
+				traffic.show(machine, floor.isOn, pace);
+			}
+		}
+
+		isOn = floor.isOn;
+		lights.count = units.length;
+		lights.shineAt(units.flatMap(({ parts }) => parts.lamps()));
+
+		if (isChanged) {
+			lights.cover(units.flatMap(({ parts }) => parts.corners));
+			aim();
+		}
+
+		wake();
 	}
 
-	const { tone, label } = liveOf(aTry, moment);
+	function resize(): void {
+		const { clientWidth: width, clientHeight: height } = canvas;
 
-	if (tone === "work") {
-		return { mood: "work", says: (BRIEF[label] ?? label).slice(0, 12) };
+		if (width === 0 || height === 0) {
+			return;
+		}
+
+		renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+		renderer.setSize(width, height, false);
+		composer.setPixelRatio(renderer.getPixelRatio());
+		composer.setSize(width, height);
+		lens.aspect = width / height;
+		lens.updateProjectionMatrix();
+		aim();
+		// Its new size emptied the picture, and the next frame would come too late.
+		draw(0, false);
 	}
 
-	const step = aTry.steps.at(-1);
-	const last = step?.endedAt ?? step?.lastAction?.at ?? step?.startedAt ?? aTry.startedAt;
+	let last = 0;
+	let time = 0;
+	// The next picture, if one is to come.
+	let frame = 0;
+	let pause: ReturnType<typeof setTimeout> | undefined;
+	let isInView = true;
 
-	return { mood: "quiet", says: `Silent ${duration(moment - Date.parse(last))}` };
-}
+	// Draws soon, and goes on for as long as something moves. Nothing is drawn while nobody can see it.
+	function wake(): void {
+		clearTimeout(pause);
 
-// Where an agent did something last. Null when nothing runs.
-export function busiestRoom(rooms: Rooms, tries: Try[]): RoomName | null {
-	const lastSign = ({ steps, startedAt }: Try) =>
-		Date.parse(steps.at(-1)?.lastAction?.at ?? steps.at(-1)?.startedAt ?? startedAt);
-	const [busiest] = tries.filter(isRunning).sort((a, b) => lastSign(b) - lastSign(a));
+		if (frame === 0 && isInView && !document.hidden) {
+			frame = requestAnimationFrame(tick);
+		}
+	}
 
-	return busiest === undefined ? null : roomOf(rooms, busiest.steps.at(-1));
-}
+	function tick(now: number): void {
+		// After a pause, things go on from where they were.
+		const passed = MathUtils.clamp((now - last) / 1_000, 0, 0.05);
 
-type Seat = { room: Room; aTry: Try };
+		last = now;
+		frame = 0;
 
-// What triage and review said last, and what is being done in implement.
-function boardsOf(tries: Try[], details: ReadonlyMap<string, TryDetail>, seats: Seat[]): Boards {
-	const said = (stage: RoomName) =>
-		tries
-			.flatMap(({ id, issue, steps }) =>
-				steps.map(({ stage: of, endedAt }, index) => ({
-					of,
-					endedAt: Date.parse(endedAt ?? ""),
-					text: `#${issue} ${plain(details.get(id)?.steps[index]?.report ?? "")}`,
-					hasReport: Boolean(details.get(id)?.steps[index]?.report),
-				})),
-			)
-			.filter(({ of, hasReport }) => of === stage && hasReport)
-			.sort((a, b) => a.endedAt - b.endedAt)
-			.at(-1)?.text ?? "";
-	const actions = seats
-		.filter(({ room }) => room.name === "implement")
-		.flatMap(({ aTry }) =>
-			(details.get(aTry.id)?.steps.at(-1)?.actions ?? []).map((action) => ({
-				at: action.at,
-				text: `#${aTry.issue} ${describe(action).label} ${withoutFolders(describe(action).detail)}`,
-			})),
-		)
-		.sort((a, b) => a.at.localeCompare(b.at))
-		.slice(-5);
+		if (!isInView || document.hidden) {
+			return;
+		}
 
-	return {
-		triage: wrap(said("triage"), 18, 7),
-		implement: actions.map(({ text }) => text.slice(0, 27)),
-		review: wrap(said("review"), 22, 6),
-	};
-}
+		const isAlive = isOn && !still.matches && units.some(({ parts }) => parts.isAtWork());
 
-// Reports are Markdown, and a board only has room for words.
-const plain = (markdown: string) =>
-	markdown
-		.replace(/[*_`#>|]+/g, "")
-		.replace(/\s+/g, " ")
-		.trim();
+		if (draw(passed, isAlive)) {
+			wake();
+		} else if (isAlive) {
+			pause = setTimeout(wake, WORK_PAUSE_MS);
+		}
+	}
 
-const withoutFolders = (text: string) => text.replace(/\S*\/(?=\S)/g, "");
+	// Says whether something is still on its way.
+	function draw(seconds: number, isAlive: boolean): boolean {
+		if (units.length === 0) {
+			return false;
+		}
 
-export function wrap(text: string, columns: number, rows: number): string[] {
-	const lines: string[] = [];
+		const isStill = still.matches;
+		const passed = isStill ? 0 : seconds;
+		const wantedPower = isOn ? 1 : 0;
+		let isMoving = false;
 
-	for (const word of text.split(" ").filter(Boolean)) {
-		const joined = `${lines.at(-1) ?? ""} ${word}`.trim();
+		time += passed;
+		power += (wantedPower - power) * (isStill ? 1 : 1 - Math.exp(-3 * passed));
 
-		if (lines.length > 0 && joined.length <= columns) {
-			lines[lines.length - 1] = joined;
-		} else if (lines.length < rows) {
-			lines.push(word.slice(0, columns));
+		if (Math.abs(wantedPower - power) < 0.005) {
+			power = wantedPower;
 		} else {
-			break;
+			isMoving = true;
 		}
+
+		lights.dim(power);
+		scene.environmentIntensity = ENVIRONMENT * (0.12 + power * 0.88);
+
+		for (const { parts, traffic } of units) {
+			const isGlowing = parts.tick(time, passed, power, isStill);
+			const isBusy = traffic.tick(time, passed, isAlive);
+
+			isMoving ||= isGlowing || isBusy;
+		}
+
+		const isFlying = follow(eye, wanted, isStill ? 1 : 1 - Math.exp(-3.4 * passed));
+
+		placeLens(lens, eye);
+		composer.render();
+		placeLabels(labels, units, lens, canvas);
+
+		return isMoving || isFlying;
 	}
 
-	return lines;
+	const resizes = new ResizeObserver(resize);
+	const views = new IntersectionObserver((entries) => {
+		isInView = entries.at(-1)?.isIntersecting ?? true;
+		wake();
+	});
+
+	resize();
+	resizes.observe(canvas);
+	views.observe(canvas);
+	document.addEventListener("visibilitychange", wake);
+	still.addEventListener("change", wake);
+
+	const ray = new Raycaster();
+
+	return {
+		show,
+		look(next) {
+			const isSame = next.project === looking.project && next.station === looking.station;
+
+			looking = next;
+
+			if (!isSame) {
+				turned = 0;
+				aim();
+			}
+		},
+		turn(angle) {
+			turned = MathUtils.clamp(turned + angle, -1.1, 1.1);
+			aim();
+		},
+		under(x, y) {
+			const { left, top, width, height } = canvas.getBoundingClientRect();
+			const point = new Vector2(((x - left) / width) * 2 - 1, 1 - ((y - top) / height) * 2);
+			const targets = units.flatMap(({ parts, traffic }) => [
+				...parts.targets,
+				...traffic.targets(),
+			]);
+
+			ray.setFromCamera(point, lens);
+
+			// Safe: only `Target`s are put on these meshes.
+			const hits = ray
+				.intersectObjects(targets, false)
+				.map(({ object }) => object.userData as Target);
+
+			return bestOf(hits, looking);
+		},
+		dispose() {
+			cancelAnimationFrame(frame);
+			clearTimeout(pause);
+			resizes.disconnect();
+			views.disconnect();
+			document.removeEventListener("visibilitychange", wake);
+			still.removeEventListener("change", wake);
+
+			for (const unit of units) {
+				remove(unit);
+			}
+
+			disposeOf(scene, new Set());
+			composer.dispose();
+			environment.dispose();
+			halo.dispose();
+
+			for (const material of shared) {
+				material.dispose();
+			}
+
+			renderer.dispose();
+			// The window can only have a few of them, and frees one by itself much later.
+			renderer.forceContextLoss();
+		},
+	};
 }
 
-function costsOf(rooms: Rooms, tries: Try[], moment: number): Scene["costs"] {
-	const costs = { triage: 0, architect: 0, implement: 0, review: 0, pr: 0 };
+// From all of them, a click means the machine. On one, what it is about wins: a crate, then its station.
+function bestOf(hits: Target[], { project }: Look): Target | undefined {
+	const mine = hits.filter((hit) => hit.project === project);
 
-	for (const step of tries.flatMap((aTry) => aTry.steps)) {
-		if (isRecent(step.endedAt, moment)) {
-			costs[roomOf(rooms, step)] += step.costUsd ?? 0;
+	return (
+		mine.find(({ crate }) => crate !== undefined) ??
+		mine.find(({ station }) => station !== undefined) ??
+		hits[0]
+	);
+}
+
+function composerOf(
+	renderer: WebGLRenderer,
+	scene: Scene,
+	lens: PerspectiveCamera,
+): EffectComposer {
+	const target = new WebGLRenderTarget(4, 4, { type: HalfFloatType, samples: 4 });
+	const composer = new EffectComposer(renderer, target);
+
+	renderer.shadowMap.enabled = true;
+	renderer.shadowMap.type = PCFShadowMap;
+	renderer.toneMapping = NeutralToneMapping;
+	composer.addPass(new RenderPass(scene, lens));
+	composer.addPass(new UnrealBloomPass(new Vector2(4, 4), 0.34, 0.35, 1));
+	composer.addPass(new OutputPass());
+
+	return composer;
+}
+
+// The floor, and all light but the one things reflect.
+function createLights(scene: Scene) {
+	const sun = new DirectionalLight("#ffffff", SUN);
+	// From the front, so that the sides are not black.
+	const fill = new DirectionalLight("#dfe6ff", FILL);
+	const lamps = Array.from({ length: LAMPS }, () => new PointLight(COLOURS.running, 0, 7, 1.6));
+	const floor = mirror();
+	const shade = new Mesh(
+		new PlaneGeometry(600, 600).rotateX(-Math.PI / 2),
+		new ShadowMaterial({ opacity: 0.5 }),
+	);
+
+	sun.castShadow = true;
+	sun.shadow.mapSize.set(4_096, 4_096);
+	sun.shadow.radius = 6;
+	sun.shadow.normalBias = 0.06;
+	fill.position.set(-14, 7, 26);
+	shade.position.y = 0.02;
+	shade.receiveShadow = true;
+	scene.add(sun, sun.target, fill, ...lamps, floor, shade);
+
+	return {
+		count: 0,
+		// Makes the sun's shadows fall on all of these.
+		cover(points: Vector3[]) {
+			const all = new Box3().setFromPoints(points);
+			const middle = all.getCenter(at(0, 0, 0));
+			const reach = all.getSize(at(0, 0, 0)).length() / 2 + 2;
+
+			sun.target.position.copy(middle);
+			sun.position.copy(middle).add(at(-16, 34, 20).setLength(reach + 20));
+			Object.assign(sun.shadow.camera, {
+				left: -reach,
+				right: reach,
+				top: reach,
+				bottom: -reach,
+				near: 1,
+				far: 2 * reach + 40,
+			});
+			sun.shadow.camera.updateProjectionMatrix();
+		},
+		dim(power: number) {
+			sun.intensity = SUN * (0.05 + power * 0.95);
+			fill.intensity = FILL * (0.08 + power * 0.92);
+		},
+		shineAt(places: { place: Vector3; colour: string }[]) {
+			for (const [index, lamp] of lamps.entries()) {
+				const next = places[index];
+
+				lamp.intensity = next === undefined ? 0 : LAMP;
+
+				if (next !== undefined) {
+					lamp.position.copy(next.place);
+					lamp.color.set(next.colour);
+				}
+			}
+		},
+	};
+}
+
+export const placeKey = (project: string, place: string) => `${project} ${place}`;
+
+function placeLabels(
+	labels: HTMLElement,
+	units: Unit[],
+	lens: PerspectiveCamera,
+	{ clientWidth, clientHeight }: HTMLCanvasElement,
+): void {
+	const places = new Map(
+		units.flatMap(({ parts }) =>
+			[...parts.labels].map(([name, place]) => [placeKey(parts.project, name), place] as const),
+		),
+	);
+
+	for (const label of labels.children) {
+		const place =
+			label instanceof HTMLElement ? places.get(label.dataset["place"] ?? "") : undefined;
+
+		if (place !== undefined && label instanceof HTMLElement) {
+			const { x, y } = place.clone().project(lens);
+			const left = (((x + 1) / 2) * clientWidth).toFixed(1);
+			const top = (((1 - y) / 2) * clientHeight).toFixed(1);
+
+			label.style.transform = `translate(${left}px, ${top}px) translate(-50%, -100%)`;
+			label.style.visibility = "visible";
 		}
 	}
-
-	return costs;
 }

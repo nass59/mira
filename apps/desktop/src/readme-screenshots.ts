@@ -10,7 +10,7 @@ const OUT = join(import.meta.dirname, "../../../docs/images/readme");
 const SIZE = { width: 1360, height: 800 };
 const SCREENS = ["Home", "World", "History"];
 
-// World's light follows the clock, so the window is where it is about 14:00 now. No time zone is further than +14.
+// So that today's tasks all started today, the window is where it is about 14:00 now. No time zone is further than +14.
 function afternoonZone(now: number): string {
 	const offset = 14 - new Date(now).getUTCHours();
 

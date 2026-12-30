@@ -22,7 +22,7 @@ import { asleepOf } from "./snoozes.ts";
 import { Sidebar } from "./sidebar.tsx";
 import { TaskStory } from "./task-story.tsx";
 import { projectColours } from "./world/colours.ts";
-import { Worlds } from "./world-3d/worlds.tsx";
+import { World } from "./world/world.tsx";
 
 type Props = {
 	// Undefined until the core runs.
@@ -42,7 +42,7 @@ type Props = {
 const MAIN = [
 	"grid auto-rows-max content-start gap-3.5 overflow-y-auto rounded-2xl border border-line bg-page px-7 pt-6 pb-8",
 	"*:w-full [&>:not([data-full])]:max-w-[1180px]",
-	"has-[>[data-full]]:flex has-[>[data-full]]:flex-col has-[>[data-full=island]]:pb-4",
+	"has-[>[data-full]]:flex has-[>[data-full]]:flex-col has-[>[data-full=world]]:pb-4",
 	"panes:gap-2 panes:overflow-hidden panes:rounded-none panes:border-0 panes:bg-transparent panes:p-0",
 ].join(" ");
 
@@ -183,7 +183,7 @@ export function Screens({
 							{snapshot === undefined ? (
 								// Without a core, nothing is to come.
 								status === "stopped" ? null : (
-									<Opening screen={screen} now={now} />
+									<Opening screen={screen} />
 								)
 							) : (
 								<CrashGuard heading={<h1>This screen hit a problem</h1>}>
@@ -276,7 +276,7 @@ function Shown({
 	onProject,
 	...all
 }: ShownProps) {
-	// Kept between ticks of the clock: World reads the last day's logs again when this object changes.
+	// Kept between ticks of the clock.
 	const snapshot = useMemo(
 		() =>
 			project === null && hidden.length === 0
@@ -301,9 +301,8 @@ function Shown({
 			);
 		case "world":
 			return (
-				<Worlds
+				<World
 					core={core}
-					shown={snapshot}
 					snapshot={all.snapshot}
 					hidden={hidden}
 					tasks={tasks}

@@ -3,7 +3,6 @@ import { DAY_MS } from "@mira/core/moment";
 import { isRunning } from "@mira/core/tasks";
 import { useEffect, useState } from "react";
 import { endOf } from "../task-view.ts";
-import { isRecent } from "./scene.ts";
 
 const TICK_MS = 100;
 // How long a full day takes.
@@ -18,6 +17,9 @@ export type Span = {
 	end: number;
 	mergedAt: number | null;
 };
+
+const isRecent = (at: string | null, now: number) =>
+	at !== null && Date.parse(at) <= now && Date.parse(at) > now - DAY_MS;
 
 // When each try of the last 24 hours ran.
 export function spansOf(tries: Try[], now: number): Span[] {

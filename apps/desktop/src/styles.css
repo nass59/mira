@@ -71,7 +71,7 @@
 /* What is inside main when Home shows its two panes. */
 @custom-variant panes (&:has(> [data-full="panes"]));
 
-/* World's CSS and ui-sdk's parts read these too. What is always dark needs them again, as each follows the light or
+/* ui-sdk's parts read these too. What is always dark needs them again, as each follows the light or
    dark of where it is set. */
 :root,
 .always-dark {

@@ -327,7 +327,7 @@ const placesOf = (page: Page) =>
 	page.evaluate(() => {
 		const list = document.querySelector('[aria-label="Tasks"]');
 		const parts = [
-			...document.querySelectorAll("aside > *, [data-full], [data-full] > *:not(ul)"),
+			...document.querySelectorAll("aside > *, [data-full], [data-full] > *:not(ul, [data-later])"),
 			...[list?.querySelector("header"), list?.querySelector("li")].filter((part) => part != null),
 		];
 

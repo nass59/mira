@@ -29,7 +29,7 @@ Six worlds were tried on the same made-up tasks: steel machines, a candy-coloure
 - **Positive:** any Blueprint gets a right picture, and a new project gets its machine without any work.
 - **Positive:** the SVG world goes away, with its hand-placed rooms.
 - **Negative:** one large dependency. The whole prototype, with three.js, is 0.7 MB.
-- **Negative:** 3D uses more battery. World draws only when something moves and it can be seen. The cost is not measured yet.
+- **Negative:** 3D uses more battery. World draws only when something moves and it can be seen. Measured on an M4 Max with eight machines, all of Mira takes about 7% of one core at rest, 35% with work running, and 1% hidden.
 - **Negative:** a canvas says nothing to a screen reader, so the rows under it must carry everything.
 - **Negative:** a light Mira gets one dark screen.
 - **Follow-ups:** the factory logs its Blueprint. The release build's security rules (CSP) must be checked, since only a development build was tried.

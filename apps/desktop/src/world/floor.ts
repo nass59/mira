@@ -1,6 +1,8 @@
 import type { QueuedIssue, Snapshot, Try } from "@mira/contract/api";
+import type { Log } from "@mira/contract/factory-log";
 import { newestBlueprint, withStagesOf } from "@mira/core/blueprint";
-import { keyOf, tasksOf } from "@mira/core/tasks";
+import { triesAt } from "@mira/core/moment";
+import { keyOf, type Task, tasksOf } from "@mira/core/tasks";
 import { isGoing } from "../home-list.tsx";
 import { costOn, dailyLimits, RESULTS, startedOn, waitsSince } from "../task-view.ts";
 import { type Layout, layOut, QUEUE, TRAY } from "./layout.ts";
@@ -9,6 +11,7 @@ import { type Layout, layOut, QUEUE, TRAY } from "./layout.ts";
 export type Crate = {
 	key: string;
 	issue: string;
+	title: string | null;
 	// `QUEUE`, `TRAY`, or the name of a station.
 	place: string;
 	// Its number among those at the same place.
@@ -33,7 +36,15 @@ export type Machine = {
 	isAtLimit: boolean;
 };
 
-export type Floor = { machines: Machine[]; isOn: boolean };
+// How crates get to their places: as it happens, faster in a replay that plays, or at once when you go to a moment.
+export type Pace = "live" | "playing" | "sought";
+
+export type Floor = {
+	machines: Machine[];
+	isOn: boolean;
+	// Every task as it was then, by its key.
+	tasks: ReadonlyMap<string, Task>;
+};
 
 type Facts = {
 	// Of all projects, also the hidden ones: a day's limit counts them.
@@ -41,50 +52,66 @@ type Facts = {
 	hidden: string[];
 	// The keys of what is snoozed.
 	asleep: ReadonlySet<string>;
+	// Or the moment of a replay.
 	now: number;
+	// The last day's logs, only in a replay.
+	past?: Log[] | undefined;
 };
 
 // What stands where in World. Every project the factory worked on has a machine, oldest first, unless it is hidden.
 // O(projects × tries), a few of the first and some hundreds of the second, on every tick of the clock.
-export function floorAt({ snapshot, hidden, asleep, now }: Facts): Floor {
-	const { tries, queue, projects, factoryOn } = snapshot;
+export function floorAt({ snapshot, hidden, asleep, now, past }: Facts): Floor {
+	const { projects } = snapshot;
+	const tries = past === undefined ? snapshot.tries : triesAt(past, snapshot.tries, now);
+	// GitHub only says what is labelled now.
+	const queue = past === undefined ? snapshot.queue : [];
+	const replayed = new Set(past?.map(({ id }) => id));
 	const spent = costOn(tries, now);
 	const started = startedOn(tries, now);
 
 	const machines = projects
 		.filter((name) => !hidden.includes(name))
 		.flatMap((project) => {
-			const mine = tries.filter((aTry) => aTry.project === project);
-			const blueprint = newestBlueprint(mine);
+			const ofProject = (aTry: Try) => aTry.project === project;
+			// A replay keeps the machines of now, so none comes, goes or changes shape while you watch.
+			const known = snapshot.tries.filter(ofProject);
+			const blueprint = newestBlueprint(known);
 
 			// The factory never worked on it.
 			if (blueprint === undefined) {
 				return [];
 			}
 
-			const tasks = tasksOf(mine).map(({ latest }) => latest);
-			const going = tasks.filter((aTry) => isGoing({ latest: aTry }));
-			const waiting = tasks
+			const latest = tasksOf(tries.filter(ofProject)).map((task) => task.latest);
+			const going = latest.filter((aTry) => isGoing({ latest: aTry }));
+			const waiting = latest
 				.filter((aTry) => aTry.needsYou && !asleep.has(keyOf(aTry)))
 				.sort((a, b) => waitsSince(a) - waitsSince(b));
+			// Any of these can be on screen at some moment of the replay.
+			const watched = known.filter((aTry) => replayed.has(aTry.id));
 			const limits = dailyLimits(tries, project);
 
 			return [
 				{
 					project,
-					layout: layOut(withStagesOf(blueprint, [...going, ...waiting])),
+					layout: layOut(withStagesOf(blueprint, [...watched, ...going, ...waiting])),
 					crates: numbered([
 						...queue.filter((issue) => issue.project === project).map(upNext),
 						...going.map(atStation),
 						...waiting.map(inTray),
 					]),
-					merged: new Set(tasks.filter(({ state }) => state === "merged").map(keyOf)),
+					merged: new Set(latest.filter(({ state }) => state === "merged").map(keyOf)),
 					isAtLimit: limits !== undefined && (spent >= limits.usd || started >= limits.tries),
 				},
 			];
 		});
 
-	return { machines, isOn: factoryOn };
+	return {
+		machines,
+		// Mira doesn't know when the factory was off.
+		isOn: snapshot.factoryOn || past !== undefined,
+		tasks: new Map(tasksOf(tries).map((task) => [task.key, task])),
+	};
 }
 
 type Placed = Omit<Crate, "slot">;
@@ -92,6 +119,7 @@ type Placed = Omit<Crate, "slot">;
 const upNext = (issue: QueuedIssue): Placed => ({
 	key: keyOf(issue),
 	issue: issue.issue,
+	title: issue.title,
 	place: QUEUE,
 	trail: [],
 	isGoing: false,
@@ -103,6 +131,7 @@ function atStation(aTry: Try): Placed {
 	return {
 		key: keyOf(aTry),
 		issue: aTry.issue,
+		title: aTry.title,
 		// It just started, so no stage has it yet.
 		place: aTry.steps.at(-1)?.stage ?? QUEUE,
 		trail: trailOf(aTry),
@@ -115,6 +144,7 @@ function atStation(aTry: Try): Placed {
 const inTray = (aTry: Try): Placed => ({
 	key: keyOf(aTry),
 	issue: aTry.issue,
+	title: aTry.title,
 	place: TRAY,
 	trail: trailOf(aTry),
 	isGoing: false,
