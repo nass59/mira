@@ -22,7 +22,7 @@ import { asleepOf } from "./snoozes.ts";
 import { Sidebar } from "./sidebar.tsx";
 import { TaskStory } from "./task-story.tsx";
 import { projectColours } from "./world/colours.ts";
-import { World } from "./world/world.tsx";
+import { Worlds } from "./world-3d/worlds.tsx";
 
 type Props = {
 	// Undefined until the core runs.
@@ -200,6 +200,7 @@ export function Screens({
 											hidden={hidden}
 											now={now}
 											onOpen={setOpened}
+											onProject={setProject}
 										/>
 									) : (
 										<ProjectPage
@@ -259,6 +260,7 @@ type ShownProps = {
 	hidden: string[];
 	now: number;
 	onOpen: (key: string) => void;
+	onProject: (project: string | null) => void;
 };
 
 function Shown({
@@ -271,6 +273,7 @@ function Shown({
 	colours,
 	now,
 	onOpen,
+	onProject,
 	...all
 }: ShownProps) {
 	// Kept between ticks of the clock: World reads the last day's logs again when this object changes.
@@ -297,7 +300,20 @@ function Shown({
 				/>
 			);
 		case "world":
-			return <World core={core} snapshot={snapshot} colours={colours} now={now} onOpen={onOpen} />;
+			return (
+				<Worlds
+					core={core}
+					shown={snapshot}
+					snapshot={all.snapshot}
+					hidden={hidden}
+					tasks={tasks}
+					project={project}
+					onProject={onProject}
+					colours={colours}
+					now={now}
+					onOpen={onOpen}
+				/>
+			);
 		case "history":
 			return (
 				<History

@@ -71,8 +71,10 @@
 /* What is inside main when Home shows its two panes. */
 @custom-variant panes (&:has(> [data-full="panes"]));
 
-/* World's CSS and ui-sdk's parts read these too. */
-:root {
+/* World's CSS and ui-sdk's parts read these too. What is always dark needs them again, as each follows the light or
+   dark of where it is set. */
+:root,
+.always-dark {
 	--canvas: light-dark(#e9e7e3, #070708);
 	--page: light-dark(#ffffff, #141416);
 	--raised: light-dark(#ffffff, #232327);
@@ -121,6 +123,11 @@
 		14px/1.45 system-ui,
 		sans-serif;
 	font-variant-numeric: tabular-nums;
+}
+
+/* World in 3D, also when Mira is light. */
+.always-dark {
+	color-scheme: dark;
 }
 
 /* In this layer, after ui-sdk's look, so these win over it and utilities win over both. */
