@@ -9,6 +9,8 @@ import {
 	type Closed,
 	closedSchema,
 	descriptionSchema,
+	type Icon,
+	iconSchema,
 	type Merge,
 	type Merged,
 	mergedSchema,
@@ -39,6 +41,10 @@ export async function fetchDetail(core: Handshake, id: string): Promise<TryDetai
 
 export async function fetchAbout(core: Handshake, project: string): Promise<About> {
 	return aboutSchema.parse(await get(core, `/projects/${project}`));
+}
+
+export async function fetchIcon(core: Handshake, project: string): Promise<Icon> {
+	return iconSchema.parse(await get(core, `/icons/${project}`));
 }
 
 export async function fetchChanges(

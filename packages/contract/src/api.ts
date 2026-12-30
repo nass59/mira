@@ -307,6 +307,13 @@ export const aboutSchema = z.object({
 		.nullable(),
 });
 
+// A project's own image, ready to draw. Null when it has none.
+export const iconSchema = z
+	.string()
+	.regex(/^data:image\/(png|svg\+xml|x-icon);base64,[\w+/=]+$/)
+	.nullable();
+
+export type Icon = z.infer<typeof iconSchema>;
 export type About = z.infer<typeof aboutSchema>;
 export type Reviews = z.infer<typeof reviewsSchema>;
 export type Checks = z.infer<typeof checksSchema>;

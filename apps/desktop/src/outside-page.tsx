@@ -15,7 +15,7 @@ import { Reviews } from "./reviews.tsx";
 import { SnoozeButton } from "./snooze.tsx";
 import { outsideAskOf } from "./snoozes.ts";
 import { StateIcon } from "./state-icon.tsx";
-import { Swatch } from "./swatch.tsx";
+import { ProjectIcon } from "./project-icon.tsx";
 import { PageTop, TITLE } from "./task-story.tsx";
 import { TONES } from "./tones.ts";
 
@@ -80,8 +80,8 @@ export function OutsidePage({ core, work, colour = "project-other", now, onNext 
 				</p>
 				<h1 className={TITLE}>{title}</h1>
 				<p className="flex flex-wrap gap-x-4 gap-y-0.5 text-soft">
-					<span className="inline-flex items-center gap-1.5">
-						<Swatch colour={colour} />
+					<span className="inline-flex items-center gap-2 pl-1.75">
+						<ProjectIcon project={project} colour={colour} />
 						{projectName(project)}
 					</span>
 					{issues.map((issue) => (
@@ -132,8 +132,8 @@ export function GonePage({ of, colour = "project-other", isSure }: GoneProps) {
 				</p>
 				<h1 className={TITLE}>{title}</h1>
 				<p className="flex flex-wrap gap-x-4 gap-y-0.5 text-soft">
-					<span className="inline-flex items-center gap-1.5">
-						<Swatch colour={colour} />
+					<span className="inline-flex items-center gap-2 pl-1.75">
+						<ProjectIcon project={project} colour={colour} />
 						{projectName(project)}
 					</span>
 					<span>{OUTSIDE}</span>

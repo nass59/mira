@@ -2,6 +2,7 @@ import { Listbox, ListboxItem } from "@ui-sdk/react/listbox";
 import { useRef } from "react";
 import { flushSync } from "react-dom";
 import { projectName } from "./format.ts";
+import { ProjectIcon } from "./project-icon.tsx";
 import { Swatch } from "./swatch.tsx";
 
 type Props = {
@@ -60,7 +61,7 @@ export function Projects({
 			<div className="relative">
 				<Listbox
 					aria-labelledby="projects"
-					className="grid w-auto auto-rows-fr gap-0.5 border-0 bg-transparent p-0"
+					className="grid w-auto grid-cols-1 auto-rows-fr gap-0.5 border-0 bg-transparent p-0"
 					value={project ?? ALL}
 					onValueChange={(value) =>
 						onProject(typeof value === "string" && value !== ALL ? value : null)
@@ -117,9 +118,7 @@ export function Projects({
 									className={`${ITEM} w-full`}
 									onClick={() => thenFocus(() => onShow(name), '[aria-selected="true"]')}
 								>
-									<span className="mx-[3.5px] flex-none">
-										<Swatch colour={colours.get(name)} />
-									</span>
+									<ProjectIcon project={name} colour={colours.get(name)} />
 									<span className="min-w-0 truncate">{projectName(name)}</span>{" "}
 									<WaitingThere count={waitingIn(name)} />{" "}
 									<span className="ml-auto text-xs font-normal">Show</span>
@@ -180,9 +179,13 @@ function ProjectItem({ value, label, colour, waiting = 0 }: ProjectItemProps) {
 			className={`${ITEM} not-first:pr-14 data-selected:font-[650] data-selected:text-ink`}
 			aria-label={waiting === 0 ? label : `${label}, ${waiting} waiting`}
 		>
-			<span className="mx-[3.5px] flex-none">
-				<Swatch colour={colour} />
-			</span>
+			{value === ALL ? (
+				<span className="mx-[3.5px] flex-none">
+					<Swatch />
+				</span>
+			) : (
+				<ProjectIcon project={value} colour={colour} />
+			)}
 			<span className="min-w-0 truncate">{label}</span>
 			{waiting === 0 ? null : <span className="ml-auto text-xs font-normal">{waiting}</span>}
 		</ListboxItem>

@@ -9,6 +9,9 @@ const BRANCH = "factory/7-a";
 // Wider than any pane, with nowhere to break.
 const LONG = `/var/${"folder/".repeat(60)}notes.ts`;
 
+// A project whose name is wider than the sidebar.
+const WIDE = "a-very-wide-name-for-one-project";
+
 const FILES = Array.from({ length: 300 }, (_, index) => ({
 	filename: index === 0 ? LONG.slice(1) : `src/${index}.ts`,
 	sha: `content-${index}`,
@@ -52,8 +55,10 @@ beforeAll(async () => {
 				branch: { number: 11, headRefName: BRANCH, state: "OPEN", closedAt: null },
 			},
 			"acme/notes": { open: [], pullRequests: [] },
+			[`acme/${WIDE}`]: { open: [], pullRequests: [] },
 		},
 		yours,
+		icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><rect width="1" height="1"/></svg>',
 		description: `<!-- Say why -->\n${LONG}\n\n| a |\n|---|\n| \`${LONG}\` |`,
 		readme: `# Notes\n\n<p align="center"><img src="https://example.com/a.png" alt="A shop"></p>\n\n[Docs](docs/a.md)\n\n| Station | Workflow | What it may do |\n|---|---|---|\n| Intake | \`intake.yml\` | ${"Open one issue for each new item. ".repeat(9)} |\n\n${LONG}\n\n\`\`\`\n${LONG}\n\`\`\``,
 	});
@@ -290,6 +295,61 @@ const placesOf = (page: Page) =>
 			return { x, y, height: part.matches("header") ? height : null };
 		});
 	});
+
+it("shows the image of a project in place of its letter, and moves nothing", async () => {
+	const page = await mira.open();
+	const row = page.getByRole("option", { name: "shop" });
+	const parts = () =>
+		row.evaluate((option) =>
+			[option, ...option.children].map((part) => JSON.stringify(part.getBoundingClientRect())),
+		);
+	let answer = () => {};
+
+	const isAnswered = new Promise<void>((resolve) => {
+		answer = resolve;
+	});
+
+	await page.route(/\/icons\//, async (route) => {
+		await isAnswered;
+		await route.continue();
+	});
+	await page.reload();
+	await row.locator("[data-letters=S]").waitFor();
+
+	const before = await parts();
+
+	answer();
+	await row.locator("img").waitFor();
+
+	expect(await row.locator("img").evaluate((image: HTMLImageElement) => image.decode())).toBe(
+		undefined,
+	);
+	expect(await parts()).toEqual(before);
+
+	// Beside its name in what you open too.
+	for (const title of ["Sort notes", "Pull request 12"]) {
+		await page.getByRole("button", { name: title }).click();
+		await page
+			.getByRole("region", { name: /^Opened / })
+			.locator("img[src^=data]")
+			.waitFor();
+	}
+}, 15_000);
+
+it("fits every project in the sidebar, however long its name", async () => {
+	const page = await mira.open();
+	const row = page.getByRole("option", { name: WIDE });
+
+	await row.waitFor();
+
+	const hidden = await row.evaluate((option) => {
+		const section = option.closest("section")!;
+
+		return section.scrollWidth - section.clientWidth;
+	});
+
+	expect(hidden).toBe(0);
+}, 15_000);
 
 it("keeps Merge next to the checks, above the description", async () => {
 	const page = await mira.open();

@@ -15,6 +15,7 @@ import {
 	openPreviews,
 	openReviews,
 } from "./github.ts";
+import { openIcons } from "./icons.ts";
 import { openMerges } from "./merges.ts";
 import { openRevisions } from "./revisions.ts";
 import { createHandler } from "./server.ts";
@@ -35,6 +36,7 @@ const handler = createHandler({
 	allowedOrigins: ALLOWED_ORIGINS,
 	logs,
 	about: openAbout(callGitHub),
+	icon: openIcons(callGitHub),
 	changes: openChanges((path) => callGitHub([path])),
 	previews: openPreviews(),
 	checks: openChecks(callGitHub),

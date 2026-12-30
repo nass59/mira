@@ -24,7 +24,7 @@ import { SnoozeButton } from "./snooze.tsx";
 import { askOf } from "./snoozes.ts";
 import { PartOf, SplitInto } from "./split.tsx";
 import { StateIcon } from "./state-icon.tsx";
-import { Swatch } from "./swatch.tsx";
+import { ProjectIcon } from "./project-icon.tsx";
 import { titleOf } from "./task-button.tsx";
 import { CostCard, RiskCard } from "./task-cards.tsx";
 import { type Details, Tries } from "./task-steps.tsx";
@@ -191,8 +191,8 @@ export function TaskPage({
 				<Standing latest={task.latest} now={now} />
 				{heading}
 				<p className="flex flex-wrap gap-x-4 gap-y-0.5 text-soft">
-					<span className="inline-flex items-center gap-1.5">
-						<Swatch colour={colour} />
+					<span className="inline-flex items-center gap-2 pl-1.75">
+						<ProjectIcon project={task.project} colour={colour} />
 						{projectName(task.project)}
 					</span>
 					<OtherLink task={task} />
