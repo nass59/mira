@@ -55,6 +55,7 @@ beforeAll(async () => {
 		},
 		yours,
 		description: `<!-- Say why -->\n${LONG}\n\n| a |\n|---|\n| \`${LONG}\` |`,
+		readme: `# Notes\n\n<p align="center"><img src="https://example.com/a.png" alt="A shop"></p>\n\n[Docs](docs/a.md)\n\n${LONG}\n\n\`\`\`\n${LONG}\n\`\`\``,
 	});
 }, 60_000);
 
@@ -331,6 +332,28 @@ it.each(["Sort notes", "Search notes", "Pull request 12"])(
 	},
 	15_000,
 );
+
+it("opens a project's page from the sidebar, which loads nothing by itself", async () => {
+	const page = await mira.open();
+	const asked: string[] = [];
+
+	page.on("request", (request) => asked.push(request.url()));
+	await page.getByRole("button", { name: "About shop" }).click();
+
+	const main = page.getByRole("main");
+	const docs = main.getByRole("link", { name: "Docs" });
+
+	expect(await docs.getAttribute("href")).toBe("https://github.com/acme/shop/blob/HEAD/docs/a.md");
+	await main.getByText("Image: A shop").waitFor();
+	expect(asked.filter((url) => url.includes("example.com"))).toEqual([]);
+	expect(await main.evaluate((pane) => pane.scrollWidth - pane.clientWidth)).toBe(0);
+
+	await main.getByRole("button", { name: "Sort notes" }).click();
+	await page
+		.getByRole("region", { name: "Opened task" })
+		.getByRole("link", { name: "Review PR #11" })
+		.waitFor();
+}, 15_000);
 
 function writeFactoryLogs(): void {
 	const ts = new Date().toISOString();

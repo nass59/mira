@@ -49,6 +49,8 @@ export type FakeGitHub = {
 	yours: FakePullRequest[];
 	// Of every pull request.
 	description?: string;
+	// Of every project. Without one, GitHub says that there is none.
+	readme?: string;
 };
 
 export type TestWindow = {
@@ -110,7 +112,10 @@ export async function startTestWindow(home: string, github: FakeGitHub): Promise
 }
 
 // First in the core's PATH, so the real gh is never run.
-function writeFakeGh(home: string, { projects, yours, description = "" }: FakeGitHub): void {
+function writeFakeGh(
+	home: string,
+	{ projects, yours, description = "", readme }: FakeGitHub,
+): void {
 	const answers = join(home, "github");
 	const now = new Date().toISOString();
 	const owned = (nameWithOwner: string) => ({ nameWithOwner, createdAt: now, pushedAt: now });
@@ -207,13 +212,41 @@ function writeFakeGh(home: string, { projects, yours, description = "" }: FakeGi
 		join(answers, "reviews.json"),
 		JSON.stringify({ data: { repository: { pullRequest: NO_REVIEWS } } }),
 	);
+	writeFileSync(join(answers, "about.json"), JSON.stringify({ data: { repository: ABOUT } }));
+	writeFileSync(
+		join(answers, "readme.json"),
+		JSON.stringify({
+			path: "README.md",
+			content: Buffer.from(readme ?? "").toString("base64"),
+			encoding: "base64",
+		}),
+	);
 	writeFileSync(join(answers, "yours.json"), JSON.stringify({ data: { viewer } }));
 	writeFileSync(
 		join(home, "bin/gh"),
-		`#!/bin/sh\ncase "$*" in *mergeStateStatus*) cat "${answers}/merge.json";; *reviewThreads*) cat "${answers}/reviews.json";; *contexts*) cat "${answers}/checks.json";; *"{ body }"*) cat "${answers}/description.json";; *viewer*) cat "${answers}/yours.json";; ${previewCases.join(" ")} ${cases.join(" ")} ${changes.join(" ")} *) exit 1;; esac\n`,
+		`#!/bin/sh\ncase "$*" in */readme) ${readme === undefined ? `echo "gh: Not Found (HTTP 404)" >&2; exit 1` : `cat "${answers}/readme.json"`};; *languages*) cat "${answers}/about.json";; *mergeStateStatus*) cat "${answers}/merge.json";; *reviewThreads*) cat "${answers}/reviews.json";; *contexts*) cat "${answers}/checks.json";; *"{ body }"*) cat "${answers}/description.json";; *viewer*) cat "${answers}/yours.json";; ${previewCases.join(" ")} ${cases.join(" ")} ${changes.join(" ")} *) exit 1;; esac\n`,
 		{ mode: 0o755 },
 	);
 }
+
+// What every project is.
+const ABOUT = {
+	description: "Notes for shops",
+	languages: { totalSize: 10, edges: [{ size: 10, node: { name: "TypeScript" } }] },
+	defaultBranchRef: {
+		target: {
+			history: {
+				nodes: [
+					{
+						messageHeadline: "Print notes",
+						committedDate: "2026-01-15T10:00:00Z",
+						url: "https://github.com/acme/shop/commit/a",
+					},
+				],
+			},
+		},
+	},
+};
 
 // Those of every pull request.
 const NO_REVIEWS = {

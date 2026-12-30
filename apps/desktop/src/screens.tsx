@@ -1,4 +1,4 @@
-import type { Snapshot } from "@mira/contract/api";
+import type { OutsideWork, Snapshot } from "@mira/contract/api";
 import type { Handshake } from "@mira/contract/handshake";
 import { type Task, tasksOf } from "@mira/core/tasks";
 import { useShortcut } from "@ui-sdk/react/shortcuts";
@@ -14,6 +14,7 @@ import { Notice } from "./notice.tsx";
 import { Opening } from "./opening.tsx";
 import { outsideKey } from "./outside-view.ts";
 import type { Preferences } from "./preferences.ts";
+import { ProjectPage } from "./project-page.tsx";
 import type { Screen } from "./screen-icon.tsx";
 import { SnoozesContext } from "./snooze.tsx";
 import { asleepOf } from "./snoozes.ts";
@@ -45,8 +46,8 @@ const MAIN = [
 ].join(" ");
 
 // `task` is the key of the one to start on, `announced` what a notification or ⌘K took you to, and `visit` counts
-// the times you went somewhere.
-type Place = { task?: string; announced?: Announced; visit: number };
+// the times you went somewhere. `about` is the project whose page covers the screen.
+type Place = { task?: string; announced?: Announced; about?: string; visit: number };
 
 export function Screens({
 	core,
@@ -60,7 +61,7 @@ export function Screens({
 }: Props) {
 	const snapshot = isOpening ? undefined : latest;
 	const { screen, project: chosen, hidden, snoozes } = preferences;
-	const [{ task: start, announced, visit }, setPlace] = useState<Place>({ visit: 0 });
+	const [{ task: start, announced, about: asked, visit }, setPlace] = useState<Place>({ visit: 0 });
 	const [opened, setOpened] = useState<string | null>(null);
 	const tries = snapshot?.tries ?? [];
 	// Kept between ticks of the clock: an opened task reads its logs again when its object changes.
@@ -72,14 +73,24 @@ export function Screens({
 	// One without a recent push leaves by itself, once the projects are known.
 	const isKnown = snapshot === undefined || projects.some((name) => name === chosen);
 	const project = isKnown ? chosen : null;
+	const about = projects.find((name) => name === asked && !hidden.includes(name));
 
 	function hide(name: string) {
 		onRemember({ hidden: [...hidden, name], project: name === project ? null : project });
 	}
 
 	function setScreen(next: Screen) {
-		if (next !== screen) {
+		if (next !== screen || about !== undefined) {
 			onRemember({ screen: next });
+			setPlace({ visit: visit + 1 });
+		}
+	}
+
+	// A filter on the screens, so it goes back to the one below a project's page.
+	function setProject(next: string | null) {
+		onRemember({ project: next });
+
+		if (about !== undefined) {
 			setPlace({ visit: visit + 1 });
 		}
 	}
@@ -111,6 +122,9 @@ export function Screens({
 		onRemember({ screen: "home", project: project === about.project ? project : null });
 		setPlace({ task: about.key, announced: about, visit: visit + 1 });
 	}
+
+	const goToOutside = (work: OutsideWork) =>
+		goToAnnounced({ key: outsideKey(work), project: work.project, title: work.title });
 
 	const onClicked = useEffectEvent(goToAnnounced);
 
@@ -144,9 +158,7 @@ export function Screens({
 						screen={screen}
 						onScreen={setScreen}
 						onTask={goToTask}
-						onOutside={(work) =>
-							goToAnnounced({ key: outsideKey(work), project: work.project, title: work.title })
-						}
+						onOutside={goToOutside}
 						tries={tries}
 						tasks={tasks}
 						projects={projects}
@@ -156,7 +168,9 @@ export function Screens({
 						onShow={(name) => onRemember({ hidden: hidden.filter((other) => other !== name) })}
 						snapshot={snapshot}
 						project={project}
-						onProject={(next) => onRemember({ project: next })}
+						onProject={setProject}
+						about={about}
+						onAbout={(name) => setPlace({ about: name, visit: visit + 1 })}
 						colours={colours}
 						now={now}
 					/>
@@ -170,19 +184,33 @@ export function Screens({
 							)
 						) : (
 							<CrashGuard heading={<h1>This screen hit a problem</h1>}>
-								<Shown
-									screen={screen}
-									start={start}
-									announced={announced}
-									core={core}
-									colours={colours}
-									tasks={tasks}
-									snapshot={snapshot}
-									project={project}
-									hidden={hidden}
-									now={now}
-									onOpen={setOpened}
-								/>
+								{about === undefined ? (
+									<Shown
+										screen={screen}
+										start={start}
+										announced={announced}
+										core={core}
+										colours={colours}
+										tasks={tasks}
+										snapshot={snapshot}
+										project={project}
+										hidden={hidden}
+										now={now}
+										onOpen={setOpened}
+									/>
+								) : (
+									<ProjectPage
+										core={core}
+										project={about}
+										colour={colours.get(about)}
+										tasks={tasks}
+										snapshot={snapshot}
+										asleep={asleep}
+										now={now}
+										onTask={goToTask}
+										onOutside={goToOutside}
+									/>
+								)}
 							</CrashGuard>
 						)}
 					</main>

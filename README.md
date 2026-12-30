@@ -93,7 +93,7 @@ open apps/desktop/src-tauri/target/release/bundle/macos/Mira.app
 
 To keep it, move `Mira.app` to your Applications folder. Mira finds your projects in the factory's logs and on GitHub. If it can show nothing, a setup check opens with the command that fixes it. To open it at any time, click the factory's status at the bottom left.
 
-Closing the window hides Mira, so notifications go on. <kbd>⌘</kbd><kbd>Q</kbd> quits. To stop following a project, hide it with the eye beside its name.
+Closing the window hides Mira, so notifications go on. <kbd>⌘</kbd><kbd>Q</kbd> quits. The page icon beside a project's name shows what it is, what it cost lately and what waits for you there. To stop following a project, hide it with the eye next to that icon.
 
 ## Shortcuts
 

@@ -1,4 +1,6 @@
 import {
+	type About,
+	aboutSchema,
 	type Answer,
 	type Changes,
 	changesSchema,
@@ -33,6 +35,10 @@ export async function fetchSnapshot(core: Handshake): Promise<Snapshot> {
 
 export async function fetchDetail(core: Handshake, id: string): Promise<TryDetail> {
 	return tryDetailSchema.parse(await get(core, `/tries/${id}`));
+}
+
+export async function fetchAbout(core: Handshake, project: string): Promise<About> {
+	return aboutSchema.parse(await get(core, `/projects/${project}`));
 }
 
 export async function fetchChanges(

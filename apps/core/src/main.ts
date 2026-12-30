@@ -8,6 +8,7 @@ import { openCloses } from "./closes.ts";
 import { openFactoryLogs } from "./factory-logs.ts";
 import {
 	callGitHub,
+	openAbout,
 	openChecks,
 	openDescription,
 	openGitHub,
@@ -33,6 +34,7 @@ const handler = createHandler({
 	token,
 	allowedOrigins: ALLOWED_ORIGINS,
 	logs,
+	about: openAbout(callGitHub),
 	changes: openChanges((path) => callGitHub([path])),
 	previews: openPreviews(),
 	checks: openChecks(callGitHub),

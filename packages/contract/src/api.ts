@@ -280,6 +280,34 @@ export const reviewsSchema = z.object({
 	isPartial: z.boolean(),
 });
 
+// What GitHub says about a project, fetched only while its page is on screen.
+export const aboutSchema = z.object({
+	// Empty when it has none.
+	description: z.string(),
+	// The most used first, each with its share of the code, from 0 to 1.
+	languages: z.array(z.object({ name: z.string(), share: z.number() })),
+	// The latest on its main branch, newest first.
+	commits: z.array(
+		z.object({
+			title: z.string(),
+			at,
+			// Its place on GitHub.
+			url: z.url({ protocol: /^https$/ }),
+		}),
+	),
+	// Null when it has none.
+	readme: z
+		.object({
+			text: z.string(),
+			// Its place in the repository.
+			path: z.string(),
+			// Such as one in plain text.
+			isMarkdown: z.boolean(),
+		})
+		.nullable(),
+});
+
+export type About = z.infer<typeof aboutSchema>;
 export type Reviews = z.infer<typeof reviewsSchema>;
 export type Checks = z.infer<typeof checksSchema>;
 export type Previews = z.infer<typeof previewsSchema>;

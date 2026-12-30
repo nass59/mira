@@ -7,12 +7,13 @@ const REFRESH_MS = 30_000;
 
 type Fetch<T> = (core: Handshake, project: string, pullRequest: number) => Promise<T>;
 
-// What GitHub says about the pull request on screen, asked again and again. Give it the same `fetch` each time.
+// What GitHub says about the pull request or the project on screen, asked again and again. Give it the same `fetch` each time.
 export function useGitHub<T>(
 	fetch: Fetch<T>,
 	core: Handshake | undefined,
 	project: string,
-	pullRequest: number,
+	// Not used for what is about the project itself.
+	pullRequest = 0,
 ) {
 	const [answer, setAnswer] = useState<T>();
 	const [failed, setFailed] = useState(false);
