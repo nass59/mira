@@ -3,7 +3,7 @@ import { periodsOf } from "@mira/core/periods";
 import { type Measure, resultsOf } from "@mira/core/results";
 import { tasksOf } from "@mira/core/tasks";
 import { describe, expect, it } from "vite-plus/test";
-import { at, aTry, passed, step } from "./test-tries.ts";
+import { at, aTry, passed, step, withQa } from "./test-tries.ts";
 
 const DAY = 24 * 60;
 const now = Date.parse(at(30));
@@ -119,7 +119,7 @@ describe("the tasks that stopped to ask you", () => {
 	});
 });
 
-describe("the tasks sent back by review", () => {
+describe("the tasks sent back", () => {
 	it("are out of those that reached review, each counted once", () => {
 		const back = passed("review", -190, -180, 1, "implement");
 		const { current } = results(
@@ -128,6 +128,18 @@ describe("the tasks sent back by review", () => {
 			failed("3", { steps: [passed("triage", -400, -390, 1, "implement")] }),
 		);
 
+		expect(current.sentBack.value).toBe(1 / 2);
+	});
+
+	it("are those that any stage of their Blueprint sent back", () => {
+		const back = passed("qa", -190, -180, 1, "implement");
+		const { current } = results(
+			merged("1", { blueprint: withQa, steps: [back] }),
+			merged("2", { blueprint: withQa, steps: [passed("qa", -190, -180, 1, "review")] }),
+			failed("3", { blueprint: withQa, steps: [passed("implement", -400, -390, 1, "qa")] }),
+		);
+
+		expect(issuesOf(current.sentBack)).toEqual(["1", "2"]);
 		expect(current.sentBack.value).toBe(1 / 2);
 	});
 });

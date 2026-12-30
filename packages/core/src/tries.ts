@@ -1,5 +1,6 @@
-import type { Step, Try, TryState } from "@mira/contract/api";
+import type { Blueprint, Step, Try, TryState } from "@mira/contract/api";
 import type { FactoryEvent, Log } from "@mira/contract/factory-log";
+import { guessBlueprint } from "./blueprint.ts";
 
 type Opened = Extract<FactoryEvent, { type: "delivery.started" | "delivery.refused" }>;
 type Finished = Extract<FactoryEvent, { type: "delivery.finished" }>;
@@ -13,7 +14,7 @@ export const opens = (event: FactoryEvent): event is Opened =>
 export function triesFrom(logs: Log[], isAlive: (pid: number) => boolean): Try[] {
 	const openers = new Map<string, Try>();
 
-	return logs.flatMap(({ id, events }) => {
+	const tries = logs.flatMap(({ id, events }) => {
 		const opened = events.find(opens);
 
 		// Such as a lone gate.decided, whose Delivery was logged under another home folder.
@@ -32,6 +33,41 @@ export function triesFrom(logs: Log[], isAlive: (pid: number) => boolean): Try[]
 
 		return [followOpener(aTry, opener)];
 	});
+
+	return withGuesses(tries);
+}
+
+// The Blueprint of a try whose log does not say it, until `withGuesses`.
+const UNKNOWN: Blueprint = { isGuess: true, start: null, stages: [] };
+
+// Guesses one Blueprint per project, from all its tries whose log does not say it.
+// O(projects × tries), a few of the first.
+function withGuesses(tries: Try[]): Try[] {
+	const unknown = tries.filter(({ blueprint }) => blueprint.isGuess);
+	const guesses = new Map(
+		[...new Set(unknown.map(({ project }) => project))].map((name) => [
+			name,
+			guessBlueprint(unknown.filter(({ project }) => project === name)),
+		]),
+	);
+
+	return tries.map((aTry) =>
+		aTry.blueprint.isGuess ? { ...aTry, blueprint: guesses.get(aTry.project) ?? UNKNOWN } : aTry,
+	);
+}
+
+function blueprintOf(opened: Opened): Blueprint {
+	if (
+		opened.type === "delivery.refused" ||
+		opened.start === undefined ||
+		opened.stages === undefined
+	) {
+		return UNKNOWN;
+	}
+
+	const stages = opened.stages.map(({ name, to }) => ({ name, to: to.map(({ stage }) => stage) }));
+
+	return { isGuess: false, start: opened.start, stages };
 }
 
 const GAVE_UP: ReadonlySet<TryState> = new Set<TryState>(["interrupted", "handed_back", "failed"]);
@@ -82,6 +118,7 @@ function tryFrom(
 		splitInto: [],
 		needsYou: false,
 		dailyLimits: opened.type === "delivery.started" ? dailyLimitsOf(opened.caps) : null,
+		blueprint: blueprintOf(opened),
 		steps: [],
 	};
 

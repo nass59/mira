@@ -22,6 +22,16 @@ export const stepSchema = z.object({
 	givenSkills: z.array(z.string()),
 });
 
+// The stages a project's tasks can go through.
+const blueprintSchema = z.object({
+	// The log does not say it, so Mira guessed it from what the project's tries did.
+	isGuess: z.boolean(),
+	// Where a task starts by default. Null for a guess without any step to go by.
+	start: z.string().nullable(),
+	// In its own order, each with the stages it can go to, or "end".
+	stages: z.array(z.object({ name: z.string(), to: z.array(z.string()) })),
+});
+
 // How an open pull request stands on GitHub.
 export const pullRequestStates = [
 	"draft",
@@ -93,6 +103,8 @@ export const trySchema = z.object({
 	needsYou: z.boolean(),
 	// What its project allowed in a day when it started. Null when the log does not say.
 	dailyLimits: z.object({ usd: z.number(), tries: z.number() }).nullable(),
+	// The one it runs. A project's newest is that of its latest try whose log says it, or else the guess.
+	blueprint: blueprintSchema,
 	steps: z.array(stepSchema),
 });
 
@@ -349,6 +361,7 @@ export type ChangedFile = Changes["files"][number];
 export type Action = z.infer<typeof actionSchema>;
 export type TryDetail = z.infer<typeof tryDetailSchema>;
 export type StepDetail = TryDetail["steps"][number];
+export type Blueprint = z.infer<typeof blueprintSchema>;
 export type Step = z.infer<typeof stepSchema>;
 export type Try = z.infer<typeof trySchema>;
 export type QueuedIssue = z.infer<typeof queuedIssueSchema>;

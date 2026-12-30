@@ -118,8 +118,12 @@ const FIGURES: { name: string; read: (results: AllResults) => Shown }[] = [
 		read: ({ stoppedToAsk }) => shareShown(stoppedToAsk, { of: "started", hit: "Asked you" }),
 	},
 	{
-		name: "Sent back by review",
-		read: ({ sentBack }) => shareShown(sentBack, { of: "that reached review", hit: "Sent back" }),
+		name: "Sent back",
+		read: ({ sentBack }) =>
+			shareShown(sentBack, {
+				of: "that reached a stage that can send work back",
+				hit: "Sent back",
+			}),
 	},
 	{ name: "Your time to decide", read: ({ timeToDecide }) => timeShown(timeToDecide) },
 ];

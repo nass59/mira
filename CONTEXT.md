@@ -24,6 +24,10 @@ _Avoid_: Attempt, run, Delivery
 A try that updates the pull request an earlier try opened, instead of opening a new one.
 _Avoid_: Retry, rework
 
+**Sent back**:
+Said of work that goes to an earlier stage of its Blueprint, whichever stage sends it, such as from review to implement.
+_Avoid_: Bounced, rejected, returned
+
 **Split task**:
 A task whose issue was too big for one pull request, so the factory made smaller issues of it, each a task of its own once it starts. It asks nothing, unless the factory says that something is missing.
 _Avoid_: Epic, parent, needs an answer

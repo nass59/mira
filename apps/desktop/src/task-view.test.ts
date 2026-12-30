@@ -10,7 +10,7 @@ import {
 	timeOf,
 	toComeOf,
 } from "./task-view.ts";
-import { at, passed, step, aTry } from "./test-tries.ts";
+import { at, passed, step, aTry, withQa } from "./test-tries.ts";
 
 const now = (minute: number) => Date.parse(at(minute));
 
@@ -46,9 +46,17 @@ describe("the steps still to come", () => {
 		expect(toComeOf(aTry({ state: "paused", steps: [failed] }))).toEqual(["review", "pr"]);
 	});
 
-	it("are none for a try that is over, or a project's own stages", () => {
+	it("are those of a project's own Blueprint, and where it splits only those all its branches share", () => {
+		const own = (...steps: Step[]) => toComeOf(aTry({ blueprint: withQa, steps }));
+
+		expect(own(step("implement", 0))).toEqual(["qa", "review", "pr"]);
+		expect(own(step("plan", 0))).toEqual(["review", "pr"]);
+		expect(own(passed("review", 0, 1, 1, "qa"))).toEqual(["qa", "review", "pr"]);
+	});
+
+	it("are none for a try that is over, or that has reached its end", () => {
 		expect(toComeOf({ ...sentBack, state: "interrupted" })).toEqual([]);
-		expect(after(step("ping", 0))).toEqual([]);
+		expect(after(passed("pr", 0, 1, 0.1, "end"))).toEqual([]);
 	});
 });
 
@@ -86,13 +94,26 @@ describe("the step that explains how a try stands", () => {
 	});
 });
 
-it.each(["triage", "architect"])("says that %s needs an answer when it ends the try", (stage) => {
-	const asks = passed(stage, 0, 1, 0.25, "end");
+it.each([
+	{ stage: "qa", next: "implement", text: "Sent back to implement" },
+	{ stage: "review", next: "qa", text: "Sent back to qa" },
+	{ stage: "qa", next: "review", text: "Passed to review" },
+])("says $text for work that goes from $stage to $next", ({ stage, next, text }) => {
+	const shown = passed(stage, 0, 1, 1, next);
 
-	expect(outcomeOf(asks, aTry({ state: "needs_info", steps: [asks] })).text).toBe(
-		"Needs an answer from you",
-	);
+	expect(outcomeOf(shown, aTry({ blueprint: withQa, steps: [shown] })).text).toBe(text);
 });
+
+it.each(["triage", "architect", "qa"])(
+	"says that %s needs an answer when it ends the try",
+	(stage) => {
+		const asks = passed(stage, 0, 1, 0.25, "end");
+
+		expect(outcomeOf(asks, aTry({ state: "needs_info", steps: [asks] })).text).toBe(
+			"Needs an answer from you",
+		);
+	},
+);
 
 describe("what the agent is doing", () => {
 	const working = (tool: string, summary: string) =>

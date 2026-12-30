@@ -50,7 +50,7 @@ Each room is a step and each crate is an issue. Enter a room to read what its ag
 
 Every task is here, by day. The costs of the last 14 days are split by project and by step.
 
-Results say if the factory gets better: what a merged task costs, how many were merged in one try, how often it asked you or review sent the work back, and how long you took to decide. Each number is compared with the 14 days before, and opens the list of its tasks.
+Results say if the factory gets better: what a merged task costs, how many were merged in one try, how often it asked you or work was sent back, and how long you took to decide. Each number is compared with the 14 days before, and opens the list of its tasks.
 
 ## How it works with the factory
 

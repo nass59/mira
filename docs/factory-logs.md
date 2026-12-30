@@ -21,7 +21,7 @@ Each event has `ts`, an ISO 8601 time in UTC, and `type`. Fields marked `?` may 
 
 | `type` | Says | Fields |
 | --- | --- | --- |
-| `delivery.started` | A try starts | `project` (`owner/repo`), `ticket` (issue number, as text), `branch`, `pid?`, `caps?` (`dayUsd`, `deliveriesPerDay`) |
+| `delivery.started` | A try starts | `project` (`owner/repo`), `ticket` (issue number, as text), `branch`, `pid?`, `caps?` (`dayUsd`, `deliveriesPerDay`), `start?` (a stage), `stages?` (each `name`, `to`) |
 | `delivery.refused` | The factory did not take the issue | `project`, `ticket`, `branch`, `why?` |
 | `run.started` | A step starts | `stage`, `model?`, `skills?` (names) |
 | `run.activity` | The agent used a tool | `tool`, `summary` |
@@ -38,12 +38,14 @@ Each event has `ts`, an ISO 8601 time in UTC, and `type`. Fields marked `?` may 
 
 A log starts with `delivery.started` or `delivery.refused`: Mira shows no try without one. A try that has no end and whose `pid` no longer runs was cut short.
 
+`start` and `stages` are the shape of the Blueprint the try runs: the stage it starts at by default, and its stages in order. Each `to` lists where a stage can go next, as `{ "stage": "review" }`, and `end` is a possible one. Logs from before 2026-12-30 have neither, so Mira guesses one Blueprint per project from the steps of those tries.
+
 Tries with the same `branch` are about the same pull request. The first one opened it, and the others are change rounds.
 
 ## Example
 
 ```json
-{"ts":"2026-12-29T10:00:00.000Z","type":"delivery.started","project":"acme/shop","ticket":"7","branch":"factory/7-a","pid":4242}
+{"ts":"2026-12-29T10:00:00.000Z","type":"delivery.started","project":"acme/shop","ticket":"7","branch":"factory/7-a","pid":4242,"start":"implement","stages":[{"name":"implement","to":[{"stage":"pr"}]},{"name":"pr","to":[{"stage":"end"}]}]}
 {"ts":"2026-12-29T10:00:01.000Z","type":"run.started","stage":"implement"}
 {"ts":"2026-12-29T10:00:09.000Z","type":"run.activity","tool":"Read","summary":"src/notes.ts"}
 {"ts":"2026-12-29T10:08:00.000Z","type":"run.finished","costUsd":1.2,"next":"pr","summary":"Notes are sorted by date."}

@@ -41,7 +41,13 @@ export function triesAt(logs: Log[], live: Try[], moment: number): Try[] {
 
 			return then === undefined || !recent.has(aTry.id)
 				? aTry
-				: { ...then, title: aTry.title, state: stateThen(then, aTry) };
+				: {
+						...then,
+						title: aTry.title,
+						// A guess from the recent logs alone would know less.
+						blueprint: aTry.blueprint,
+						state: stateThen(then, aTry),
+					};
 		});
 	const latest = new Set(tasksOf(tries).map((task) => task.latest));
 
