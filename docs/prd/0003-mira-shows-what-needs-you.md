@@ -2,7 +2,7 @@
 
 | Status | Author | Last updated | Extends |
 | --- | --- | --- | --- |
-| Approved | Nassim Afrete, with Claude | 2026-12-28 | [PRD-0002](0002-mira-is-the-factory-view.md) |
+| Approved | Nassim Afrete, with Claude | 2026-12-30 | [PRD-0002](0002-mira-is-the-factory-view.md) |
 
 ## TL;DR
 
@@ -87,6 +87,7 @@ History lists every task of the visible projects, and nothing from outside the f
 
 - A project appears if the factory worked on it, or if you own it and it had a push in the last 30 days. One with your open pull request stays.
 - Each project has a page, opened from its row in the sidebar. It shows the description, languages, latest commits and README from GitHub, and from Mira what waits for you there, what its tasks cost and how many were merged, as in History. GitHub is asked for it only while the page is open. Choosing the project's name still filters the screens.
+- In a project the factory already worked on, that page also lists the open issues it never started. "Send to the factory" asks you to confirm, then adds the two labels that start a task. It warns when the issue already has a pull request, and says who wrote the issue when it was not you. Once GitHub confirms, the issue is in Up next.
 - You can hide a project. It leaves every screen, the Dock count and notifications, but `⌘K` still finds its tasks and your open pull requests there.
 - A collapsed "Hidden" group shows how many things wait there, so nothing disappears completely.
 - "Spent today" and "Tries today" still count hidden projects, because the factory's daily limit does.
@@ -116,7 +117,7 @@ History lists every task of the visible projects, and nothing from outside the f
 
 ## How it works
 
-Note that Mira only reads the factory's files. On GitHub it also sends your answer to a question or your request for changes, and merges or closes a pull request ([ADR-0023](../adr/0023-act-on-github-with-three-actions.md), [ADR-0024](../adr/0024-close-a-pull-request-from-mira.md)). Only the Preferences box is new storage.
+Note that Mira only reads the factory's files. On GitHub it also sends your answer to a question or your request for changes, merges or closes a pull request, and labels an issue for the factory ([ADR-0023](../adr/0023-act-on-github-with-three-actions.md), [ADR-0024](../adr/0024-close-a-pull-request-from-mira.md), [ADR-0025](../adr/0025-send-an-issue-to-the-factory.md)). Only the Preferences box is new storage.
 
 <img src="../images/mira-needs-you/data-flow.svg" alt="The factory runs the agents and appends events to ~/.factory, which holds one log per try and one marker per factory process. The Mira core reads those files, and reads pull requests, titles and the queue from GitHub. It never writes to the files. On GitHub it writes only your answers, your requests for changes, your merges and your closes, when you click. The core sends updates to the Mira window. The window remembers small preferences on this Mac: screen, project, hidden projects and window size. The window opens links to GitHub, where you act. Your labels on GitHub start tasks in the factory." width="100%">
 
@@ -138,7 +139,7 @@ Each step is one or more small pull requests, and is useful alone.
 
 ## Not included
 
-- Starting, stopping or retrying a task from Mira, as in PRD-0002.
+- Stopping or retrying a task from Mira, as in PRD-0002.
 - An icon in the menu bar, and starting at login. macOS can already open any app at login.
 - Steps and cost for outside work.
 - Combined filters and saved views. There are 19 tasks today.
