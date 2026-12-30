@@ -1,0 +1,58 @@
+<!doctype html>
+<!-- PROTOTYPE, throwaway. Question: does Mira's 3D World look like a town, a factory site or a space station?
+     Open this file in a browser. ?world=steel|candy|ceramic|town|site|station &theme=light|dark &project=atlas-shop &room=qa
+     After a change to world.js: sh build.sh -->
+<html lang="en">
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width" />
+<title>PROTOTYPE: World in 3D</title>
+<style>
+:root{--canvas:light-dark(#e9e7e3,#070708);--page:light-dark(#fff,#141416);--raised:light-dark(#fff,#232327);--ink:light-dark(#17161a,#f5f5f6);--soft:light-dark(#6a6770,#96969e);--line:light-dark(#e3e0db,#29292d);--muted:light-dark(#f0eeea,#232327);--work:light-dark(#1d5fd1,#7db7ff);--on-work:light-dark(#fff,#0a1626);--you:#ff7a3d;--on-you:#180b04;--ok:light-dark(#167a45,#62d99b);
+--p1:light-dark(#7a63ea,#9184f7);--p2:light-dark(#1597a8,#24a3b5);--p3:light-dark(#d39e00,#f2cf45);--p4:light-dark(#d94a8c,#e8649f);
+font:14px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums;color-scheme:light dark}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;display:grid;grid-template-columns:248px 1fr;background:var(--canvas);color:var(--ink);overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--work);outline-offset:2px}
+aside{padding:52px 14px 14px;display:flex;flex-direction:column;gap:2px}
+aside b{font-size:18px;padding:0 10px 18px}
+aside h2{font-size:12px;font-weight:500;color:var(--soft);margin:18px 10px 6px}
+aside button{display:flex;align-items:center;gap:10px;text-align:start;padding:8px 10px;border-radius:10px;color:var(--soft)}
+aside button[aria-current=true]{background:var(--raised);color:var(--ink);font-weight:600}
+aside i{width:18px;height:18px;border-radius:5px;background:var(--c,var(--soft))}
+aside span{margin-inline-start:auto}
+main{margin:8px 8px 8px 0;border:1px solid var(--line);border-radius:14px;background:var(--page);padding:20px 24px 24px;display:flex;flex-direction:column;gap:14px;min-width:0}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:20px}
+h1{font-size:22px;margin:0}
+header p{margin:0;color:var(--soft)}
+#view{position:relative;flex:1;min-height:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#view[data-world=site]{background:radial-gradient(circle at 50% 35%,light-dark(#fbfaf8,#1d1d21),light-dark(#e6e3dd,#0e0e10))}
+#view[data-world=station]{background:linear-gradient(light-dark(#cfe0ee,#090b14),light-dark(#f6f9fb,#171a2a))}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.label{position:absolute;left:0;top:0;white-space:nowrap;font-size:12px;font-weight:600;padding:3px 9px;border-radius:99px;background:var(--raised);box-shadow:0 1px 4px rgb(0 0 0/.16);will-change:transform}
+.label[hidden]{display:none}
+.label.project{font-size:13px;padding:5px 11px;border-radius:9px;pointer-events:auto}
+.label.project::before{content:"";display:inline-block;width:9px;height:9px;border-radius:3px;background:var(--c);margin-inline-end:7px}
+.label small{font:inherit;font-weight:500;color:var(--soft);margin-inline-start:7px}
+.label small.run{color:var(--work)}
+#view[data-world=town]{background:light-dark(#7fae55,#26361f)}
+.label.project.inside{font-size:12px;padding:3px 9px;border-radius:99px}
+.label.project.inside::before{display:none}
+.label.you{background:var(--you);color:var(--on-you)}
+.label.run{background:var(--work);color:var(--on-work)}
+.label.ok{color:var(--ok)}
+#back{position:absolute;top:14px;left:14px;padding:6px 13px;border-radius:9px;background:var(--raised);border:1px solid var(--line);font-weight:600}
+#switch{position:fixed;bottom:40px;left:calc(50% + 124px);translate:-50% 0;display:flex;gap:4px;padding:5px;border-radius:99px;background:#17161a;color:#fff;box-shadow:0 6px 24px rgb(0 0 0/.3)}
+#switch span{align-self:center;font-size:12px;color:#96969e;padding:0 4px 0 10px}
+#switch button{white-space:nowrap;padding:6px 14px;border-radius:99px;font-weight:600}
+#switch button[aria-pressed=true]{background:#fff;color:#17161a}
+</style>
+<body>
+<aside><b>Mira</b><button>Home<span id="needs"></span></button><button aria-current="true">World</button><button>History</button><h2>Projects</h2><div id="projects" style="display:contents"></div></aside>
+<main><header><h1 id="title"></h1><p>Made-up tasks. Click a project, then a room. Drag to turn.</p></header>
+<div id="view"><canvas aria-label="World"></canvas><div id="labels"></div><button id="back">All projects</button></div></main>
+<div id="switch"><button data-world="steel" data-theme="dark">Steel</button><button data-world="candy" data-theme="dark">Candy</button><button data-world="ceramic" data-theme="light">Ceramic</button><span>Earlier</span><button data-world="town">Town</button><button data-world="site">Factory site</button><button data-world="station">Space station</button><button id="theme">Light / dark</button></div>
+<script src="world.bundle.js"></script>
+</body>
+</html>
