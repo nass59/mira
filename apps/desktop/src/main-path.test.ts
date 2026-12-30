@@ -321,6 +321,15 @@ it("shows the image of a project in place of its letter, and moves nothing", asy
 		undefined,
 	);
 	expect(await parts()).toEqual(before);
+
+	// Beside its name in what you open too.
+	for (const title of ["Sort notes", "Pull request 12"]) {
+		await page.getByRole("button", { name: title }).click();
+		await page
+			.getByRole("region", { name: /^Opened / })
+			.locator("img[src^=data]")
+			.waitFor();
+	}
 }, 15_000);
 
 it("keeps Merge next to the checks, above the description", async () => {
