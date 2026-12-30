@@ -21,7 +21,8 @@ type FakeFile = {
 };
 
 type FakeProject = {
-	open: { number: number; title: string; labels?: string[] }[];
+	// Yours, unless they name an author.
+	open: { number: number; title: string; labels?: string[]; author?: string }[];
 	closed?: { number: number; title: string }[];
 	// The numbers of the open ones.
 	pullRequests: number[];
@@ -151,8 +152,10 @@ function writeFakeGh(
 			const [owner = "", name = ""] = project.split("/");
 			const repository = {
 				open: {
-					nodes: open.map(({ labels = [], ...issue }) => ({
+					nodes: open.map(({ labels = [], author, ...issue }) => ({
 						...issue,
+						viewerDidAuthor: author === undefined,
+						author: { login: author ?? "acme" },
 						labels: { nodes: labels.map((label) => ({ name: label })) },
 					})),
 				},
@@ -216,6 +219,11 @@ function writeFakeGh(
 		join(answers, "reviews.json"),
 		JSON.stringify({ data: { repository: { pullRequest: NO_REVIEWS } } }),
 	);
+	// Of an issue you sent to the factory.
+	writeFileSync(
+		join(answers, "labels.json"),
+		JSON.stringify([{ name: "ready-for-agent" }, { name: "factory" }]),
+	);
 	writeFileSync(join(answers, "about.json"), JSON.stringify({ data: { repository: ABOUT } }));
 	writeFileSync(
 		join(answers, "readme.json"),
@@ -248,7 +256,7 @@ function writeFakeGh(
 	writeFileSync(join(answers, "yours.json"), JSON.stringify({ data: { viewer } }));
 	writeFileSync(
 		join(home, "bin/gh"),
-		`#!/bin/sh\ncase "$*" in */readme) ${readme === undefined ? `echo "gh: Not Found (HTTP 404)" >&2; exit 1` : `cat "${answers}/readme.json"`};; */git/blobs/a1) cat "${answers}/icon.json";; *folder0*) cat "${answers}/icon-folders.json";; *languages*) cat "${answers}/about.json";; *mergeStateStatus*) cat "${answers}/merge.json";; *reviewThreads*) cat "${answers}/reviews.json";; *contexts*) cat "${answers}/checks.json";; *"{ body }"*) cat "${answers}/description.json";; *viewer*) cat "${answers}/yours.json";; ${previewCases.join(" ")} ${cases.join(" ")} ${changes.join(" ")} *) exit 1;; esac\n`,
+		`#!/bin/sh\ncase "$*" in */labels*) cat "${answers}/labels.json";; */readme) ${readme === undefined ? `echo "gh: Not Found (HTTP 404)" >&2; exit 1` : `cat "${answers}/readme.json"`};; */git/blobs/a1) cat "${answers}/icon.json";; *folder0*) cat "${answers}/icon-folders.json";; *languages*) cat "${answers}/about.json";; *mergeStateStatus*) cat "${answers}/merge.json";; *reviewThreads*) cat "${answers}/reviews.json";; *contexts*) cat "${answers}/checks.json";; *"{ body }"*) cat "${answers}/description.json";; *"viewer {"*) cat "${answers}/yours.json";; ${previewCases.join(" ")} ${cases.join(" ")} ${changes.join(" ")} *) exit 1;; esac\n`,
 		{ mode: 0o755 },
 	);
 }

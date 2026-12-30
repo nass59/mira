@@ -37,6 +37,7 @@ function show(more: Partial<Snapshot> = {}) {
 		unread: [],
 		github: githubAt(30),
 		factoryOn: false,
+		backlogs: [],
 		problems: [],
 		...more,
 	};

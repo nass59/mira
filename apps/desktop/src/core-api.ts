@@ -19,6 +19,8 @@ import {
 	mergeOfferSchema,
 	type Previews,
 	previewsSchema,
+	type Queued,
+	queuedSchema,
 	type Reviews,
 	reviewsSchema,
 	type Sent,
@@ -156,6 +158,15 @@ export async function sendClose(
 	return closedSchema.parse(
 		await get(core, `/closes/${project}/${pullRequest}`, { method: "POST" }),
 	);
+}
+
+// Adds the labels that start a task.
+export async function sendToQueue(
+	core: Handshake,
+	project: string,
+	issue: string,
+): Promise<Queued> {
+	return queuedSchema.parse(await get(core, `/queue/${project}/${issue}`, { method: "POST" }));
 }
 
 async function get(

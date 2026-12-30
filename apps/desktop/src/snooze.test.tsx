@@ -28,6 +28,7 @@ const snapshot = {
 	unread: [],
 	github: githubAt(30),
 	factoryOn: true,
+	backlogs: [],
 	problems: [],
 };
 

@@ -43,6 +43,7 @@ beforeEach(() => {
 		outside: [],
 		unread: [],
 		factoryOn: true,
+		backlogs: [],
 		problems: [],
 		github: githubAt(30),
 	};

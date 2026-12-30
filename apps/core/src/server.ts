@@ -7,6 +7,7 @@ import type { FactoryLogs } from "./factory-logs.ts";
 import type { AboutOf, ChecksOf, DescriptionOf, FileOf, PreviewsOf, ReviewsOf } from "./github.ts";
 import type { IconOf } from "./icons.ts";
 import type { Merges } from "./merges.ts";
+import type { QueueOf } from "./queues.ts";
 
 type Options = {
 	token: string;
@@ -24,6 +25,7 @@ type Options = {
 	revise: AnswerTo;
 	merges: Merges;
 	close: CloseOf;
+	queue: QueueOf;
 	heartbeatMs?: number;
 };
 
@@ -46,6 +48,7 @@ export function createHandler({
 	revise,
 	merges,
 	close,
+	queue,
 	heartbeatMs = 5_000,
 }: Options): Handler {
 	const expected = Buffer.from(token);
@@ -68,7 +71,7 @@ export function createHandler({
 	async function respond(request: Request): Promise<Response> {
 		const { pathname, searchParams } = new URL(request.url);
 
-		// The only things Mira can be told to do (ADR-0023, ADR-0024).
+		// The only things Mira can be told to do (ADR-0023, ADR-0024, ADR-0025).
 		if (request.method === "POST") {
 			const [, action, project = "", number] = ACTION.exec(pathname) ?? [];
 
@@ -87,6 +90,8 @@ export function createHandler({
 					);
 				case "closes":
 					return Response.json(await close(project, Number(number)));
+				case "queue":
+					return Response.json(await queue(project, Number(number)));
 				default:
 					return notFound();
 			}
@@ -172,8 +177,8 @@ const PULL_REQUEST =
 
 type Question = (project: string, pullRequest: number, since: string | null) => Promise<unknown>;
 
-// `/answers/owner/repo/7` for an issue, and `/revisions/owner/repo/12`, `/merges/…` or `/closes/…` for a pull request.
-const ACTION = /^\/(answers|revisions|merges|closes)\/([\w.-]+\/[\w.-]+)\/(\d+)$/;
+// `/answers/owner/repo/7` or `/queue/…` for an issue, and `/revisions/owner/repo/12`, `/merges/…` or `/closes/…` for a pull request.
+const ACTION = /^\/(answers|revisions|merges|closes|queue)\/([\w.-]+\/[\w.-]+)\/(\d+)$/;
 
 type Schema<T> = {
 	safeParse: (body: unknown) => { success: true; data: T } | { success: false };

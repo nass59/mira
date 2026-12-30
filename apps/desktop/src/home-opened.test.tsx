@@ -25,6 +25,7 @@ function show(tries: Try[], more: Partial<Snapshot> = {}) {
 		outside: [],
 		unread: [],
 		factoryOn: true,
+		backlogs: [],
 		problems: [],
 		github: githubAt(30),
 	};

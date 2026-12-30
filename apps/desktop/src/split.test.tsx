@@ -27,6 +27,7 @@ function show(tries: Try[]) {
 		outside: [],
 		unread: [],
 		factoryOn: true,
+		backlogs: [],
 		problems: [],
 		github: githubAt(30),
 	};

@@ -20,14 +20,16 @@ import {
 // What decides how an open pull request stands.
 const STANDING = "isDraft mergeable reviewDecision headRefOid statusCheckRollup { state }";
 
+export const OPEN_ISSUES_READ = 100;
+
 // What Mira asks GitHub about one project, in a single call.
 // ponytail: the 100 newest open issues and pull requests, and the titles of the 100 closed issues that changed last.
 // An older task shows its number; page through once a project has more.
 // Each branch is asked for by name, however old. One without a pull request gives an empty list, not an error.
 export const projectQuery = (branches: string[]) => `query ($owner: String!, $name: String!) {
 	repository(owner: $owner, name: $name) {
-		open: issues(states: OPEN, first: 100, orderBy: { field: CREATED_AT, direction: DESC }) {
-			nodes { number title labels(first: 30) { nodes { name } } }
+		open: issues(states: OPEN, first: ${OPEN_ISSUES_READ}, orderBy: { field: CREATED_AT, direction: DESC }) {
+			nodes { number title viewerDidAuthor author { login } labels(first: 30) { nodes { name } } }
 		}
 		closed: issues(states: CLOSED, first: 100, orderBy: { field: UPDATED_AT, direction: DESC }) {
 			nodes { number title }
@@ -100,6 +102,9 @@ const answerSchema = z.object({
 					z.object({
 						number,
 						title: z.string(),
+						viewerDidAuthor: z.boolean(),
+						// Null once the account is deleted.
+						author: z.object({ login: z.string() }).nullable(),
 						// Null when an issue has no labels field, which GitHub's schema allows.
 						labels: nodes(z.object({ name: z.string() })).nullable(),
 					}),
@@ -258,7 +263,8 @@ export type Decision = { decision: "approved" | "abandoned"; at: string; number:
 
 export type Repository = {
 	// Newest first, the order the factory takes them in.
-	openIssues: { issue: string; title: string; labels: string[] }[];
+	// The author is null when it is you.
+	openIssues: { issue: string; title: string; author: string | null; labels: string[] }[];
 	// By issue number, closed ones included.
 	titles: ReadonlyMap<string, string>;
 	openPullRequests: ReadonlyMap<number, PullRequestState>;
@@ -278,9 +284,11 @@ export function parseRepository(
 	const { open, closed, pullRequests, ...branches } = repository;
 
 	return {
-		openIssues: open.nodes.map(({ number: issue, title, labels }) => ({
+		openIssues: open.nodes.map(({ number: issue, title, viewerDidAuthor, author, labels }) => ({
 			issue: String(issue),
 			title,
+			// GitHub shows a deleted account under this name.
+			author: viewerDidAuthor ? null : (author?.login ?? "ghost"),
 			labels: labels?.nodes.map((label) => label.name) ?? [],
 		})),
 		titles: new Map(
@@ -309,6 +317,12 @@ function decisionOf({
 
 	return [[headRefName, { decision, at: closedAt, number: pullRequest }]];
 }
+
+const labelsSchema = z.array(z.object({ name: z.string() }));
+
+// GitHub's REST answer once labels were added to an issue: all it has now.
+export const parseLabels = (json: string): string[] =>
+	labelsSchema.parse(JSON.parse(json)).map(({ name }) => name);
 
 const sizeSchema = z.object({
 	state: z.enum(["open", "closed"]),

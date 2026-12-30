@@ -30,6 +30,7 @@ const snapshot = {
 	unread: ["acme/web"],
 	github: githubAt(30),
 	factoryOn: true,
+	backlogs: [],
 	problems: [],
 };
 

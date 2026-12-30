@@ -7,6 +7,7 @@ import {
 	knownTypes,
 	type Log,
 } from "@mira/contract/factory-log";
+import { backlogsOf } from "@mira/core/backlog";
 import { branchesToAsk, withDecisions } from "@mira/core/decisions";
 import { detailFrom } from "@mira/core/detail";
 import { recentLogs } from "@mira/core/moment";
@@ -84,6 +85,7 @@ export function openFactoryLogs({
 
 		return {
 			...withGitHub(tries, repositories, pullRequests),
+			backlogs: backlogsOf(tries, repositories, pullRequests),
 			outside: outsideOf(pullRequests, projects, logs),
 			projects,
 			unread: projects.filter((project) => !repositories.has(project)),

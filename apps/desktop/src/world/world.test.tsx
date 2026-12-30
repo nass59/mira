@@ -371,6 +371,7 @@ describe("the World", () => {
 			unread: [],
 			github: githubAt(30),
 			factoryOn: true,
+			backlogs: [],
 			problems: [],
 			...more,
 		};

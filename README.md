@@ -54,11 +54,11 @@ Results say if the factory gets better: what a merged task costs, how many were 
 
 ## How it works with the factory
 
-The factory works the same whether Mira is open or not. Mira never writes to its files. You act on GitHub, or from Mira, which does four things there for you: answer a question, ask for changes, merge a pull request and close one.
+The factory works the same whether Mira is open or not. Mira never writes to its files. You act on GitHub, or from Mira, which does five things there for you: answer a question, ask for changes, merge a pull request, close one, and send an issue to the factory.
 
-<img src="docs/images/mira-needs-you/data-flow.svg" alt="The factory runs the agents and appends events to ~/.factory, which holds one log per try and one marker per factory process. The Mira core reads those files, and reads pull requests, titles and the queue from GitHub. It never writes to the files. On GitHub it writes only your answers, your requests for changes, your merges and your closes, when you click. The core sends updates to the Mira window. The window remembers small preferences on this Mac: screen, project, hidden projects and window size. The window opens links to GitHub, where you act. Your labels on GitHub start tasks in the factory." width="100%">
+<img src="docs/images/mira-needs-you/data-flow.svg" alt="The factory runs the agents and appends events to ~/.factory, which holds one log per try and one marker per factory process. The Mira core reads those files, and reads pull requests, titles and the queue from GitHub. It never writes to the files. On GitHub it writes only your answers, your requests for changes, your merges, your closes and the labels of an issue you send to the factory, when you click. The core sends updates to the Mira window. The window remembers small preferences on this Mac: screen, project, hidden projects and window size. The window opens links to GitHub, where you act. The labels you put on an issue, on GitHub or from Mira, start tasks in the factory." width="100%">
 
-1. You put the labels `factory` and `ready-for-agent` on an issue. It appears in Up next.
+1. You put the labels `factory` and `ready-for-agent` on an issue, on GitHub or with "Send to the factory" on the project's page. It appears in Up next.
 2. The factory picks it up, and Mira shows each step as it happens.
 3. When the task needs you, Mira sends a notification and counts it on its Dock icon. Click the notification to open the task.
 
@@ -93,7 +93,7 @@ open apps/desktop/src-tauri/target/release/bundle/macos/Mira.app
 
 To keep it, move `Mira.app` to your Applications folder. Mira finds your projects in the factory's logs and on GitHub. If it can show nothing, a setup check opens with the command that fixes it. To open it at any time, click the factory's status at the bottom left.
 
-Closing the window hides Mira, so notifications go on. <kbd>⌘</kbd><kbd>Q</kbd> quits. Each project shows the icon it has in its repository, such as `icon.svg` or `public/favicon.ico`, or else its first letter. The page icon beside a project's name shows what it is, what it cost lately and what waits for you there. To stop following a project, hide it with the eye next to that icon.
+Closing the window hides Mira, so notifications go on. <kbd>⌘</kbd><kbd>Q</kbd> quits. Each project shows the icon it has in its repository, such as `icon.svg` or `public/favicon.ico`, or else its first letter. The page icon beside a project's name shows what it is, what it cost lately and what waits for you there. If the factory already worked on it, the page also lists the open issues it never started, and you can send one to it. To stop following a project, hide it with the eye next to that icon.
 
 ## Shortcuts
 
@@ -113,7 +113,7 @@ Closing the window hides Mira, so notifications go on. <kbd>⌘</kbd><kbd>Q</kbd
 ## Privacy
 
 - **It talks only to GitHub**, through the `gh` command you are already signed in with. Mira stores no token, and has no account, analytics or server of its own.
-- **It changes four things, and only on your click.** When you answer the factory's question, Mira posts your comment on the issue in your name, then changes the issue's labels so that the factory starts it again. When you ask for changes on a pull request of the factory, Mira comments `/factory revise` on it with your text, which starts a change round. A hidden mark in each comment keeps it from being posted twice. When you confirm a merge, Mira merges the pull request at the commit you saw, never a newer one, and only if the project's rules allow it. When you confirm a close, Mira closes the pull request without merging it, and leaves its branch. If it is one of the factory's, the factory then abandons the task and deletes the branch. Mira never writes to the factory's files.
+- **It changes five things, and only on your click.** When you answer the factory's question, Mira posts your comment on the issue in your name, then changes the issue's labels so that the factory starts it again. When you ask for changes on a pull request of the factory, Mira comments `/factory revise` on it with your text, which starts a change round. A hidden mark in each comment keeps it from being posted twice. When you confirm a merge, Mira merges the pull request at the commit you saw, never a newer one, and only if the project's rules allow it. When you confirm a close, Mira closes the pull request without merging it, and leaves its branch. If it is one of the factory's, the factory then abandons the task and deletes the branch. When you confirm that an issue goes to the factory, Mira adds the labels `ready-for-agent` and `factory` to it, and leaves its other labels. Mira never writes to the factory's files.
 - **It remembers only preferences** on your Mac: the last screen and project, hidden projects, the sizes of the window and list, the id of the last commit you read of each open pull request, the paths and content ids of the files you marked as reviewed there, and your snoozes. It forgets those ids and paths once the pull request is merged or closed, and a snooze once it ends.
 
 ## Contribute

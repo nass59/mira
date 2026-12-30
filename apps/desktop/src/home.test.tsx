@@ -23,6 +23,7 @@ function screen(tries: Try[], more: Partial<Snapshot> = {}, status: CoreStatus =
 				unread: [],
 				github: githubAt(30),
 				factoryOn: true,
+				backlogs: [],
 				problems: [],
 				...more,
 			}}

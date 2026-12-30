@@ -60,6 +60,7 @@ beforeAll(async () => {
 				open: [
 					{ number: 7, title: "Sort notes" },
 					{ number: 8, title: "Search notes" },
+					{ number: 9, title: `Pin ${LONG}`, author: "someone" },
 				],
 				pullRequests: [11],
 				files: { 11: [...FILES.slice(0, 2), TALL, ...FILES.slice(3)] },
@@ -467,6 +468,30 @@ it("opens a project's page from the sidebar, which loads nothing by itself", asy
 		.getByRole("region", { name: "Opened task" })
 		.getByRole("link", { name: "Review PR #11" })
 		.waitFor();
+}, 15_000);
+
+it("sends an issue to the factory from the project's page, with the keyboard alone", async () => {
+	const page = await mira.open();
+	const issues = page.getByRole("region", { name: "Open issues" });
+
+	await page.getByRole("button", { name: "About shop" }).click();
+	// The factory started the other two.
+	await issues.getByRole("listitem").first().waitFor();
+	expect(await issues.getByRole("listitem").count()).toBe(1);
+
+	await issues.getByRole("button", { name: "Send to the factory" }).focus();
+	await page.keyboard.press("Enter");
+
+	const ask = page.getByRole("alertdialog", { name: "Send issue #9 to the factory?" });
+
+	await ask.getByText("someone wrote it").waitFor();
+	expect(await ask.evaluate((dialog) => dialog.scrollWidth - dialog.clientWidth)).toBe(0);
+	// It starts on Cancel.
+	await page.keyboard.press("Tab");
+	await page.keyboard.press("Enter");
+	await issues.getByText("In Up next").waitFor();
+
+	expect(await page.evaluate(() => document.activeElement?.textContent)).toBe("In Up next");
 }, 15_000);
 
 function writeFactoryLogs(): void {
