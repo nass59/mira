@@ -8,6 +8,10 @@ Mira shows one person what their factory is doing in every project, what it cost
 The separate system that turns GitHub issues into pull requests by running agents.
 _Avoid_: Engine, runner
 
+**Blueprint**:
+The stages a project's tasks can go through, and which stage can follow which. Each project has its own, and it can branch or loop back.
+_Avoid_: Workflow, pipeline, process
+
 **Task**:
 Everything the factory did for one issue, over all its tries.
 _Avoid_: Job, ticket, Delivery
@@ -47,3 +51,7 @@ _Avoid_: Viewed, read, approved
 **Hidden project**:
 A project the person chose not to follow. It is on no screen and announces nothing, but the factory still works on it and its cost still counts in the day.
 _Avoid_: Muted, archived, ignored
+
+**Machine**:
+The place in World that shows one project's work, with a station for each stage of its Blueprint. Every project the factory has worked on has one, even when nothing runs there, unless it is a hidden project. All machines belong to the one factory.
+_Avoid_: Island, building, factory, map
