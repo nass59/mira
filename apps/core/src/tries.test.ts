@@ -356,6 +356,7 @@ describe("logs Mira can't fully read", () => {
 		expect(await startCore().snapshot()).toEqual({
 			tries: [],
 			queue: [],
+			backlogs: [],
 			outside: [],
 			projects: [],
 			unread: [],

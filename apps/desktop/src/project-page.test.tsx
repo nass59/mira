@@ -36,6 +36,7 @@ const snapshot = {
 	unread: [] as string[],
 	github: githubAt(30),
 	factoryOn: true,
+	backlogs: [],
 	problems: [],
 };
 const nothing: About = { description: "", languages: [], commits: [], readme: null };

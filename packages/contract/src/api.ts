@@ -103,6 +103,23 @@ export const queuedIssueSchema = z.object({
 	title: z.string(),
 });
 
+// The open issues of a project that the factory never started, newest first.
+export const backlogSchema = z.object({
+	project: z.string(),
+	// Mira read only the newest open issues, so older ones may be missing.
+	isCut: z.boolean(),
+	issues: z.array(
+		z.object({
+			issue: z.string(),
+			title: z.string(),
+			// Null when it is you.
+			author: z.string().nullable(),
+			// An open one of yours or the factory's that closes it when merged.
+			pullRequest: z.number().nullable(),
+		}),
+	),
+});
+
 // A pull request you opened without the factory, still open.
 export const outsideWorkSchema = z.object({
 	project: z.string(),
@@ -141,6 +158,8 @@ export const snapshotSchema = z.object({
 	// Oldest first.
 	tries: z.array(trySchema),
 	queue: z.array(queuedIssueSchema),
+	// One for each project the factory worked on, once GitHub answered about it.
+	backlogs: z.array(backlogSchema),
 	outside: z.array(outsideWorkSchema),
 	// Those the factory worked on, oldest first, then the others you work on. The order gives them their colours.
 	projects: z.array(z.string()),
@@ -333,6 +352,7 @@ export type StepDetail = TryDetail["steps"][number];
 export type Step = z.infer<typeof stepSchema>;
 export type Try = z.infer<typeof trySchema>;
 export type QueuedIssue = z.infer<typeof queuedIssueSchema>;
+export type Backlog = z.infer<typeof backlogSchema>;
 export type OutsideWork = z.infer<typeof outsideWorkSchema>;
 export type PullRequestState = OutsideWork["state"];
 export type Lines = z.infer<typeof linesSchema>;
@@ -403,10 +423,19 @@ export const closedSchema = z.discriminatedUnion("outcome", [
 	z.object({ outcome: z.literal("unconfirmed") }),
 ]);
 
+export const queuedSchema = z.discriminatedUnion("outcome", [
+	z.object({ outcome: z.literal("queued") }),
+	// The reason is in words for the user.
+	z.object({ outcome: z.literal("not_queued"), reason: z.string() }),
+	// GitHub did not say, so it may have the labels.
+	z.object({ outcome: z.literal("unconfirmed") }),
+]);
+
 export type MergeMethod = (typeof mergeMethods)[number];
 export type MergeOffer = z.infer<typeof mergeOfferSchema>;
 export type Merge = z.infer<typeof mergeSchema>;
 export type Merged = z.infer<typeof mergedSchema>;
+export type Queued = z.infer<typeof queuedSchema>;
 export type Closed = z.infer<typeof closedSchema>;
 export type Answer = z.infer<typeof answerSchema>;
 export type Sent = z.infer<typeof sentSchema>;

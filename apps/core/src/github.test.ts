@@ -24,6 +24,8 @@ const answer = (open: Issue[], pullRequests: (number | object)[] = [], closed: o
 			repository: {
 				open: {
 					nodes: open.map((issue) => ({
+						viewerDidAuthor: true,
+						author: { login: "acme" },
 						...issue,
 						labels: { nodes: issue.labels.map((name) => ({ name })) },
 					})),

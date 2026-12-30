@@ -14,6 +14,7 @@ const snapshot = (more: Partial<Snapshot> = {}): Snapshot => ({
 	unread: [],
 	github: githubAt(30),
 	factoryOn: true,
+	backlogs: [],
 	problems: [],
 	...more,
 });

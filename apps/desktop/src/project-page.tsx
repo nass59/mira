@@ -12,6 +12,7 @@ import { duration, projectName } from "./format.ts";
 import { groupsOf } from "./home-list.tsx";
 import { OutsideRow, WaitingRow } from "./list-rows.tsx";
 import { isBlank, Markdown } from "./markdown.tsx";
+import { OpenIssues } from "./open-issues.tsx";
 import { ProjectIcon } from "./project-icon.tsx";
 import { freshnessOf } from "./status-line.tsx";
 import { Card } from "./task-cards.tsx";
@@ -78,6 +79,7 @@ export function ProjectPage({
 					onTask={onTask}
 					onOutside={onOutside}
 				/>
+				<OpenIssues core={core} project={project} snapshot={snapshot} />
 				{about === undefined ? null : (
 					<>
 						<Languages languages={about.languages} />

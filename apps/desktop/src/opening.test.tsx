@@ -47,6 +47,7 @@ const answered: Snapshot = {
 	projects: projectsOf(tries),
 	unread: [],
 	factoryOn: true,
+	backlogs: [],
 	problems: [],
 	github: githubAt(30),
 };

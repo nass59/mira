@@ -18,6 +18,7 @@ import {
 } from "./github.ts";
 import { openIcons } from "./icons.ts";
 import { openMerges } from "./merges.ts";
+import { openQueues } from "./queues.ts";
 import { openRevisions } from "./revisions.ts";
 import { createHandler } from "./server.ts";
 
@@ -48,6 +49,7 @@ const handler = createHandler({
 	revise: openRevisions(act),
 	merges: openMerges({ call: act, onMerged: github.refresh }),
 	close: openCloses({ call: act, onClosed: github.refresh }),
+	queue: openQueues({ call: act, snapshot: logs.snapshot, onQueued: github.refresh }),
 });
 
 const server = Bun.serve({

@@ -23,6 +23,7 @@ function Mira({ projects }: { projects: string[] }) {
 		unread: [],
 		github: githubAt(30),
 		factoryOn: true,
+		backlogs: [],
 		problems: [],
 	};
 
