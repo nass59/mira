@@ -4,13 +4,14 @@ import type { AnswerTo } from "./answers.ts";
 import type { ChangesOf } from "./changes.ts";
 import type { CloseOf } from "./closes.ts";
 import type { FactoryLogs } from "./factory-logs.ts";
-import type { ChecksOf, DescriptionOf, PreviewsOf, ReviewsOf } from "./github.ts";
+import type { AboutOf, ChecksOf, DescriptionOf, PreviewsOf, ReviewsOf } from "./github.ts";
 import type { Merges } from "./merges.ts";
 
 type Options = {
 	token: string;
 	allowedOrigins: ReadonlySet<string>;
 	logs: FactoryLogs;
+	about: AboutOf;
 	changes: ChangesOf;
 	previews: PreviewsOf;
 	checks: ChecksOf;
@@ -30,6 +31,7 @@ export function createHandler({
 	token,
 	allowedOrigins,
 	logs,
+	about,
 	changes,
 	previews,
 	checks,
@@ -85,6 +87,12 @@ export function createHandler({
 			}
 		}
 
+		const [, named] = (request.method === "GET" && PROJECT.exec(pathname)) || [];
+
+		if (named !== undefined) {
+			return gitHubResponse(() => about(named));
+		}
+
 		const asked = request.method === "GET" ? PULL_REQUEST.exec(pathname) : null;
 
 		if (asked === null) {
@@ -138,6 +146,9 @@ export function createHandler({
 }
 
 const TRY = "/tries/";
+
+// Such as `/projects/owner/repo`.
+const PROJECT = /^\/projects\/([\w.-]+\/[\w.-]+)$/;
 
 // Such as `/changes/owner/repo/12`. The name goes into a path of GitHub's API, so only its own characters pass.
 const PULL_REQUEST =

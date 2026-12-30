@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { usd } from "./format.ts";
 import { amountText, stageName } from "./task-view.ts";
 
-type CardProps = { name: string; figure?: string; note?: string; children: ReactNode };
+type CardProps = { name: string; figure?: string; note?: string; children?: ReactNode };
 
 export function Card({ name, figure, note, children }: CardProps) {
 	return (

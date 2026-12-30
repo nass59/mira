@@ -1,13 +1,16 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import type { Checks, GitHubStatus, Previews, Reviews } from "@mira/contract/api";
+import type { About, Checks, GitHubStatus, Previews, Reviews } from "@mira/contract/api";
 import {
+	ABOUT_QUERY,
 	checksQuery,
 	type Conflicts,
 	descriptionQuery,
+	parseAbout,
 	parseChecks,
 	parseDescription,
 	parsePreviews,
+	parseReadme,
 	parseRepository,
 	parseReviews,
 	parseYours,
@@ -265,6 +268,33 @@ const askWithGh = (project: string, branches: string[]) =>
 	askAbout(project, projectQuery(branches));
 
 const askYoursWithGh = () => callGitHub(withFields("graphql", [`query=${YOURS_QUERY}`]));
+
+export type AboutOf = (project: string) => Promise<About>;
+
+export function openAbout(call: (args: string[]) => Promise<string>): AboutOf {
+	async function readmeOf(project: string): Promise<About["readme"]> {
+		try {
+			return parseReadme(await call([`repos/${project}/readme`]));
+		} catch (error) {
+			const { stderr } = failureOf(error);
+
+			if (typeof stderr === "string" && stderr.includes("HTTP 404")) {
+				return null;
+			}
+
+			throw error;
+		}
+	}
+
+	return async (project) => {
+		const [answer, readme] = await Promise.all([
+			call(questionAbout(project, ABOUT_QUERY)),
+			readmeOf(project),
+		]);
+
+		return { ...parseAbout(answer), readme };
+	};
+}
 
 export type PreviewsOf = (project: string, pullRequest: number) => Promise<Previews>;
 

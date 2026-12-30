@@ -1,13 +1,15 @@
 import type { ComponentProps } from "react";
-import ReactMarkdown from "react-markdown";
+import ReactMarkdown, { defaultUrlTransform } from "react-markdown";
 import remarkGfm from "remark-gfm";
 
 // An agent wrote the text, so it stays words: react-markdown shows HTML as text, and nothing here loads by itself.
-export function Markdown({ text }: { text: string }) {
+// `source` is the address of the file it comes from, for a README.
+export function Markdown({ text, source }: { text: string; source?: string }) {
 	return (
 		<div className="markdown">
 			<ReactMarkdown
-				remarkPlugins={[remarkGfm, hideComments]}
+				remarkPlugins={[remarkGfm, hideComments, ...(source === undefined ? [] : [hideTags])]}
+				urlTransform={(url) => fullAddress(defaultUrlTransform(url), source)}
 				components={{ a: Link, img: Picture }}
 			>
 				{text}
@@ -16,18 +18,35 @@ export function Markdown({ text }: { text: string }) {
 	);
 }
 
+// `Link` checks where it leads. An empty one was refused.
+// ponytail: one that starts with / goes to github.com's root, not the project's; resolve it if a README has some.
+const fullAddress = (url: string, source: string | undefined) =>
+	source === undefined || url === "" || !URL.canParse(url, source)
+		? url
+		: new URL(url, source).href;
+
 type Node = { type: string; value?: string; children?: Node[] };
 
 // GitHub hides them too, such as the hints of a template. One in a code block is code, so it stays.
-function hideComments() {
-	return function hideIn(node: Node): void {
+const hideComments = () => changeHtml(withoutComments);
+
+// A README is often laid out with HTML. Its words stay, and its pictures as words too.
+const hideTags = () =>
+	changeHtml((html) =>
+		html
+			.replace(/<img\b[^>]*?\balt="([^"]+)"[^>]*>/gi, "Image: $1 ")
+			.replace(/<\/?[a-z][^>]*>/gi, "")
+			.trim(),
+	);
+
+const changeHtml = (change: (html: string) => string) =>
+	function changeIn(node: Node): void {
 		if (node.type === "html" && node.value !== undefined) {
-			node.value = withoutComments(node.value);
+			node.value = change(node.value);
 		}
 
-		node.children?.forEach(hideIn);
+		node.children?.forEach(changeIn);
 	};
-}
 
 // One that never ends hides the rest.
 const withoutComments = (html: string) => html.replace(/<!--[\s\S]*?(?:-->|$)/g, "");

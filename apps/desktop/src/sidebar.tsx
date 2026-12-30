@@ -29,6 +29,9 @@ type Props = {
 	snapshot: Snapshot | undefined;
 	project: string | null;
 	onProject: (project: string | null) => void;
+	// The project whose page covers the screen.
+	about: string | undefined;
+	onAbout: (project: string) => void;
 	colours: ReadonlyMap<string, string>;
 	now: number;
 };
@@ -48,6 +51,8 @@ export function Sidebar({
 	snapshot,
 	project,
 	onProject,
+	about,
+	onAbout,
 	colours,
 	now,
 }: Props) {
@@ -89,7 +94,7 @@ export function Sidebar({
 						key={name}
 						type="button"
 						className={`${ITEM} aria-[current]:bg-raised aria-[current]:text-ink aria-[current]:inset-ring aria-[current]:inset-ring-line`}
-						aria-current={name === screen ? "page" : undefined}
+						aria-current={name === screen && about === undefined ? "page" : undefined}
 						// `Screens` listens to these keys.
 						aria-keyshortcuts={`Meta+${index + 1}`}
 						title={`⌘${index + 1}`}
@@ -116,6 +121,8 @@ export function Sidebar({
 				onShow={onShow}
 				project={project}
 				onProject={onProject}
+				about={about}
+				onAbout={onAbout}
 				waitingIn={waitingIn}
 				colours={colours}
 			/>

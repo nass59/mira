@@ -86,6 +86,7 @@ History lists every task of the visible projects, and nothing from outside the f
 ### Projects
 
 - A project appears if the factory worked on it, or if you own it and it had a push in the last 30 days. One with your open pull request stays.
+- Each project has a page, opened from its row in the sidebar. It shows the description, languages, latest commits and README from GitHub, and from Mira what waits for you there, what its tasks cost and how many were merged, as in History. GitHub is asked for it only while the page is open. Choosing the project's name still filters the screens.
 - You can hide a project. It leaves every screen, the Dock count and notifications, but `⌘K` still finds its tasks and your open pull requests there.
 - A collapsed "Hidden" group shows how many things wait there, so nothing disappears completely.
 - "Spent today" and "Tries today" still count hidden projects, because the factory's daily limit does.
@@ -159,7 +160,7 @@ Each step is one or more small pull requests, and is useful alone.
 
 ## Security and privacy
 
-Nothing new leaves the Mac except `gh` calls to GitHub, which now also ask for your repositories and open pull requests. Mira still stores no token. Preferences stay on this Mac, and the only project data in them is project names, the numbers and commit ids of the open pull requests you read, the paths and content ids of the files you marked as reviewed, and for each snooze the issue or pull request number, its end and what it asked.
+Nothing new leaves the Mac except `gh` calls to GitHub, which now also ask for your repositories and open pull requests, and for the README and latest commits of a project whose page you open. Mira still stores no token. Preferences stay on this Mac, and the only project data in them is project names, the numbers and commit ids of the open pull requests you read, the paths and content ids of the files you marked as reviewed, and for each snooze the issue or pull request number, its end and what it asked.
 
 ## Success
 

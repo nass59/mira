@@ -1,5 +1,7 @@
 import { z } from "zod";
 import {
+	type About,
+	aboutSchema,
 	type ChangedFile,
 	type Checks,
 	checksSchema,
@@ -501,6 +503,87 @@ function previewOf(
 	const url = previewsSchema.element.shape.url.safeParse(latestStatus?.environmentUrl ?? null).data;
 
 	return url ? [{ name, state, url }] : [];
+}
+
+// Fetched only while its page is on screen.
+export const ABOUT_QUERY = `query ($owner: String!, $name: String!) {
+	repository(owner: $owner, name: $name) {
+		description
+		languages(first: 5, orderBy: { field: SIZE, direction: DESC }) {
+			totalSize
+			edges { size node { name } }
+		}
+		defaultBranchRef {
+			target { ... on Commit { history(first: 5) { nodes { messageHeadline committedDate url } } } }
+		}
+	}
+}`;
+
+const aboutAnswerSchema = z.object({
+	data: z.object({
+		repository: z.object({
+			description: z.string().nullable(),
+			languages: z
+				.object({
+					totalSize: z.number(),
+					edges: z.array(z.object({ size: z.number(), node: z.object({ name: z.string() }) })),
+				})
+				.nullable(),
+			// Null for one without any commit.
+			defaultBranchRef: z
+				.object({
+					target: z.object({
+						history: nodes(
+							z.object({
+								messageHeadline: z.string(),
+								committedDate: z.iso.datetime({ offset: true }),
+								url: aboutSchema.shape.commits.element.shape.url,
+							}),
+						),
+					}),
+				})
+				.nullable(),
+		}),
+	}),
+});
+
+export function parseAbout(json: string): Omit<About, "readme"> {
+	const { description, languages, defaultBranchRef } = aboutAnswerSchema.parse(JSON.parse(json))
+		.data.repository;
+
+	return {
+		description: description ?? "",
+		languages:
+			languages?.edges.map(({ size, node }) => ({
+				name: node.name,
+				share: size / languages.totalSize,
+			})) ?? [],
+		commits:
+			defaultBranchRef?.target.history.nodes.map(({ messageHeadline, committedDate, url }) => ({
+				title: messageHeadline,
+				at: new Date(committedDate).toISOString(),
+				url,
+			})) ?? [],
+	};
+}
+
+// ponytail: GitHub leaves out the text of one over 1 MB, which fails here; ask for it raw if someone has such a README.
+const readmeSchema = z.object({
+	path: z.string(),
+	content: z.string(),
+	encoding: z.literal("base64"),
+});
+
+// GitHub's REST answer about the README, wherever it is.
+export function parseReadme(json: string): NonNullable<About["readme"]> {
+	const { path, content } = readmeSchema.parse(JSON.parse(json));
+	const bytes = Uint8Array.from(atob(content), (character) => character.charCodeAt(0));
+
+	return {
+		text: new TextDecoder().decode(bytes),
+		path,
+		isMarkdown: /\.(md|markdown|mdown|mkdn?)$/i.test(path),
+	};
 }
 
 // Fetched only for the one on screen.

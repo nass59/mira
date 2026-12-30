@@ -12,6 +12,9 @@ type Props = {
 	onShow: (project: string) => void;
 	project: string | null;
 	onProject: (project: string | null) => void;
+	// The one whose page is on screen.
+	about: string | undefined;
+	onAbout: (project: string) => void;
 	waitingIn: (project: string) => number;
 	colours: ReadonlyMap<string, string>;
 };
@@ -23,6 +26,9 @@ const ALL = "all";
 export const ITEM =
 	"flex min-h-8.5 items-center gap-2.75 rounded-md px-2.5 py-1 text-start font-medium text-soft -outline-offset-2 hover:bg-hover hover:text-ink";
 
+const ON_ROW =
+	"grid w-6.5 place-items-center rounded-md text-soft -outline-offset-2 hover:text-ink aria-[current]:text-ink";
+
 export function Projects({
 	projects,
 	hidden,
@@ -30,6 +36,8 @@ export function Projects({
 	onShow,
 	project,
 	onProject,
+	about,
+	onAbout,
 	waitingIn,
 	colours,
 }: Props) {
@@ -72,10 +80,20 @@ export function Projects({
 				{/* A listbox may only hold options, so these lie over its rows. An empty one is over All projects. */}
 				<ul className="absolute inset-y-0 right-0 grid auto-rows-fr gap-0.5 before:content-['']">
 					{shown.map((name) => (
-						<li key={name} className="grid">
+						<li key={name} className="flex">
 							<button
 								type="button"
-								className="grid w-8.5 place-items-center rounded-md text-soft -outline-offset-2 hover:text-ink"
+								className={ON_ROW}
+								aria-label={`About ${projectName(name)}`}
+								aria-current={name === about ? "page" : undefined}
+								title={`About ${projectName(name)}`}
+								onClick={() => onAbout(name)}
+							>
+								<Page />
+							</button>
+							<button
+								type="button"
+								className={ON_ROW}
 								aria-label={`Hide ${projectName(name)}`}
 								title={`Hide ${projectName(name)}`}
 								onClick={() => thenFocus(() => onHide(name), "summary")}
@@ -115,6 +133,19 @@ export function Projects({
 	);
 }
 
+function Page() {
+	return (
+		<svg
+			viewBox="0 0 16 16"
+			className="size-4 fill-none stroke-current stroke-[1.4] [stroke-linecap:round] [stroke-linejoin:round]"
+			aria-hidden="true"
+		>
+			<rect x="3" y="1.8" width="10" height="12.4" rx="1.6" />
+			<path d="M5.6 5.2h4.8M5.6 8h4.8M5.6 10.8h2.6" />
+		</svg>
+	);
+}
+
 function CrossedEye() {
 	return (
 		<svg
@@ -146,7 +177,7 @@ function ProjectItem({ value, label, colour, waiting = 0 }: ProjectItemProps) {
 	return (
 		<ListboxItem
 			value={value}
-			className={`${ITEM} not-first:pr-9 data-selected:font-[650] data-selected:text-ink`}
+			className={`${ITEM} not-first:pr-14 data-selected:font-[650] data-selected:text-ink`}
 			aria-label={waiting === 0 ? label : `${label}, ${waiting} waiting`}
 		>
 			<span className="mx-[3.5px] flex-none">

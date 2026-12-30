@@ -6,7 +6,14 @@ import { openAnswers } from "./answers.ts";
 import { openChanges } from "./changes.ts";
 import { openCloses } from "./closes.ts";
 import { openFactoryLogs } from "./factory-logs.ts";
-import { openChecks, openDescription, openGitHub, openPreviews, openReviews } from "./github.ts";
+import {
+	openAbout,
+	openChecks,
+	openDescription,
+	openGitHub,
+	openPreviews,
+	openReviews,
+} from "./github.ts";
 import { openMerges } from "./merges.ts";
 import { openRevisions } from "./revisions.ts";
 import { createHandler } from "./server.ts";
@@ -52,6 +59,7 @@ export function startCore(
 		token: TOKEN,
 		allowedOrigins: new Set([ORIGIN]),
 		logs,
+		about: openAbout(act),
 		changes: openChanges(call),
 		previews: openPreviews(askPreviews),
 		checks: openChecks(act),
