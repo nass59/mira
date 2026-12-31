@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vite-plus/test";
+import { formatHandshake } from "@mira/contract/handshake";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { CoreStatus } from "./core-connection.ts";
 import type { Launch } from "./launch-core.ts";
 import { runCore } from "./run-core.ts";
@@ -99,5 +100,55 @@ describe("runCore", () => {
 
 		expect(starts()).toBe(1);
 		expect(kills()).toBe(1);
+	});
+});
+
+describe("the snapshots of a core", () => {
+	afterEach(() => {
+		vi.unstubAllGlobals();
+	});
+
+	const empty = {
+		tries: [],
+		queue: [],
+		outside: [],
+		projects: [],
+		unread: [],
+		github: {
+			answeredAt: null,
+			silentSince: "2026-01-15T10:00:00.000Z",
+			unanswered: [],
+			problem: null,
+		},
+		factoryOn: true,
+		backlogs: [],
+		problems: [],
+	};
+
+	it("says the core answers again after one that failed, though the stream never broke", async () => {
+		const stream = new EventTarget();
+		const statuses: CoreStatus[] = [];
+		const answers = [new Response("", { status: 500 }), Response.json(empty)];
+
+		vi.stubGlobal("EventSource", function () {
+			return Object.assign(stream, { close: nothing });
+		});
+		vi.stubGlobal("fetch", async () => answers.shift());
+
+		const launch: Launch = async (onLine) => {
+			onLine(formatHandshake({ port: 1, token: "a".repeat(32) }));
+
+			return { kill: async () => {} };
+		};
+
+		const stop = runCore(nothing, (status) => statuses.push(status), nothing, launch);
+
+		stream.dispatchEvent(new Event("ready"));
+		await vi.waitFor(() => expect(statuses.at(-1)).toBe("disconnected"));
+		stream.dispatchEvent(new Event("changed"));
+		await vi.waitFor(() => expect(statuses.at(-1)).toBe("connected"));
+		stop();
+
+		expect(statuses).toEqual(["connected", "disconnected", "connected"]);
 	});
 });

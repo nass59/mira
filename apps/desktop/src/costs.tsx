@@ -2,7 +2,7 @@ import type { Try } from "@mira/contract/api";
 import { costBy, totalCost } from "@mira/core/costs";
 import { DAYS_SHOWN } from "@mira/core/periods";
 import { type Day, costDays, recentOf, ticksOf } from "./cost-days.ts";
-import { dayName, isSameDay, projectName, usd } from "./format.ts";
+import { count, dayName, isSameDay, projectName, usd } from "./format.ts";
 import { Swatch } from "./swatch.tsx";
 import { Card, StepSplit } from "./task-cards.tsx";
 import { amountText } from "./task-view.ts";
@@ -48,7 +48,7 @@ export function Costs({ tries, colours, now }: Props) {
 					{projects.map((cost) => (
 						<li key={cost.key} className="flex items-center gap-1.75">
 							<Swatch colour={colours.get(cost.key) ?? "project-other"} />
-							{projectName(cost.key)} <span className="text-ink">{amountText(cost)}</span>
+							{projectName(cost.key)} <span className="flex-none text-ink">{amountText(cost)}</span>
 						</li>
 					))}
 				</ul>
@@ -83,11 +83,15 @@ function Chart({ days, colours, now }: ChartProps) {
 						key={tick}
 						className="flex h-0 items-center gap-2 after:flex-1 after:border-t after:border-line"
 					>
-						<span className="min-w-7">${tick}</span>
+						<span className="min-w-7">${count(tick)}</span>
 					</span>
 				))}
 			</div>
-			<ol className="relative ml-9 grid auto-cols-fr grid-flow-col">
+			<ol
+				className="relative ml-9 grid auto-cols-fr grid-flow-col"
+				// Past the longest amount beside it.
+				style={{ marginInlineStart: `max(36px, ${count(top).length + 2}ch)` }}
+			>
 				{days.map((day, index) => (
 					<Column
 						key={day.day}
@@ -138,7 +142,7 @@ function Column({ day: { day, total, parts }, top, colours, now, isLate }: Colum
 					{isSameDay(day, now) ? "Today" : new Date(day).getDate()}
 				</span>
 				<div
-					className={`pointer-events-none absolute top-0 z-1 hidden w-max gap-1 rounded-lg border border-line bg-raised px-3.25 py-2.5 text-sm group-hover:grid group-focus-visible:grid ${isLate ? "right-[calc(50%+20px)]" : "left-[calc(50%+20px)]"}`}
+					className={`pointer-events-none absolute top-0 z-1 hidden w-max max-w-80 gap-1 wrap-anywhere rounded-lg border border-line bg-raised px-3.25 py-2.5 text-sm group-hover:grid group-focus-visible:grid ${isLate ? "right-[calc(50%+20px)]" : "left-[calc(50%+20px)]"}`}
 				>
 					<strong className="font-semibold text-ink">{name}</strong>
 					{parts.map((part) => (

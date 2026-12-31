@@ -31,13 +31,15 @@ export function runCore(
 		fetchSnapshot(handshake).then(
 			(snapshot) => {
 				if (call === latest && !stopped) {
+					// It may have failed the time before, while the stream stayed open.
+					onStatus("connected");
 					onSnapshot(snapshot);
 				}
 			},
 			(error: unknown) => {
 				console.error(error);
 
-				if (!stopped) {
+				if (call === latest && !stopped) {
 					onStatus("disconnected");
 				}
 			},
@@ -55,6 +57,8 @@ export function runCore(
 
 	function restart() {
 		stopWatching();
+		// What the core that ended still answers says nothing about the next one.
+		latest += 1;
 
 		if (stopped) {
 			return;

@@ -20,6 +20,7 @@ import { useEffect, useRef, useState } from "react";
 import { fetchMergeOffer, sendMerge } from "./core-api.ts";
 import { Notice } from "./notice.tsx";
 import { isReachable } from "./reachable.ts";
+import { useSingleKey } from "./single-keys.tsx";
 import { Glyph } from "./state-icon.tsx";
 import { useGitHub } from "./use-github.ts";
 
@@ -222,9 +223,10 @@ function Confirm({ title, offer, commitCount, seen, isMerging, onMerge }: Confir
 	const [isOpen, setIsOpen] = useState(false);
 	const trigger = useRef<HTMLButtonElement>(null);
 	const { label, does } = METHODS[offer.method];
+	const { key, hint } = useSingleKey("m");
 
 	// Only asks, as the button does.
-	useShortcut("m", () => trigger.current?.click(), {
+	useShortcut(key, () => trigger.current?.click(), {
 		layer: trigger,
 		when: () => isReachable(trigger.current),
 	});
@@ -243,8 +245,7 @@ function Confirm({ title, offer, commitCount, seen, isMerging, onMerge }: Confir
 		<AlertDialog open={isOpen} onOpenChange={(open) => (isMerging ? undefined : setIsOpen(open))}>
 			<AlertDialogTrigger
 				ref={trigger}
-				aria-keyshortcuts="M"
-				title="M"
+				{...hint}
 				className={`${GO} transition-colors duration-200 starting:bg-hover starting:text-soft`}
 			>
 				<Glyph of="merged" />

@@ -4,6 +4,7 @@ import { useDrafts } from "./answers.tsx";
 import { SUMMARY } from "./changes.tsx";
 import { sendRevision } from "./core-api.ts";
 import { SendText } from "./send-text.tsx";
+import { useSingleKey } from "./single-keys.tsx";
 
 type Props = { core: Handshake | undefined; aTry: Try };
 
@@ -22,6 +23,7 @@ export const requestKeyOf = ({ id, pullRequest, state, needsYou }: Try) =>
 // Asks the factory for a change round on its pull request (ADR-0023).
 export function AskForChanges({ core, aTry }: Props) {
 	const { drafts } = useDrafts();
+	const { hint } = useSingleKey("c");
 	const { id, project, pullRequest } = aTry;
 	const draftKey = requestKeyOf(aTry);
 
@@ -32,7 +34,7 @@ export function AskForChanges({ core, aTry }: Props) {
 	return (
 		// Open when you come back to what you wrote.
 		<details key={id} open={drafts.has(draftKey)}>
-			<summary className={SUMMARY} aria-keyshortcuts="C" title="C">
+			<summary className={SUMMARY} {...hint}>
 				<h2 className="font-semibold">Ask for changes</h2>
 			</summary>
 			<div className="px-2 pt-1.75">

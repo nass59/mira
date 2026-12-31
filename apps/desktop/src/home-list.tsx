@@ -226,6 +226,9 @@ export const HERO =
 	"mb-2 min-h-27 rounded-lg bg-unsure px-4.5 pt-3.5 pb-4 inset-ring inset-ring-line data-tone:bg-rings data-tone:text-on-you data-tone:inset-ring-0 data-[tone=ok]:bg-ok-fill data-[tone=you]:bg-you";
 export const HERO_TITLE = "text-2xl leading-[1.25] font-semibold tracking-[-0.02em]";
 
+// A screen reader says it again when it changes. Not the age below it, which changes each minute.
+const SAID = { "aria-live": "polite", "aria-atomic": true } as const;
+
 type HeroProps = { waiting: Item[]; snoozedCount: number; github: Snapshot["github"]; now: number };
 
 // Whether anything needs you, readable from across the room. It has a colour only while that is certain.
@@ -237,7 +240,7 @@ function Hero({ waiting, snoozedCount, github, now }: HeroProps) {
 	if (first !== undefined) {
 		return (
 			<header className={HERO} data-tone={isSilent ? undefined : "you"}>
-				<h1 className={HERO_TITLE}>
+				<h1 className={HERO_TITLE} {...SAID}>
 					<b className="mr-1 text-[54px] leading-none font-medium tracking-[-0.04em]">
 						{waiting.length}
 					</b>{" "}
@@ -264,7 +267,9 @@ function Hero({ waiting, snoozedCount, github, now }: HeroProps) {
 
 	return (
 		<header className={HERO} data-tone={freshness === "fresh" ? "ok" : undefined}>
-			<h1 className={HERO_TITLE}>{title}</h1>
+			<h1 className={HERO_TITLE} {...SAID}>
+				{title}
+			</h1>
 			<p className="mt-1 text-sm">{text}</p>
 		</header>
 	);

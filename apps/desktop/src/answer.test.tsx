@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import type { Sent, Try } from "@mira/contract/api";
+import { ANSWER_LIMIT, type Sent, type Try } from "@mira/contract/api";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -67,6 +67,16 @@ function write(value: string) {
 const press = () => act(async () => button()?.click());
 
 describe("answering the factory", () => {
+	it("says that the end may be missing once the text box is full", () => {
+		write("a".repeat(ANSWER_LIMIT - 1));
+
+		expect(text()).not.toContain("may be missing");
+
+		write("a".repeat(ANSWER_LIMIT));
+
+		expect(text()).toContain("the end of what you pasted may be missing");
+	});
+
 	it("puts you in its text box with A, until it is sent", async () => {
 		const key = () => {
 			const event = new KeyboardEvent("keydown", { key: "a", bubbles: true, cancelable: true });

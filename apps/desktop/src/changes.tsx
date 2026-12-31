@@ -8,6 +8,7 @@ import {
 import { memo, type ReactNode, useCallback, useState } from "react";
 import { fetchChanges, fetchFile } from "./core-api.ts";
 import { Diff } from "./diff.tsx";
+import { count } from "./format.ts";
 import { CantMerge, Merge, NO_CHECK } from "./merge.tsx";
 import { Notice } from "./notice.tsx";
 import { isReviewed, mark, markOf, review, reviewedFiles } from "./reading-marks.ts";
@@ -415,8 +416,8 @@ function whyNoDiff({ added, removed, oldPath }: ChangedFile): string {
 function Counts({ added, removed }: { added: number; removed: number }) {
 	return (
 		<span className="ml-auto flex flex-none gap-2 text-xs">
-			<span className="text-ok">+{added}</span>
-			<span className="text-bad">−{removed}</span>
+			<span className="text-ok">+{count(added)}</span>
+			<span className="text-bad">−{count(removed)}</span>
 		</span>
 	);
 }

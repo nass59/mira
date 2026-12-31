@@ -51,6 +51,21 @@ describe("Home", () => {
 		expect(html).toContain('href="https://github.com/acme/shop/issues/7"');
 	});
 
+	it("says how many tries of a high limit started, without a mark for each", () => {
+		const { html, text } = screen([
+			aTry({ startedAt: at(0), dailyLimits: { usd: 25_000, tries: 100_000 } }),
+		]);
+
+		expect(text).toContain("$0.00 of $25,000 Tries today 1 of 100,000");
+		expect(html.length).toBeLessThan(100_000);
+	});
+
+	it("has a screen reader say what needs you when it changes", () => {
+		const { html } = screen([aTry({ state: "review", needsYou: true, pullRequest: 8 })]);
+
+		expect(html).toMatch(/<h1[^>]* aria-live="polite" aria-atomic="true">.*?thing needs you<\/h1>/);
+	});
+
 	it("shows the model and the skills of a running task", () => {
 		const steps = [step("implement", 29, { model: "claude-opus-5-5", skills: ["tdd"] })];
 

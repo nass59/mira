@@ -3,7 +3,7 @@ import type { Task } from "@mira/core/tasks";
 import logo from "../src-tauri/icons/icon.svg?no-inline";
 import { Bar } from "./bar.tsx";
 import { Find } from "./find.tsx";
-import { usd } from "./format.ts";
+import { count, usd } from "./format.ts";
 import { outsideKey, waitsForYou } from "./outside-view.ts";
 import { ITEM, Projects } from "./projects.tsx";
 import { type Screen, SCREEN_NAMES, ScreenIcon, SCREENS } from "./screen-icon.tsx";
@@ -153,10 +153,10 @@ function Waiting({ count }: { count: number }) {
 type TodayProps = Pick<Props, "tries" | "project" | "colours" | "now">;
 
 const CARD =
-	"mt-auto grid flex-none gap-1.5 rounded-xl border border-line bg-page px-3.5 pt-3.25 pb-3.75 text-sm text-soft short:py-2.5";
+	"mt-auto grid flex-none grid-cols-1 gap-1.5 rounded-xl border border-line bg-page px-3.5 pt-3.25 pb-3.75 text-sm text-soft short:py-2.5";
 const CARD_LINE = "flex justify-between whitespace-nowrap";
 const AMOUNT =
-	"flex items-baseline gap-1.5 text-xl leading-[1.2] font-medium tracking-[-0.02em] whitespace-nowrap text-ink data-[close=true]:text-warn";
+	"flex flex-wrap items-baseline gap-x-1.5 text-xl leading-[1.2] font-medium tracking-[-0.02em] whitespace-nowrap text-ink data-[close=true]:text-warn";
 
 // As tall as the card with limits, which the factory logs with each try, and the status line below it.
 function TodayToCome() {
@@ -203,7 +203,9 @@ function Today({ tries, project, colours, now }: TodayProps) {
 			<p className={CARD_LINE}>Spent today</p>
 			<p className={AMOUNT} data-close={spent >= limits.usd * CLOSE}>
 				{usd(spent)}{" "}
-				<small className="text-xs font-normal tracking-normal text-soft">of ${limits.usd}</small>
+				<small className="text-xs font-normal tracking-normal text-soft">
+					of ${count(limits.usd)}
+				</small>
 			</p>
 			<div
 				className="mb-1.5 flex h-2 gap-0.5 overflow-hidden rounded-[4px] bg-hatch short:hidden"
@@ -234,17 +236,35 @@ function Today({ tries, project, colours, now }: TodayProps) {
 			>
 				<span>Tries today</span>{" "}
 				<span>
-					{started} of {limits.tries}
+					{count(started)} of {count(limits.tries)}
 				</span>
 			</p>
-			<div className="flex gap-0.75 short:hidden" aria-hidden="true">
-				{Array.from({ length: limits.tries }, (_, index) => (
-					<i
-						key={index}
-						className={`h-2 flex-1 rounded-[3px] ${index < started ? "bg-ink" : "bg-hatch"}`}
-					/>
-				))}
+			<Tries started={started} limit={limits.tries} />
+		</div>
+	);
+}
+
+// More would be too thin to count.
+const PIPS = 24;
+
+function Tries({ started, limit }: { started: number; limit: number }) {
+	if (limit > PIPS) {
+		return (
+			<div className="h-2 overflow-hidden rounded-[3px] bg-hatch short:hidden" aria-hidden="true">
+				{/* The width is data, not state. */}
+				<div className="h-full bg-ink" style={{ inlineSize: `${(started / limit) * 100}%` }} />
 			</div>
+		);
+	}
+
+	return (
+		<div className="flex gap-0.75 short:hidden" aria-hidden="true">
+			{Array.from({ length: limit }, (_, index) => (
+				<i
+					key={index}
+					className={`h-2 flex-1 rounded-[3px] ${index < started ? "bg-ink" : "bg-hatch"}`}
+				/>
+			))}
 		</div>
 	);
 }

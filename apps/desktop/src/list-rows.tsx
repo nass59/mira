@@ -1,7 +1,7 @@
 import type { Lines, OutsideWork } from "@mira/contract/api";
 import type { Task } from "@mira/core/tasks";
 import type { ReactNode } from "react";
-import { duration, projectName } from "./format.ts";
+import { count as countText, duration, projectName } from "./format.ts";
 import { ciOf, OUTSIDE, standingOf } from "./outside-view.ts";
 import { type Icon, StateIcon } from "./state-icon.tsx";
 import { Swatch } from "./swatch.tsx";
@@ -131,7 +131,9 @@ function TallRow({
 				onClick={onOpen}
 			>
 				<StateIcon of={icon} tone={tone} isSolid />
-				<span className="font-[550] wrap-anywhere text-pretty">{title}</span>{" "}
+				<span className="font-[550] wrap-anywhere text-pretty" dir="auto">
+					{title}
+				</span>{" "}
 				<span className="col-[2/-1] flex flex-wrap gap-x-3 text-sm text-soft">
 					<span className="inline-flex items-center gap-1.5">
 						<Swatch colour={colour} />
@@ -162,10 +164,10 @@ function LineCounts({ lines }: { lines: Lines | null }) {
 	return (
 		<span className="whitespace-nowrap">
 			<span aria-hidden="true">
-				+{added} −{removed}
+				+{countText(added)} −{countText(removed)}
 			</span>
 			<span className="sr-only">
-				{added} {added === 1 ? "line" : "lines"} added, {removed} removed
+				{countText(added)} {added === 1 ? "line" : "lines"} added, {countText(removed)} removed
 			</span>
 		</span>
 	);
@@ -222,7 +224,7 @@ export function Line({
 				onClick={onOpen}
 			>
 				<StateIcon of={icon} tone={tone} />
-				<span className="min-w-0 truncate text-soft group-aria-[current]:text-ink">
+				<span className="min-w-0 truncate text-soft group-aria-[current]:text-ink" dir="auto">
 					{title}
 				</span>{" "}
 				<span className="sr-only">{spoken}</span>{" "}

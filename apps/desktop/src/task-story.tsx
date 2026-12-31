@@ -80,7 +80,11 @@ export function TaskStory({ core, task, tasks, colour, now, onOpen, onClose }: P
 							onOpen={openNext}
 							colour={colour}
 							now={now}
-							heading={<DialogTitle className={TITLE}>{titleOf(task)}</DialogTitle>}
+							heading={
+								<DialogTitle className={TITLE} dir="auto">
+									{titleOf(task)}
+								</DialogTitle>
+							}
 						/>
 					</CrashGuard>
 				)}

@@ -156,7 +156,9 @@ function IssueRow({ core, project, issue: found, isInQueue, factoryOn }: RowProp
 						<AlertDialogContent>
 							<AlertDialogTitle>Send issue #{issue} to the factory?</AlertDialogTitle>
 							<AlertDialogDescription>
-								<span className="block font-semibold wrap-anywhere">{title}</span>
+								<span className="block font-semibold wrap-anywhere" dir="auto">
+									{title}
+								</span>
 								<span className="block">
 									Mira adds the labels ready-for-agent and factory on GitHub.{" "}
 									{factoryOn

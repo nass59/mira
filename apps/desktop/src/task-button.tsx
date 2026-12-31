@@ -9,6 +9,7 @@ export function TaskButton({ task, onOpen }: { task: Task; onOpen: (key: string)
 		<button
 			type="button"
 			className="block max-w-full truncate text-start hover:underline hover:underline-offset-2"
+			dir="auto"
 			onClick={() => onOpen(task.key)}
 		>
 			{titleOf(task)}

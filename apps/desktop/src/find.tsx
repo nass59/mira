@@ -109,7 +109,8 @@ export function focusAfter(before: Element | null): HTMLElement | null {
 }
 
 const ITEM = "min-h-9 gap-2.75 rounded-sm px-2.5";
-const ASIDE = "ml-auto flex-none text-xs text-soft";
+// A long project name gives way, not the numbers.
+const ASIDE = "ml-auto flex max-w-1/2 flex-none gap-1 text-xs text-soft";
 
 // ponytail: every task is a row; show only the best matches once there are more than a few hundred.
 function Menu({
@@ -238,11 +239,16 @@ function TaskItem({ task, onTask }: { task: Task; onTask: (task: Task) => void }
 			<span className="flex-none">
 				<StateIcon of={latest.state} tone={tone} />
 			</span>
-			<span className="min-w-0 truncate">{titleOf(task)}</span>{" "}
+			<span className="min-w-0 truncate" dir="auto">
+				{titleOf(task)}
+			</span>{" "}
 			<span className="sr-only">{label}</span>{" "}
 			<span className={ASIDE}>
-				{projectName(project)} #{issue}
-				{latest.pullRequest === null ? null : `, PR #${latest.pullRequest}`}
+				<span className="truncate">{projectName(project)}</span>{" "}
+				<span className="flex-none">
+					#{issue}
+					{latest.pullRequest === null ? null : `, PR #${latest.pullRequest}`}
+				</span>
 			</span>
 		</CommandItem>
 	);
@@ -266,9 +272,13 @@ function OutsideItem({ work, onOutside }: OutsideItemProps) {
 			<span className="flex-none">
 				<StateIcon of={icon} tone={tone} />
 			</span>
-			<span className="min-w-0 truncate">{title}</span> <span className="sr-only">{label}</span>{" "}
+			<span className="min-w-0 truncate" dir="auto">
+				{title}
+			</span>{" "}
+			<span className="sr-only">{label}</span>{" "}
 			<span className={ASIDE}>
-				{projectName(project)} {numbers.join(", ")}
+				<span className="truncate">{projectName(project)}</span>{" "}
+				<span className="flex-none">{numbers.join(", ")}</span>
 			</span>
 		</CommandItem>
 	);

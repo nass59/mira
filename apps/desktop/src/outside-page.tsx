@@ -78,7 +78,9 @@ export function OutsidePage({ core, work, colour = "project-other", now, onNext 
 					<strong className={`font-semibold ${TONES[tone]}`}>{label}</strong>
 					<span className="text-soft">for {duration(now - Date.parse(since))}</span>
 				</p>
-				<h1 className={TITLE}>{title}</h1>
+				<h1 className={TITLE} dir="auto">
+					{title}
+				</h1>
 				<p className="flex flex-wrap gap-x-4 gap-y-0.5 text-soft">
 					<span className="inline-flex items-center gap-2 pl-1.75">
 						<ProjectIcon project={project} colour={colour} />
@@ -130,7 +132,9 @@ export function GonePage({ of, colour = "project-other", isSure }: GoneProps) {
 						{isSure ? "Merged or closed" : "Waiting for GitHub"}
 					</strong>
 				</p>
-				<h1 className={TITLE}>{title}</h1>
+				<h1 className={TITLE} dir="auto">
+					{title}
+				</h1>
 				<p className="flex flex-wrap gap-x-4 gap-y-0.5 text-soft">
 					<span className="inline-flex items-center gap-2 pl-1.75">
 						<ProjectIcon project={project} colour={colour} />
