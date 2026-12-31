@@ -10,7 +10,7 @@ type CardProps = { name: string; figure?: string; note?: string; children?: Reac
 export function Card({ name, figure, note, children }: CardProps) {
 	return (
 		<section
-			className="rounded-xl border border-line bg-panel px-4.5 pt-4 pb-4.5 text-soft"
+			className="rounded-xl border border-line bg-panel px-4.5 pt-4 pb-4.5 wrap-anywhere text-soft"
 			aria-label={name}
 		>
 			<h2 className="font-normal">{name}</h2>
@@ -73,7 +73,7 @@ export function StepSplit({ tries, colour }: { tries: Try[]; colour: string }) {
 							style={{ background: tint(index) }}
 							aria-hidden="true"
 						/>
-						{stageName(cost.key)} <span className="text-ink">{amountText(cost)}</span>
+						{stageName(cost.key)} <span className="flex-none text-ink">{amountText(cost)}</span>
 					</li>
 				))}
 			</ul>

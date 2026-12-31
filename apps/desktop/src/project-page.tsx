@@ -124,7 +124,7 @@ function Figures({ tasks, now }: { tasks: Task[]; now: number }) {
 	const merged = resultsOf(tasks, now).current.costPerMerged.counted.length;
 
 	return (
-		<div className="grid grid-cols-2 gap-3.5">
+		<div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-3.5">
 			<Card name={`Spent in the last ${DAYS_SHOWN} days`} figure={amountText(spent)} />
 			<Card
 				name={`Merged in the last ${DAYS_SHOWN} days`}

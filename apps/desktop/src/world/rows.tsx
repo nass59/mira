@@ -77,7 +77,9 @@ export function Rows({ floor, look, moment, onProject, onStation, onOpen }: Prop
 								<div className="min-w-0">
 									<button
 										type="button"
-										className="block max-w-full truncate text-start hover:underline hover:underline-offset-2"
+										// Holds the words for a screen reader, which would make the list scroll sideways.
+										className="relative block max-w-full truncate text-start hover:underline hover:underline-offset-2"
+										dir="auto"
 										onClick={() => onOpen(project, crate)}
 									>
 										{titleOf(crate)}
@@ -95,7 +97,7 @@ export function Rows({ floor, look, moment, onProject, onStation, onOpen }: Prop
 										</p>
 									)}
 								</div>
-								<span className="text-soft">
+								<span className="text-end wrap-anywhere text-soft">
 									{projectName(project)} #{crate.issue}
 									{task === undefined || isQueued ? null : ` · ${spentOn(task)}`}
 								</span>
@@ -110,9 +112,9 @@ export function Rows({ floor, look, moment, onProject, onStation, onOpen }: Prop
 
 const STRIP = "flex flex-wrap gap-1.5";
 const PLACE =
-	"rounded-md border border-line bg-panel px-2.5 py-1 text-sm hover:bg-hover aria-pressed:border-work aria-pressed:bg-work-wash";
+	"rounded-md border border-line bg-panel px-2.5 py-1 text-start text-sm wrap-anywhere hover:bg-hover aria-pressed:border-work aria-pressed:bg-work-wash";
 const ROW =
-	"grid grid-cols-[128px_minmax(0,1fr)_max-content] items-baseline gap-3 border-line px-4 py-2 not-first:border-t";
+	"grid grid-cols-[128px_minmax(0,1fr)_fit-content(40%)] items-baseline gap-3 border-line px-4 py-2 not-first:border-t";
 
 // What runs first, then what waits for you, then what comes next.
 function rankOf({ isGoing, place }: Crate): number {

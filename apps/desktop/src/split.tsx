@@ -119,7 +119,9 @@ function Row({ icon, tone, title, label, age, isYours = false }: RowProps) {
 			<span className="grid">
 				<StateIcon of={icon} tone={tone} isSolid={isYours} />
 			</span>
-			<span className="min-w-0 truncate">{title}</span>{" "}
+			<span className="min-w-0 truncate" dir="auto">
+				{title}
+			</span>{" "}
 			<span className="text-sm text-soft">{label}</span>{" "}
 			<span className="text-end text-xs whitespace-nowrap text-soft">{age}</span>
 		</>
@@ -140,6 +142,7 @@ export function PartOf({ task: { project, issue }, tasks, onOpen }: Family) {
 			<button
 				type="button"
 				className="min-w-0 truncate text-work underline underline-offset-2"
+				dir="auto"
 				onClick={() => onOpen(whole.key)}
 			>
 				{titleOf(whole)}

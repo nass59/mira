@@ -111,11 +111,13 @@ Closing the window hides Mira, so notifications go on. <kbd>⌘</kbd><kbd>Q</kbd
 | <kbd>⌘</kbd><kbd>+</kbd> <kbd>⌘</kbd><kbd>−</kbd> <kbd>⌘</kbd><kbd>0</kbd> | Make everything larger, smaller, or its usual size |
 | <kbd>?</kbd> | Show every shortcut |
 
+The list of shortcuts has a switch that turns off those of a single key, such as <kbd>M</kbd>.
+
 ## Privacy
 
 - **It talks only to GitHub**, through the `gh` command you are already signed in with. Mira stores no token, and has no account, analytics or server of its own.
 - **It changes five things, and only on your click.** When you answer the factory's question, Mira posts your comment on the issue in your name, then changes the issue's labels so that the factory starts it again. When you ask for changes on a pull request of the factory, Mira comments `/factory revise` on it with your text, which starts a change round. A hidden mark in each comment keeps it from being posted twice. When you confirm a merge, Mira merges the pull request at the commit you saw, never a newer one, and only if the project's rules allow it. When you confirm a close, Mira closes the pull request without merging it, and leaves its branch. If it is one of the factory's, the factory then abandons the task and deletes the branch. When you confirm that an issue goes to the factory, Mira adds the labels `ready-for-agent` and `factory` to it, and leaves its other labels. Mira never writes to the factory's files.
-- **It remembers only preferences** on your Mac: the last screen and project, hidden projects, the sizes of the window and list, the id of the last commit you read of each open pull request, the paths and content ids of the files you marked as reviewed there, and your snoozes. It forgets those ids and paths once the pull request is merged or closed, and a snooze once it ends.
+- **It remembers only preferences** on your Mac: the last screen and project, hidden projects, the sizes of the window and list, the id of the last commit you read of each open pull request, the paths and content ids of the files you marked as reviewed there, your snoozes, and whether shortcuts of a single key are on. It forgets those ids and paths once the pull request is merged or closed, and a snooze once it ends.
 
 ## Contribute
 

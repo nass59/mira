@@ -9,6 +9,8 @@ export type Preferences = {
 	// The projects you don't follow.
 	hidden: string[];
 	snoozes: Snooze[];
+	// Whether keys such as M act by themselves.
+	singleKeys: boolean;
 };
 
 const read = (): Preferences => ({
@@ -17,6 +19,7 @@ const read = (): Preferences => ({
 	// A project's name has no line break.
 	hidden: (localStorage.getItem("hidden-projects") ?? "").split("\n").filter(Boolean),
 	snoozes: readSnoozes(localStorage.getItem("snoozes") ?? ""),
+	singleKeys: localStorage.getItem("single-keys") !== "off",
 });
 
 // Where you left Mira, remembered on this Mac. Never put what the factory or GitHub says here, except what a
@@ -30,6 +33,7 @@ export function usePreferences() {
 		localStorage.setItem("project", preferences.project ?? "");
 		localStorage.setItem("hidden-projects", preferences.hidden.join("\n"));
 		localStorage.setItem("snoozes", writeSnoozes(preferences.snoozes));
+		localStorage.setItem("single-keys", preferences.singleKeys ? "on" : "off");
 	}, [preferences]);
 
 	// Two changes at once must not undo each other, or a snooze that ended comes back.

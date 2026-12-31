@@ -162,6 +162,11 @@
 		text-underline-offset: 2px;
 	}
 
+	/* What someone wrote reads in its own direction, but stays on the side of all the rest. */
+	[dir="auto"] {
+		text-align: left;
+	}
+
 	button:not(:disabled),
 	summary {
 		cursor: pointer;

@@ -185,7 +185,11 @@ function Opened({
 					onNext={onNext}
 					colour={colours.get(task.project)}
 					now={now}
-					heading={<h1 className={TITLE}>{titleOf(task)}</h1>}
+					heading={
+						<h1 className={TITLE} dir="auto">
+							{titleOf(task)}
+						</h1>
+					}
 				/>
 			</>
 		);
@@ -212,7 +216,9 @@ function Opened({
 	return (
 		<>
 			<PageTop project={issue.project} action={mainActionOf(issue)}>
-				<h1 className={TITLE}>{issue.title}</h1>
+				<h1 className={TITLE} dir="auto">
+					{issue.title}
+				</h1>
 			</PageTop>
 			{warning}
 			<p className="text-soft">

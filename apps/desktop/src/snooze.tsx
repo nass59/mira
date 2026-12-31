@@ -3,6 +3,7 @@ import { useShortcut } from "@ui-sdk/react/shortcuts";
 import { createContext, use, useRef } from "react";
 import { flushSync } from "react-dom";
 import { isReachable } from "./reachable.ts";
+import { useSingleKey } from "./single-keys.tsx";
 import { asleepOf, nextMonday, type Snooze, tomorrow, untilText } from "./snoozes.ts";
 
 type Snoozes = {
@@ -39,6 +40,7 @@ const CHOICES: { value: string; label: string; end: (now: number) => number | nu
 export function SnoozeButton({ of, ask, now, onNext }: Props) {
 	const { snoozes, onSnooze, onWake } = use(SnoozesContext);
 	const box = useRef<HTMLDivElement>(null);
+	const { key: shortcut, hint } = useSingleKey("s");
 	const snooze = asleepOf(snoozes, now).has(of) ? snoozes.find(({ key }) => key === of) : undefined;
 
 	// The button you pressed is gone after it, so the focus goes on to the one in its place.
@@ -67,7 +69,7 @@ export function SnoozeButton({ of, ask, now, onNext }: Props) {
 	const wake = () => thenFocus(() => onWake(of));
 
 	// A press, so the menu opens on its first choice as it does from the keyboard.
-	useShortcut("s", () => box.current?.querySelector("button")?.click(), {
+	useShortcut(shortcut, () => box.current?.querySelector("button")?.click(), {
 		// It may be in the dialog that covers World.
 		layer: box,
 		when: () => isReachable(box.current),
@@ -77,7 +79,7 @@ export function SnoozeButton({ of, ask, now, onNext }: Props) {
 		<div ref={box} className="grid justify-items-end gap-1.5">
 			{snooze === undefined ? (
 				<Menu onAction={choose}>
-					<MenuTrigger className={BUTTON} aria-keyshortcuts="S" title="S">
+					<MenuTrigger className={BUTTON} {...hint}>
 						Snooze
 					</MenuTrigger>
 					<MenuContent align="end" finalFocus={() => box.current?.querySelector("button") ?? null}>
@@ -90,7 +92,7 @@ export function SnoozeButton({ of, ask, now, onNext }: Props) {
 				</Menu>
 			) : (
 				<>
-					<button type="button" className={BUTTON} aria-keyshortcuts="S" title="S" onClick={wake}>
+					<button type="button" className={BUTTON} {...hint} onClick={wake}>
 						Wake
 					</button>
 					<p className="text-sm text-soft">Snoozed {untilText(snooze, now)}</p>

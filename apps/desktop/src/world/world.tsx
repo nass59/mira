@@ -359,6 +359,11 @@ function useHands(scene: WorldScene | undefined, onChoose: (target: Target) => v
 
 	return {
 		onPointerDown(event: PointerEvent<HTMLCanvasElement>) {
+			// The menu of a right click keeps the release to itself, so the camera would go on turning.
+			if (event.button !== 0 || event.ctrlKey) {
+				return;
+			}
+
 			drag.current = { x: event.clientX, hasMoved: false };
 			event.currentTarget.setPointerCapture(event.pointerId);
 		},
@@ -389,7 +394,8 @@ function useHands(scene: WorldScene | undefined, onChoose: (target: Target) => v
 				onChoose(target);
 			}
 		},
-		onPointerCancel() {
+		// After a release too, and when the window loses the pointer.
+		onLostPointerCapture() {
 			drag.current = null;
 		},
 	};
@@ -442,7 +448,9 @@ function labelsOf(
 				onClick={() => onProject(project)}
 			>
 				{/* The label of the machine in front can hide its sign. */}
-				<strong className="font-bold">{projectName(project)}</strong>{" "}
+				<strong className="inline-block max-w-40 truncate align-bottom font-bold">
+					{projectName(project)}
+				</strong>{" "}
 				<span className="font-medium">{text}</span>
 			</button>,
 			...inTray,

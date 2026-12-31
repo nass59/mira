@@ -7,6 +7,7 @@ import { type ReactNode, useRef } from "react";
 import { type Draft, useDrafts } from "./answers.tsx";
 import { Notice } from "./notice.tsx";
 import { isReachable } from "./reachable.ts";
+import { useSingleKey } from "./single-keys.tsx";
 
 type Props = {
 	core: Handshake | undefined;
@@ -33,6 +34,7 @@ const mayHaveArrived = ({ status }: Draft) =>
 // A text box whose button sends what you wrote to GitHub, once (ADR-0023).
 export function SendText({ core, draftKey, onSend, problems, ...words }: Props) {
 	const { drafts, onDraft } = useDrafts();
+	const { key, hint } = useSingleKey(words.shortcut);
 	const section = useRef<HTMLElement>(null);
 	const box = useRef<HTMLTextAreaElement>(null);
 	const draft = drafts.get(draftKey);
@@ -46,7 +48,7 @@ export function SendText({ core, draftKey, onSend, problems, ...words }: Props) 
 	const fold = () => section.current?.closest("details") ?? null;
 
 	useShortcut(
-		words.shortcut,
+		key,
 		() => {
 			fold()?.setAttribute("open", "");
 			box.current?.focus();
@@ -102,7 +104,7 @@ export function SendText({ core, draftKey, onSend, problems, ...words }: Props) 
 						<FieldLabel>{words.label}</FieldLabel>
 						<Textarea
 							ref={box}
-							aria-keyshortcuts={words.shortcut.toUpperCase()}
+							aria-keyshortcuts={hint["aria-keyshortcuts"]}
 							autoResize
 							className="max-h-80"
 							maxLength={ANSWER_LIMIT}
@@ -119,6 +121,12 @@ export function SendText({ core, draftKey, onSend, problems, ...words }: Props) 
 						<FieldDescription>{words.description}</FieldDescription>
 					</Field>
 					{problem === undefined ? null : <Notice isAlert>{problem}</Notice>}
+					{/* The text box drops the rest of a long paste without a word. */}
+					{text.length < ANSWER_LIMIT ? null : (
+						<Notice isAlert>
+							This is as long as GitHub takes, so the end of what you pasted may be missing.
+						</Notice>
+					)}
 					<button
 						type="submit"
 						className="w-max rounded-full bg-hover px-4.5 py-2 font-semibold inset-ring inset-ring-line enabled:hover:bg-panel disabled:text-soft aria-disabled:text-soft"

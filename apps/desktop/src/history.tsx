@@ -108,7 +108,11 @@ export function History({ start, core, tries, tasks, colours, now }: Props) {
 							onOpen={onOpen}
 							colour={colours.get(task.project)}
 							now={now}
-							heading={<h1 className={TITLE}>{titleOf(task)}</h1>}
+							heading={
+								<h1 className={TITLE} dir="auto">
+									{titleOf(task)}
+								</h1>
+							}
 						/>
 					</CrashGuard>
 				);

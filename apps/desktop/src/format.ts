@@ -1,4 +1,8 @@
-export const usd = (amount: number) => `$${amount.toFixed(2)}`;
+// 1,234,567
+export const count = (amount: number) => amount.toLocaleString("en-US");
+
+export const usd = (amount: number) =>
+	`$${amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 export const clock = (at: string | number) =>
 	new Date(at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
