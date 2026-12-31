@@ -517,7 +517,7 @@
 			"soft": {
 				"role": "neutral",
 				"displayName": "Soft",
-				"canonical": "#6a6770",
+				"canonical": "#66636c",
 				"tonalRamp": [
 					"oklch(15% 0.006 301)",
 					"oklch(27% 0.010 301)",
@@ -547,16 +547,16 @@
 			"project-1": {
 				"role": "tertiary",
 				"displayName": "Project 1",
-				"canonical": "#7a63ea",
+				"canonical": "#806aec",
 				"tonalRamp": [
-					"oklch(15% 0.088 287)",
-					"oklch(27% 0.137 287)",
-					"oklch(39% 0.176 287)",
-					"oklch(51% 0.195 287)",
-					"oklch(63% 0.195 287)",
-					"oklch(75% 0.156 287)",
-					"oklch(86% 0.088 287)",
-					"oklch(95% 0.039 287)"
+					"oklch(15% 0.085 287)",
+					"oklch(27% 0.132 287)",
+					"oklch(39% 0.169 287)",
+					"oklch(51% 0.188 287)",
+					"oklch(63% 0.188 287)",
+					"oklch(75% 0.151 287)",
+					"oklch(86% 0.085 287)",
+					"oklch(95% 0.038 287)"
 				]
 			},
 			"project-1-dark": {
@@ -782,7 +782,7 @@
 			"refersTo": "button-quiet",
 			"description": "Snooze, Cancel and every other action.",
 			"html": "<button type=\"button\" class=\"ds-quiet\">Snooze</button>",
-			"css": ".ds-quiet { display: inline-flex; box-sizing: border-box; align-items: center; gap: 8px; height: 36px; padding: 0 18px; border: 0; border-radius: 9999px; font: 14px/1.45 system-ui, sans-serif; font-variant-numeric: tabular-nums; font-weight: 600; cursor: pointer; text-decoration: none; background: light-dark(#f0eeea, #232327); color: light-dark(#17161a, #f5f5f6); box-shadow: inset 0 0 0 1px light-dark(#e3e0db, #29292d); } .ds-quiet:focus-visible { outline: 2px solid light-dark(#1d5fd1, #7db7ff); outline-offset: 2px; } .ds-quiet:hover, .ds-quiet:active { background: light-dark(#faf9f7, #1a1a1d); } .ds-quiet[aria-disabled=\"true\"], .ds-quiet:disabled { color: light-dark(#6a6770, #96969e); }"
+			"css": ".ds-quiet { display: inline-flex; box-sizing: border-box; align-items: center; gap: 8px; height: 36px; padding: 0 18px; border: 0; border-radius: 9999px; font: 14px/1.45 system-ui, sans-serif; font-variant-numeric: tabular-nums; font-weight: 600; cursor: pointer; text-decoration: none; background: light-dark(#f0eeea, #232327); color: light-dark(#17161a, #f5f5f6); box-shadow: inset 0 0 0 1px light-dark(#e3e0db, #29292d); } .ds-quiet:focus-visible { outline: 2px solid light-dark(#1d5fd1, #7db7ff); outline-offset: 2px; } .ds-quiet:hover, .ds-quiet:active { background: light-dark(#faf9f7, #1a1a1d); } .ds-quiet[aria-disabled=\"true\"], .ds-quiet:disabled { color: light-dark(#66636c, #96969e); }"
 		},
 		{
 			"name": "Close Button",
@@ -814,7 +814,7 @@
 			"refersTo": "task-row",
 			"description": "A task that waits for you, in Home's list.",
 			"html": "<button type=\"button\" class=\"ds-row\" aria-current=\"true\"><span class=\"ds-row-icon\"><svg viewBox=\"0 0 16 16\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"8\" cy=\"8\" r=\"5.8\"/><path d=\"M6.3 6.4a1.75 1.75 0 1 1 2.5 1.6c-.6.3-.8.6-.8 1.2M8 11.2v.1\"/></svg></span><span class=\"ds-row-title\">Sync notes between two computers</span><span class=\"ds-row-age\">1h 2m</span><span class=\"ds-row-notes\"><i class=\"ds-row-swatch\"></i>field-notes&ensp;Needs an answer</span></button>",
-			"css": ".ds-row { display: grid; box-sizing: border-box; width: 100%; min-width: 340px; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: center; column-gap: 12px; padding: 10px; border: 0; border-radius: 12px; background: light-dark(#ffffff, #141416); color: light-dark(#17161a, #f5f5f6); font: 14px/1.45 system-ui, sans-serif; font-variant-numeric: tabular-nums; text-align: start; cursor: pointer; } .ds-row:hover, .ds-row:active { background: light-dark(#faf9f7, #1a1a1d); } .ds-row[aria-current] { background: light-dark(#f0eeea, #232327); } .ds-row:focus-visible { outline: 2px solid light-dark(#1d5fd1, #7db7ff); outline-offset: -2px; } .ds-row-icon { display: grid; grid-row: 1 / span 2; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: #ff7a3d; color: #180b04; } .ds-row-title { font-weight: 550; } .ds-row-age { color: light-dark(#6a6770, #96969e); font-size: 12.5px; } .ds-row-notes { display: flex; grid-column: 2 / -1; align-items: center; gap: 6px; color: light-dark(#6a6770, #96969e); font-size: 13px; } .ds-row-swatch { width: 9px; height: 9px; border-radius: 3px; background: light-dark(#1597a8, #24a3b5); }"
+			"css": ".ds-row { display: grid; box-sizing: border-box; width: 100%; min-width: 340px; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: center; column-gap: 12px; padding: 10px; border: 0; border-radius: 12px; background: light-dark(#ffffff, #141416); color: light-dark(#17161a, #f5f5f6); font: 14px/1.45 system-ui, sans-serif; font-variant-numeric: tabular-nums; text-align: start; cursor: pointer; } .ds-row:hover, .ds-row:active { background: light-dark(#faf9f7, #1a1a1d); } .ds-row[aria-current] { background: light-dark(#f0eeea, #232327); } .ds-row:focus-visible { outline: 2px solid light-dark(#1d5fd1, #7db7ff); outline-offset: -2px; } .ds-row-icon { display: grid; grid-row: 1 / span 2; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: #ff7a3d; color: #180b04; } .ds-row-title { font-weight: 550; } .ds-row-age { color: light-dark(#66636c, #96969e); font-size: 12.5px; } .ds-row-notes { display: flex; grid-column: 2 / -1; align-items: center; gap: 6px; color: light-dark(#66636c, #96969e); font-size: 13px; } .ds-row-swatch { width: 9px; height: 9px; border-radius: 3px; background: light-dark(#1597a8, #24a3b5); }"
 		},
 		{
 			"name": "Sidebar Item",
@@ -822,7 +822,7 @@
 			"refersTo": "nav-item",
 			"description": "The current screen is raised, with a line. Home counts what waits.",
 			"html": "<nav class=\"ds-nav\" aria-label=\"Screens\"><button type=\"button\" class=\"ds-nav-item\" aria-current=\"page\"><svg viewBox=\"0 0 16 16\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M2.5 7.5 8 2.8l5.5 4.7v5.7h-11z\"/></svg>Home<span class=\"ds-nav-count\">4</span></button><button type=\"button\" class=\"ds-nav-item\"><svg viewBox=\"0 0 16 16\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"8\" cy=\"8\" r=\"5.8\"/><path d=\"M8 4.8V8l2 1.6\"/></svg>History</button></nav>",
-			"css": ".ds-nav { display: grid; gap: 2px; width: 228px; } .ds-nav-item { display: flex; box-sizing: border-box; align-items: center; gap: 11px; min-height: 34px; padding: 4px 10px; border: 0; border-radius: 10px; background: transparent; color: light-dark(#6a6770, #96969e); font: 14px/1.45 system-ui, sans-serif; font-variant-numeric: tabular-nums; font-weight: 500; cursor: pointer; } .ds-nav-item:hover, .ds-nav-item:active { background: light-dark(#f0eeea, #232327); color: light-dark(#17161a, #f5f5f6); } .ds-nav-item[aria-current] { background: light-dark(#ffffff, #232327); color: light-dark(#17161a, #f5f5f6); box-shadow: inset 0 0 0 1px light-dark(#e3e0db, #29292d); } .ds-nav-item:focus-visible { outline: 2px solid light-dark(#1d5fd1, #7db7ff); outline-offset: -2px; } .ds-nav-count { min-width: 22px; box-sizing: border-box; margin-left: auto; padding: 1px 7px; border-radius: 9999px; background: #ff7a3d; color: #180b04; font-size: 12.5px; font-weight: 700; text-align: center; }"
+			"css": ".ds-nav { display: grid; gap: 2px; width: 228px; } .ds-nav-item { display: flex; box-sizing: border-box; align-items: center; gap: 11px; min-height: 34px; padding: 4px 10px; border: 0; border-radius: 10px; background: transparent; color: light-dark(#66636c, #96969e); font: 14px/1.45 system-ui, sans-serif; font-variant-numeric: tabular-nums; font-weight: 500; cursor: pointer; } .ds-nav-item:hover, .ds-nav-item:active { background: light-dark(#f0eeea, #232327); color: light-dark(#17161a, #f5f5f6); } .ds-nav-item[aria-current] { background: light-dark(#ffffff, #232327); color: light-dark(#17161a, #f5f5f6); box-shadow: inset 0 0 0 1px light-dark(#e3e0db, #29292d); } .ds-nav-item:focus-visible { outline: 2px solid light-dark(#1d5fd1, #7db7ff); outline-offset: -2px; } .ds-nav-count { min-width: 22px; box-sizing: border-box; margin-left: auto; padding: 1px 7px; border-radius: 9999px; background: #ff7a3d; color: #180b04; font-size: 12.5px; font-weight: 700; text-align: center; }"
 		},
 		{
 			"name": "Card",
@@ -830,14 +830,14 @@
 			"refersTo": "card",
 			"description": "A quiet name, then one amount.",
 			"html": "<section class=\"ds-card\"><h2 class=\"ds-card-name\">Cost</h2><p class=\"ds-card-figure\">$5.95</p></section>",
-			"css": ".ds-card { min-width: 220px; padding: 16px 18px 18px; border: 1px solid light-dark(#e3e0db, #29292d); border-radius: 14px; background: light-dark(#faf9f7, #1a1a1d); color: light-dark(#6a6770, #96969e); font: 14px/1.45 system-ui, sans-serif; font-variant-numeric: tabular-nums; } .ds-card-name { margin: 0; font-size: 14px; font-weight: 400; } .ds-card-figure { margin: 2px 0 0; color: light-dark(#17161a, #f5f5f6); font-size: 32px; font-weight: 500; line-height: 1.2; letter-spacing: -0.03em; }"
+			"css": ".ds-card { min-width: 220px; padding: 16px 18px 18px; border: 1px solid light-dark(#e3e0db, #29292d); border-radius: 14px; background: light-dark(#faf9f7, #1a1a1d); color: light-dark(#66636c, #96969e); font: 14px/1.45 system-ui, sans-serif; font-variant-numeric: tabular-nums; } .ds-card-name { margin: 0; font-size: 14px; font-weight: 400; } .ds-card-figure { margin: 2px 0 0; color: light-dark(#17161a, #f5f5f6); font-size: 32px; font-weight: 500; line-height: 1.2; letter-spacing: -0.03em; }"
 		},
 		{
 			"name": "Text Box",
 			"kind": "input",
 			"description": "For an answer or a change you ask for. Grows with its text.",
 			"html": "<label class=\"ds-field\">Your answer<textarea class=\"ds-text\" placeholder=\"Write to the factory\"></textarea></label>",
-			"css": ".ds-field { display: grid; gap: 6px; min-width: 320px; color: light-dark(#17161a, #f5f5f6); font: 14px/1.45 system-ui, sans-serif; font-variant-numeric: tabular-nums; font-size: 13px; font-weight: 500; } .ds-text { box-sizing: border-box; min-height: 70px; max-height: 320px; padding: 7px 9px; border: 1px solid light-dark(oklch(0.64 0 0), oklch(0.52 0 0)); border-radius: 10px; background: light-dark(#faf9f7, #1a1a1d); color: light-dark(#17161a, #f5f5f6); font: 14px/1.45 system-ui, sans-serif; font-variant-numeric: tabular-nums; resize: vertical; } .ds-text::placeholder { color: light-dark(#6a6770, #96969e); } .ds-text:focus-visible { outline: 2px solid light-dark(#1d5fd1, #7db7ff); outline-offset: -1px; }"
+			"css": ".ds-field { display: grid; gap: 6px; min-width: 320px; color: light-dark(#17161a, #f5f5f6); font: 14px/1.45 system-ui, sans-serif; font-variant-numeric: tabular-nums; font-size: 13px; font-weight: 500; } .ds-text { box-sizing: border-box; min-height: 70px; max-height: 320px; padding: 7px 9px; border: 1px solid light-dark(oklch(0.64 0 0), oklch(0.52 0 0)); border-radius: 10px; background: light-dark(#faf9f7, #1a1a1d); color: light-dark(#17161a, #f5f5f6); font: 14px/1.45 system-ui, sans-serif; font-variant-numeric: tabular-nums; resize: vertical; } .ds-text::placeholder { color: light-dark(#66636c, #96969e); } .ds-text:focus-visible { outline: 2px solid light-dark(#1d5fd1, #7db7ff); outline-offset: -1px; }"
 		}
 	],
 	"narrative": {
@@ -914,6 +914,6 @@
 	"designMdFingerprint": {
 		"algorithm": "sha256",
 		"normalization": "lf-v1",
-		"digest": "04325e00d06490a8483e7c03ac7b0699eb99e2b3479401b224bbc27c409614f9"
+		"digest": "8b6ff471ef90de2a46332ab19613950f69d985b3960af2f86625e8b9fe5b3244"
 	}
 }

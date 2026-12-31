@@ -62,7 +62,7 @@ export function History({ start, core, tries, tasks, colours, now }: Props) {
 			label={task === undefined ? VIEW_NAMES[view] : "Opened task"}
 			list={(onOpen) => (
 				<>
-					<h1 className="px-2.5 pt-3 pb-3.5 text-2xl font-semibold tracking-[-0.02em]">History</h1>
+					<h1 className="px-2.5 pt-3 pb-3.5">History</h1>
 					<ul>
 						<Line
 							icon="costs"
