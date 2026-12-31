@@ -108,6 +108,7 @@ Closing the window hides Mira, so notifications go on. <kbd>⌘</kbd><kbd>Q</kbd
 | <kbd>C</kbd> | Ask for changes |
 | <kbd>S</kbd> | Snooze what is open, or wake it |
 | <kbd>Esc</kbd> | Close what is open, or go back to the list in a narrow window |
+| <kbd>⌘</kbd><kbd>+</kbd> <kbd>⌘</kbd><kbd>−</kbd> <kbd>⌘</kbd><kbd>0</kbd> | Make everything larger, smaller, or its usual size |
 | <kbd>?</kbd> | Show every shortcut |
 
 ## Privacy

@@ -494,6 +494,104 @@ it("sends an issue to the factory from the project's page, with the keyboard alo
 	expect(await page.evaluate(() => document.activeElement?.textContent)).toBe("In Up next");
 }, 15_000);
 
+it("keeps the projects and the status in the smallest window, and scrolls to them in a larger page", async () => {
+	const page = await mira.open({ viewport: { width: 800, height: 560 } });
+	const projects = page.getByRole("listbox", { name: "Projects" });
+	const status = page.getByRole("button", { name: /^Factory o/ });
+
+	await projects.getByRole("option", { name: "notes" }).waitFor();
+
+	const placed = await projects.evaluate((list) => {
+		const { bottom } = list.closest("section")!.getBoundingClientRect();
+		const options = [...list.querySelectorAll('[role="option"]')];
+
+		return options.filter((option) => option.getBoundingClientRect().bottom <= bottom).length;
+	});
+
+	expect(placed).toBeGreaterThanOrEqual(3);
+
+	const box = await status.boundingBox();
+
+	expect((box?.y ?? Number.NaN) + (box?.height ?? 0)).toBeLessThanOrEqual(560);
+
+	// The first window at 200%.
+	await page.setViewportSize({ width: 680, height: 400 });
+
+	const cut = await projects.evaluate((list) => {
+		const section = list.closest("section")!;
+
+		return section.scrollHeight - section.clientHeight;
+	});
+
+	expect(cut).toBe(0);
+}, 15_000);
+
+it("changes the list's width with clicks alone, and remembers it", async () => {
+	const page = await mira.open({ viewport: { width: 1360, height: 800 } });
+	const handle = page.getByRole("separator", { name: "Resize the list" });
+	const list = page.getByRole("region", { name: "Tasks" });
+	const width = async () => Math.round((await list.boundingBox())?.width ?? 0);
+
+	await page.getByRole("button", { name: "Sort notes" }).waitFor();
+	expect(await width()).toBe(396);
+
+	await handle.click();
+	await expect.poll(width).toBe(640);
+	await handle.click();
+	await expect.poll(width).toBe(300);
+
+	await handle.click();
+	await expect.poll(width).toBe(396);
+
+	await page.reload();
+	await page.getByRole("button", { name: "Sort notes" }).waitFor();
+	await expect.poll(width).toBe(396);
+
+	// A drag is not a click too.
+	const box = await handle.boundingBox();
+	const x = (box?.x ?? 0) + 4;
+
+	await page.mouse.move(x, 400);
+	await page.mouse.down();
+	await page.mouse.move(x + 100, 400, { steps: 5 });
+	await page.mouse.up();
+	await expect.poll(width).toBe(496);
+}, 15_000);
+
+it("gives every line number of a diff a target of 24px", async () => {
+	const page = await mira.open();
+	const changes = page.getByRole("region", { name: "Opened task" }).getByLabel("Changes");
+
+	await page.getByRole("button", { name: "Sort notes" }).click();
+	await changes.getByText("300 files").click();
+	await changes.getByText("src/2.ts", { exact: true }).click();
+
+	const number = changes.getByRole("button", { name: /^Write a note on/ }).last();
+
+	await number.waitFor();
+
+	const box = await number.boundingBox();
+
+	expect(box?.height).toBeGreaterThanOrEqual(24);
+	expect(box?.width).toBeGreaterThanOrEqual(24);
+}, 15_000);
+
+it("turns World without a drag", async () => {
+	const page = await mira.open({ reducedMotion: "reduce" });
+	const label = page.locator('main [data-place="acme/shop "]');
+	const place = () => label.evaluate((one) => one.style.transform);
+
+	await page.getByRole("navigation", { name: "Screens" }).getByText("World").click();
+	await expect.poll(place).toMatch(/^translate/);
+
+	const before = await place();
+
+	await page.getByRole("button", { name: "Turn left" }).click();
+	await expect.poll(place).not.toBe(before);
+	await page.getByRole("button", { name: "Turn right" }).click();
+	await expect.poll(place).toBe(before);
+}, 15_000);
+
 function writeFactoryLogs(): void {
 	const ts = new Date().toISOString();
 	const caps = { dayUsd: 30, deliveriesPerDay: 10 };

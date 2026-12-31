@@ -280,8 +280,10 @@ An `h1` without its own style is 22px and 700, as on World.
 
 The window is a 240px sidebar and the content, with 8px between panels and to the window's edge. It opens at 1360 by 800px, and is never smaller than 800 by 560px.
 
-- **Home and History** are two panes. The list starts at 396px and you can drag it from 300 to 640px. The opened task takes the rest, at least 420px.
+- **Home and History** are two panes. The list starts at 396px and you can drag it from 300 to 640px, or click the line to go through 300, 396 and 640px. The opened task takes the rest, at least 420px.
 - **Below 1081px** (the one breakpoint, `wide`), a single pane shows either the list or the task, with "Back to the list".
+- **Below 720px of height** (`short`), the sidebar has 12px between its parts and today's card has no bars, so the projects keep their rows. Below 500px the whole sidebar scrolls.
+- **⌘+ and ⌘−** make the whole page larger or smaller, which leaves it fewer pixels. At 200% the first window is 680 by 400px, and every screen must still work there.
 - **Reading width:** a task, a project page and the costs sit in a centred column of at most 780px.
 - **World** fills its panel: a title, the picture (at least 340px tall), then the rows.
 
@@ -372,7 +374,11 @@ Motion is otherwise nearly absent: the Merge button takes 200ms to turn green. W
 
 ### World
 
-A dark picture in both themes (`always-dark`), with one steel machine per project. Its pills name each machine: Arc Blue when it runs, Furnace Orange when it waits for you, `raised` otherwise. The rows under it carry everything the picture shows.
+A dark picture in both themes (`always-dark`), with one steel machine per project. Its pills name each machine: Arc Blue when it runs, Furnace Orange when it waits for you, `raised` otherwise. The rows under it carry everything the picture shows. A drag turns the picture, and so do two 32px tool buttons in its bottom corner.
+
+### Changes
+
+A line of a diff is 24px high, so its number is a big enough target. A wrapped line adds 18px for each row of text.
 
 ## Do's and Don'ts
 

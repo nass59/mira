@@ -277,8 +277,41 @@ function Picture({ floor, pace, look, title, colours, onChoose, children }: Pict
 							labelsOf(machine, look, (project) => onChoose({ project })),
 						)}
 			</div>
+			{scene === undefined || failed ? null : (
+				<div className="absolute end-3 bottom-3 flex gap-1.5">
+					<TurnButton label="Turn left" onClick={() => scene.turn(TURN_BY)} />
+					<TurnButton label="Turn right" isMirrored onClick={() => scene.turn(-TURN_BY)} />
+				</div>
+			)}
 			{children}
 		</div>
+	);
+}
+
+// A quarter of the way from the middle to either side, in radians.
+const TURN_BY = 0.275;
+
+type TurnButtonProps = { label: string; isMirrored?: boolean; onClick: () => void };
+
+// For a hand that can't drag, and for the keyboard.
+function TurnButton({ label, isMirrored = false, onClick }: TurnButtonProps) {
+	return (
+		<button
+			type="button"
+			className={`${BUTTON} grid size-8 place-items-center p-0!`}
+			aria-label={label}
+			title={label}
+			onClick={onClick}
+		>
+			<svg
+				viewBox="0 0 16 16"
+				className={`size-4 fill-none stroke-current stroke-[1.6] [stroke-linecap:round] [stroke-linejoin:round] ${isMirrored ? "-scale-x-100" : ""}`}
+				aria-hidden="true"
+			>
+				<path d="M5.2 3 2.4 5.8l2.8 2.8" />
+				<path d="M2.4 5.8h6.4a3.9 3.9 0 0 1 0 7.8H6.4" />
+			</svg>
+		</button>
 	);
 }
 

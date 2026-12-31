@@ -1,6 +1,11 @@
-import { Resizable, ResizableHandle, ResizablePanel } from "@ui-sdk/react/resizable";
+import {
+	createResizableController,
+	Resizable,
+	ResizableHandle,
+	ResizablePanel,
+} from "@ui-sdk/react/resizable";
 import { useShortcut } from "@ui-sdk/react/shortcuts";
-import { type ReactNode, useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
 type Props = {
@@ -23,6 +28,10 @@ type Props = {
 // Alone in a narrow window, whatever its size beside the other: that one is an inline style.
 const PANEL = "p-0 max-wide:flex-1!";
 
+// The widths a click on the line goes through, for a hand that can't drag: the narrowest, the usual and the widest.
+const NARROWEST = 300;
+const WIDTHS = [NARROWEST, 396, 640];
+
 // A list, and beside it what you chose there. You can move the line between them, and Mira remembers where it was. A
 // narrow window shows one of the two.
 export function Panes({
@@ -37,6 +46,7 @@ export function Panes({
 	const listPane = useRef<HTMLDivElement>(null);
 	const openedPane = useRef<HTMLDivElement>(null);
 	const back = useRef<HTMLButtonElement>(null);
+	const [sizes] = useState(() => createResizableController());
 	const openedRow = () => listPane.current?.querySelector<HTMLElement>("[aria-current]");
 	const mainLink = () => openedPane.current?.querySelector<HTMLElement>("[data-main-link]");
 
@@ -60,6 +70,17 @@ export function Panes({
 	function show(key: string) {
 		flushSync(() => onOpen(key, false));
 		openedRow()?.focus();
+	}
+
+	function nextWidth() {
+		const now = listPane.current?.getBoundingClientRect().width ?? 0;
+		// A size is rarely a whole number of pixels.
+		const wider = WIDTHS.find((width) => width > now + 1);
+
+		// The window may have no room for a wider one. Then it starts again too.
+		if (wider === undefined || !sizes.resize("list", `${wider}px`)) {
+			sizes.resize("list", `${NARROWEST}px`);
+		}
 	}
 
 	function goBack() {
@@ -118,6 +139,7 @@ export function Panes({
 			inert={inert}
 			// Home and History share one size.
 			autoSaveId="list"
+			controller={sizes}
 			// The size you chose comes back with a wide window. Until then CSS keeps both sides usable.
 			onLayoutChange={(_, details) => {
 				if (details.reason === "resize") {
@@ -143,7 +165,8 @@ export function Panes({
 			<ResizableHandle
 				className="group grid w-2 place-items-center bg-transparent shadow-none outline-none max-wide:hidden"
 				aria-label="Resize the list"
-				title="Drag to resize the list"
+				title="Drag to resize the list, or click for the next width"
+				onClick={nextWidth}
 			>
 				<span className="h-8 w-1 rounded-full bg-soft group-hover:bg-ink group-focus-visible:h-16 group-focus-visible:bg-work" />
 			</ResizableHandle>
