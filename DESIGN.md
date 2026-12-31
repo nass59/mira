@@ -21,6 +21,8 @@ colors:
   fault-red-dark: "#ff8391"
   fault-red-wash: "#fde8eb"
   fault-red-wash-dark: "#361a1f"
+  return-purple: "#7a35c2"
+  return-purple-dark: "#c9a7ff"
   on-lit: "#180b04"
   canvas: "#e9e7e3"
   canvas-dark: "#070708"
@@ -189,7 +191,7 @@ components:
 
 Mira is a board you glance at all day. Most of it is neutral and quiet. One block at the top of Home lights up when something needs you, and you can read it from across the room.
 
-Colour is the signal, so it is spent only where it means something. Orange waits for you, blue runs, green passed or merged, red failed. When GitHub has not answered, the block loses its colour: a dark lamp is more honest than a wrong one.
+Colour is the signal, so it is spent only where it means something. Orange waits for you, blue runs, green passed or merged, red failed, purple was sent back. When GitHub has not answered, the block loses its colour: a dark lamp is more honest than a wrong one.
 
 The screens are flat panels on a deeper canvas, with rounded corners, a few big numbers and short text. They follow the Mac's light or dark theme. World is the one exception: a dark, steel, 3D room where light and gloss are allowed.
 
@@ -198,18 +200,18 @@ Mira is never a dashboard of equal cards. Each screen says what comes first, by 
 **Key Characteristics:**
 
 - One lit block answers first; everything else stays quiet.
-- Four signal colours, each with one meaning, and always with an icon or words.
+- Five signal colours, each with one meaning, and always with an icon or words.
 - Flat panels: tone and a 1px line separate them, never a shadow.
 - A small, tight type scale on the Mac's own font, with a few very large figures.
 - Light and dark have equal weight. World is always dark.
 
 ## Colors
 
-Warm, near-grey neutrals carry the screen, and four factory colours carry the signals. All values live in `apps/desktop/src/styles.css` as `light-dark()` pairs. Tailwind's own palette is removed, so only the names below exist. In this file, a name with `-dark` is the dark theme's value.
+Warm, near-grey neutrals carry the screen, and five factory colours carry the signals. All values live in `apps/desktop/src/styles.css` as `light-dark()` pairs. Tailwind's own palette is removed, so only the names below exist. In this file, a name with `-dark` is the dark theme's value.
 
 ### Primary
 
-- **Furnace Orange** (`you`, #ff7a3d in both themes): something waits for you. It fills the lit block, the solid state icon, the count badge and the main button. It also fills a step that was sent back, in a task's step bar.
+- **Furnace Orange** (`you`, #ff7a3d in both themes): something waits for you. It fills the lit block, the solid state icon, the count badge and the main button.
 - **Furnace Orange as text** (`warn`, #a83e00 / #ff8f5a): the words of a waiting state, and warnings such as a limit that is close. Its wash (`warn-wash`) sits behind notices.
 
 ### Secondary
@@ -217,6 +219,7 @@ Warm, near-grey neutrals carry the screen, and four factory colours carry the si
 - **Arc Blue** (`work`, #1d5fd1 / #7db7ff): the factory is running this. Links, the focus ring and a pressed tool button use it too. Its wash is `work-wash`.
 - **Go-Lamp Green** (`ok-fill`, #4fcf8b / #62d99b): passed, merged, all clear. As a fill it is on the clear block, the Merge button and passed steps. As text it is `ok` (#167a45 / #62d99b), with the wash `ok-wash`.
 - **Fault Red** (`bad`, #c4233f / #ff8391): failed, removed, or a choice that closes something. Its wash is `bad-wash`.
+- **Return Purple** (`back`, #7a35c2 / #c9a7ff): a later step sent the work back, and the factory goes on by itself. It is only in a task's steps: the piece of the bar, and the icon and words of its row, so one leads to the other. It is close to the violet of `--project-1`, so never put it next to project colours.
 
 ### Tertiary
 
@@ -394,7 +397,7 @@ A line of a diff is 24px high, so its number is a big enough target. A wrapped l
 ### Don't:
 
 - **Don't** build a dashboard of equal cards. If all tiles weigh the same, nothing says what comes first.
-- **Don't** use orange, blue, green or red as decoration, or as a project's colour.
+- **Don't** use orange, blue, green, red or Return Purple as decoration, or as a project's colour.
 - **Don't** use Furnace Orange #ff7a3d as text on a light page. Use its text value, #a83e00.
 - **Don't** show green while GitHub has not answered.
 - **Don't** add shadows, gradients or glass to a panel, a card or a button.

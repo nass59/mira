@@ -51,6 +51,7 @@
 	--color-ok-wash: var(--ok-wash);
 	--color-bad: var(--bad);
 	--color-bad-wash: var(--bad-wash);
+	--color-back: var(--back);
 	--color-you: var(--you);
 	--color-on-you: var(--on-you);
 	--color-tile: var(--tile);
@@ -107,6 +108,8 @@
 	--ok-wash: light-dark(#e2f6ea, #12291d);
 	--bad: light-dark(#c4233f, #ff8391);
 	--bad-wash: light-dark(#fde8eb, #361a1f);
+	/* Sent back by a later step. Text and fill. Deeper than a project's violet. */
+	--back: light-dark(#7a35c2, #c9a7ff);
 	--you: #ff7a3d;
 	/* A fill, never text. What sits on it is nearly black too. */
 	--ok-fill: light-dark(#4fcf8b, #62d99b);
