@@ -1,6 +1,6 @@
 import type { Snapshot } from "@mira/contract/api";
 import { useEffect, useState } from "react";
-import { Bar } from "./bar.tsx";
+import { Bar, TO_COME } from "./bar.tsx";
 import { HERO, HERO_TITLE } from "./home-list.tsx";
 import { ROW } from "./list-rows.tsx";
 import { Panes } from "./panes.tsx";
@@ -83,6 +83,11 @@ function TaskToCome() {
 			<p>
 				<Bar className="w-56" />
 			</p>
+			<div className="mt-5 grid text-md leading-[1.6]">
+				<Bar className="w-full" />
+				<Bar className="w-11/12" />
+				<Bar className="w-3/5" />
+			</div>
 		</div>
 	);
 }
@@ -114,7 +119,7 @@ function HomeToCome() {
 			<ul>
 				{["w-56", "w-64", "w-48"].map((width) => (
 					<li key={width} className={`${ROW} py-2.5`}>
-						<span className="row-span-2 size-6.5 rounded-sm bg-hover" />
+						<span className={`row-span-2 size-6.5 rounded-sm ${TO_COME}`} />
 						<Bar className={width} />
 						<span className="col-start-2 text-sm">
 							<Bar className="w-32" />
@@ -133,7 +138,7 @@ function HistoryToCome() {
 			<ul>
 				{["Costs", "Results"].map((name) => (
 					<li key={name} className={`${ROW} py-1.25`}>
-						<span className="size-6.5 rounded-sm bg-hover" />
+						<span className={`size-6.5 rounded-sm ${TO_COME}`} />
 						<span className="text-soft">{name}</span>
 					</li>
 				))}
@@ -142,7 +147,8 @@ function HistoryToCome() {
 	);
 }
 
-// Only the dark floor: what stands on it depends on the tasks.
+// The dark floor, and the shapes of what is under it, so the floor is as large as it will be. What stands on it depends on
+// the tasks.
 function WorldToCome() {
 	return (
 		<div className={WORLD} data-full="world" inert>
@@ -151,7 +157,29 @@ function WorldToCome() {
 					<Bar className="w-48" />
 				</h1>
 			</header>
-			<div className={PICTURE} />
+			<div className="grid grid-rows-[minmax(0,1fr)_auto] gap-2">
+				<div className={PICTURE} />
+				<div className="flex h-8.25 items-center gap-3">
+					<span className={`h-full w-34 rounded-md ${TO_COME}`} />
+					<span className="h-2 flex-1 rounded-[4px] bg-hatch" />
+					<span className={`h-full w-13 rounded-md ${TO_COME}`} />
+				</div>
+			</div>
+			<div className="grid gap-2" data-later>
+				<div className="flex h-7.25 gap-1.5">
+					{["w-56", "w-64", "w-44"].map((width) => (
+						<span key={width} className={`${width} rounded-md ${TO_COME}`} />
+					))}
+				</div>
+				<div className="grid h-44 content-start gap-3 rounded-lg border border-line bg-panel px-4 py-2.5">
+					{["w-80", "w-64", "w-72"].map((width) => (
+						<p key={width} className="grid grid-cols-[128px_minmax(0,1fr)] gap-3">
+							<Bar className="w-20" />
+							<Bar className={width} />
+						</p>
+					))}
+				</div>
+			</div>
 		</div>
 	);
 }

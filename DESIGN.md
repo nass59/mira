@@ -369,7 +369,7 @@ A text box has a 1px line stronger than the panels' own (`--ui-input`), 10px cor
 
 ### Loading and motion
 
-What is still to come is a `hover` bar as tall as its text, so nothing moves when the text arrives. It pulses only when the Mac allows motion.
+What is still to come is a `wait` bar as tall as its letters, in a line as tall as its text, so nothing moves when the text arrives. `wait` is ink at 15 to 17%, so it shows on any surface. It pulses only when the Mac allows motion.
 
 Motion is otherwise nearly absent: the Merge button takes 200ms to turn green. World moves only while work runs, and is still with reduced motion.
 
