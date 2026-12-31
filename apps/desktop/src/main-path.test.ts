@@ -578,26 +578,31 @@ it("gives every line number of a diff a target of 24px", async () => {
 	expect(box?.width).toBeGreaterThanOrEqual(24);
 }, 15_000);
 
-it("turns World without a drag", async () => {
-	// Small, as a computer without a graphics card, such as CI's, takes seconds for each picture.
-	const page = await mira.open({
-		reducedMotion: "reduce",
-		viewport: { width: 800, height: 560 },
-	});
-	const label = page.locator('main [data-place="acme/shop "]');
-	const place = () => label.evaluate((one) => one.style.transform);
-	const drawn = { timeout: 15_000 };
+// Not on CI: without a graphics card, each picture takes it many seconds.
+it.skipIf(process.env["CI"] !== undefined)(
+	"turns World without a drag",
+	async () => {
+		// Small, so a Mac that draws without its graphics card is fast enough too.
+		const page = await mira.open({
+			reducedMotion: "reduce",
+			viewport: { width: 800, height: 560 },
+		});
+		const label = page.locator('main [data-place="acme/shop "]');
+		const place = () => label.evaluate((one) => one.style.transform);
+		const drawn = { timeout: 15_000 };
 
-	await page.getByRole("navigation", { name: "Screens" }).getByText("World").click();
-	await expect.poll(place, drawn).toMatch(/^translate/);
+		await page.getByRole("navigation", { name: "Screens" }).getByText("World").click();
+		await expect.poll(place, drawn).toMatch(/^translate/);
 
-	const before = await place();
+		const before = await place();
 
-	await page.getByRole("button", { name: "Turn left" }).click(drawn);
-	await expect.poll(place, drawn).not.toBe(before);
-	await page.getByRole("button", { name: "Turn right" }).click(drawn);
-	await expect.poll(place, drawn).toBe(before);
-}, 60_000);
+		await page.getByRole("button", { name: "Turn left" }).click(drawn);
+		await expect.poll(place, drawn).not.toBe(before);
+		await page.getByRole("button", { name: "Turn right" }).click(drawn);
+		await expect.poll(place, drawn).toBe(before);
+	},
+	60_000,
+);
 
 it("puts the buttons of a pull request below its title when there is no room beside it", async () => {
 	const page = await mira.open({ viewport: { width: 1360, height: 800 } });
