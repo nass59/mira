@@ -33,6 +33,8 @@ describe("text contrast is at least 4.5:1", () => {
 	it.each([
 		["ui-muted-foreground", "canvas"],
 		["on-you", "project-1"],
+		["back", "page"],
+		["back", "ui-muted"],
 	])("%s on %s, light and dark", (text, fill) => {
 		const fills = valuesOf(fill);
 

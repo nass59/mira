@@ -289,6 +289,36 @@
 					"oklch(95% 0.009 9)"
 				]
 			},
+			"return-purple": {
+				"role": "secondary",
+				"displayName": "Return Purple",
+				"canonical": "#7a35c2",
+				"tonalRamp": [
+					"oklch(15% 0.093 301)",
+					"oklch(27% 0.145 301)",
+					"oklch(39% 0.186 301)",
+					"oklch(51% 0.207 301)",
+					"oklch(63% 0.207 301)",
+					"oklch(75% 0.165 301)",
+					"oklch(86% 0.093 301)",
+					"oklch(95% 0.041 301)"
+				]
+			},
+			"return-purple-dark": {
+				"role": "secondary",
+				"displayName": "Return Purple Dark",
+				"canonical": "#c9a7ff",
+				"tonalRamp": [
+					"oklch(15% 0.057 301)",
+					"oklch(27% 0.089 301)",
+					"oklch(39% 0.114 301)",
+					"oklch(51% 0.127 301)",
+					"oklch(63% 0.127 301)",
+					"oklch(75% 0.101 301)",
+					"oklch(86% 0.057 301)",
+					"oklch(95% 0.025 301)"
+				]
+			},
 			"on-lit": {
 				"role": "neutral",
 				"displayName": "On Lit",
@@ -842,10 +872,10 @@
 	],
 	"narrative": {
 		"northStar": "The Signal Board",
-		"overview": "Mira is a board you glance at all day. Most of it is neutral and quiet. One block at the top of Home lights up when something needs you, and you can read it from across the room.\n\nColour is the signal, so it is spent only where it means something. Orange waits for you, blue runs, green passed or merged, red failed. When GitHub has not answered, the block loses its colour: a dark lamp is more honest than a wrong one.\n\nThe screens are flat panels on a deeper canvas, with rounded corners, a few big numbers and short text. They follow the Mac's light or dark theme. World is the one exception: a dark, steel, 3D room where light and gloss are allowed.\n\nMira is never a dashboard of equal cards. Each screen says what comes first, by size, order and one lit block.",
+		"overview": "Mira is a board you glance at all day. Most of it is neutral and quiet. One block at the top of Home lights up when something needs you, and you can read it from across the room.\n\nColour is the signal, so it is spent only where it means something. Orange waits for you, blue runs, green passed or merged, red failed, purple was sent back. When GitHub has not answered, the block loses its colour: a dark lamp is more honest than a wrong one.\n\nThe screens are flat panels on a deeper canvas, with rounded corners, a few big numbers and short text. They follow the Mac's light or dark theme. World is the one exception: a dark, steel, 3D room where light and gloss are allowed.\n\nMira is never a dashboard of equal cards. Each screen says what comes first, by size, order and one lit block.",
 		"keyCharacteristics": [
 			"One lit block answers first; everything else stays quiet.",
-			"Four signal colours, each with one meaning, and always with an icon or words.",
+			"Five signal colours, each with one meaning, and always with an icon or words.",
 			"Flat panels: tone and a 1px line separate them, never a shadow.",
 			"A small, tight type scale on the Mac's own font, with a few very large figures.",
 			"Light and dark have equal weight. World is always dark."
@@ -903,7 +933,7 @@
 		],
 		"donts": [
 			"Don't build a dashboard of equal cards. If all tiles weigh the same, nothing says what comes first.",
-			"Don't use orange, blue, green or red as decoration, or as a project's colour.",
+			"Don't use orange, blue, green, red or Return Purple as decoration, or as a project's colour.",
 			"Don't use Furnace Orange #ff7a3d as text on a light page. Use its text value, #a83e00.",
 			"Don't show green while GitHub has not answered.",
 			"Don't add shadows, gradients or glass to a panel, a card or a button.",
@@ -914,6 +944,6 @@
 	"designMdFingerprint": {
 		"algorithm": "sha256",
 		"normalization": "lf-v1",
-		"digest": "8b6ff471ef90de2a46332ab19613950f69d985b3960af2f86625e8b9fe5b3244"
+		"digest": "72337f607e9acb75d62423ae9d81cc73d49c00dfc30a6afdf7aeca7f326ba713"
 	}
 }

@@ -95,13 +95,16 @@ describe("the step that explains how a try stands", () => {
 });
 
 it.each([
-	{ stage: "qa", next: "implement", text: "Sent back to implement" },
-	{ stage: "review", next: "qa", text: "Sent back to qa" },
-	{ stage: "qa", next: "review", text: "Passed to review" },
-])("says $text for work that goes from $stage to $next", ({ stage, next, text }) => {
+	{ stage: "qa", next: "implement", tone: "back", text: "Sent back to implement" },
+	{ stage: "review", next: "qa", tone: "back", text: "Sent back to qa" },
+	{ stage: "qa", next: "review", tone: "ok", text: "Passed to review" },
+])("says $text for work that goes from $stage to $next", ({ stage, next, tone, text }) => {
 	const shown = passed(stage, 0, 1, 1, next);
 
-	expect(outcomeOf(shown, aTry({ blueprint: withQa, steps: [shown] })).text).toBe(text);
+	expect(outcomeOf(shown, aTry({ blueprint: withQa, steps: [shown] }))).toMatchObject({
+		text,
+		tone,
+	});
 });
 
 it.each(["triage", "architect", "qa"])(
@@ -109,9 +112,10 @@ it.each(["triage", "architect", "qa"])(
 	(stage) => {
 		const asks = passed(stage, 0, 1, 0.25, "end");
 
-		expect(outcomeOf(asks, aTry({ state: "needs_info", steps: [asks] })).text).toBe(
-			"Needs an answer from you",
-		);
+		expect(outcomeOf(asks, aTry({ state: "needs_info", steps: [asks] }))).toMatchObject({
+			text: "Needs an answer from you",
+			tone: "warn",
+		});
 	},
 );
 

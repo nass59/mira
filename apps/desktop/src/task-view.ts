@@ -160,7 +160,7 @@ export function describe({ tool, summary }: Action): { label: string; detail: st
 	return { label: VERBS[tool] ?? tool, detail: summary };
 }
 
-export type Outcome = { text: string; tone: "work" | "warn" | "bad" | "ok"; icon: Icon };
+export type Outcome = { text: string; tone: "work" | "warn" | "bad" | "ok" | "back"; icon: Icon };
 
 // Where a step led, in words.
 export function outcomeOf(step: Step, aTry: Try): Outcome {
@@ -177,7 +177,7 @@ export function outcomeOf(step: Step, aTry: Try): Outcome {
 	if (isSentBack(step, aTry)) {
 		const text = `Sent back to ${stageName(step.next).toLowerCase()}`;
 
-		return { text, tone: "warn", icon: "handed_back" };
+		return { text, tone: "back", icon: "handed_back" };
 	}
 
 	if (step.next === "end" && step === aTry.steps.at(-1) && aTry.splitInto.length > 0) {

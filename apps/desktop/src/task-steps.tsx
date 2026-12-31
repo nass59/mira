@@ -112,6 +112,7 @@ const FILLS: Record<Outcome["tone"], string> = {
 	warn: "bg-you",
 	ok: "bg-ok-fill",
 	bad: "bg-bad",
+	back: "bg-back",
 };
 
 // Nobody knows how long a step to come will take, so each gets the width of a short one.
