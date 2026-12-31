@@ -37,6 +37,8 @@
 	--color-raised: var(--raised);
 	--color-panel: var(--ui-background);
 	--color-hover: var(--ui-muted);
+	--color-wait: var(--wait);
+	--color-floor: #01040e;
 	--color-line: var(--ui-border);
 	--color-ink: var(--ui-foreground);
 	--color-soft: var(--ui-muted-foreground);
@@ -89,6 +91,8 @@
 	--ui-ring: light-dark(#1d5fd1, #7db7ff);
 	--ui-radius: 10px;
 	--ui-font-size: 14px;
+	/* What is still to come, on any surface. Not a hover, which is meant to be faint. */
+	--wait: light-dark(rgb(23 22 26 / 0.15), rgb(245 245 246 / 0.17));
 	--hatch: repeating-linear-gradient(
 		135deg,
 		light-dark(#d2cec7, #3b3b41) 0 1.5px,

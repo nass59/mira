@@ -43,8 +43,9 @@ type Props = {
 
 export const WORLD = "grid flex-1 grid-rows-[auto_minmax(340px,1fr)_auto] gap-3.5";
 export const WORLD_TOP = "flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1";
+// The scene's own dark, as it comes out of its light, so the picture does not change colour once it is drawn.
 export const PICTURE =
-	"relative overflow-hidden rounded-lg border border-line bg-[#14161b] text-ink always-dark";
+	"relative overflow-hidden rounded-lg border border-line bg-floor text-ink always-dark";
 
 // The factory as a dark floor, with a steel machine for each project (ADR-0026).
 export function World({

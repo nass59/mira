@@ -324,19 +324,21 @@ it.each(["home", "world", "history"])(
 	15_000,
 );
 
-// Where each part of the sidebar and of the screen starts, and how tall Home's block is.
+// Where each part of the sidebar and of the screen starts, and how tall Home's block and World's picture are.
 const placesOf = (page: Page) =>
 	page.evaluate(() => {
 		const list = document.querySelector('[aria-label="Tasks"]');
 		const parts = [
-			...document.querySelectorAll("aside > *, [data-full], [data-full] > *:not(ul, [data-later])"),
+			...document.querySelectorAll(
+				"aside > *, .always-dark, [data-full], [data-full] > *:not(ul, [data-later])",
+			),
 			...[list?.querySelector("header"), list?.querySelector("li")].filter((part) => part != null),
 		];
 
 		return parts.map((part) => {
 			const { x, y, height } = part.getBoundingClientRect();
 
-			return { x, y, height: part.matches("header") ? height : null };
+			return { x, y, height: part.matches("header, .always-dark") ? Math.round(height) : null };
 		});
 	});
 
