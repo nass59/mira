@@ -91,7 +91,7 @@ type Props = { of: Icon; tone?: Tone | undefined; isSolid?: boolean };
 export function StateIcon({ of, tone, isSolid = false }: Props) {
 	return (
 		<span
-			className={`grid size-6.5 place-items-center rounded-sm ${isSolid ? "row-span-2 row-start-1 bg-you text-on-you" : `bg-hover group-aria-[current]:bg-page ${tone === undefined ? "text-soft" : TONES[tone]}`}`}
+			className={`grid size-6.5 flex-none place-items-center rounded-sm ${isSolid ? "row-span-2 row-start-1 bg-you text-on-you" : `bg-hover group-aria-[current]:bg-page ${tone === undefined ? "text-soft" : TONES[tone]}`}`}
 			data-solid={isSolid}
 			aria-hidden="true"
 		>

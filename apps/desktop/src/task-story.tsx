@@ -245,16 +245,19 @@ type PageTopProps = ComponentProps<typeof MainLink> & {
 
 export function PageTop({ children, snooze, previews, ...link }: PageTopProps) {
 	return (
-		<header className="flex items-start justify-between gap-6">
-			<div className="grid min-w-0 gap-2">{children}</div>
-			<div className="grid max-w-1/2 flex-none justify-items-end gap-2 text-end wrap-anywhere">
-				<div className="flex flex-wrap items-start justify-end gap-2">
-					{snooze}
-					<MainLink {...link} />
+		// Beside a narrow title the buttons would squeeze it, so there they go below it.
+		<div className="@container">
+			<header className="flex items-start justify-between gap-6 @max-[430px]:flex-col @max-[430px]:gap-4">
+				<div className="grid min-w-0 gap-2">{children}</div>
+				<div className="grid max-w-1/2 flex-none justify-items-end gap-2 text-end wrap-anywhere @max-[430px]:max-w-full @max-[430px]:justify-items-start @max-[430px]:text-start">
+					<div className="flex flex-wrap items-start justify-end gap-2 @max-[430px]:justify-start">
+						{snooze}
+						<MainLink {...link} />
+					</div>
+					{previews}
 				</div>
-				{previews}
-			</div>
-		</header>
+			</header>
+		</div>
 	);
 }
 

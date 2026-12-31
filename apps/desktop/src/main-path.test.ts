@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Page } from "playwright-core";
+import type { Locator, Page } from "playwright-core";
 import { afterAll, beforeAll, expect, it } from "vite-plus/test";
 import { startTestWindow, type TestWindow } from "./test-window.ts";
 
@@ -577,19 +577,44 @@ it("gives every line number of a diff a target of 24px", async () => {
 }, 15_000);
 
 it("turns World without a drag", async () => {
-	const page = await mira.open({ reducedMotion: "reduce" });
+	// Small, as a computer without a graphics card, such as CI's, takes seconds for each picture.
+	const page = await mira.open({
+		reducedMotion: "reduce",
+		viewport: { width: 800, height: 560 },
+	});
 	const label = page.locator('main [data-place="acme/shop "]');
 	const place = () => label.evaluate((one) => one.style.transform);
+	const drawn = { timeout: 15_000 };
 
 	await page.getByRole("navigation", { name: "Screens" }).getByText("World").click();
-	await expect.poll(place).toMatch(/^translate/);
+	await expect.poll(place, drawn).toMatch(/^translate/);
 
 	const before = await place();
 
-	await page.getByRole("button", { name: "Turn left" }).click();
-	await expect.poll(place).not.toBe(before);
-	await page.getByRole("button", { name: "Turn right" }).click();
-	await expect.poll(place).toBe(before);
+	await page.getByRole("button", { name: "Turn left" }).click(drawn);
+	await expect.poll(place, drawn).not.toBe(before);
+	await page.getByRole("button", { name: "Turn right" }).click(drawn);
+	await expect.poll(place, drawn).toBe(before);
+}, 60_000);
+
+it("puts the buttons of a pull request below its title when there is no room beside it", async () => {
+	const page = await mira.open({ viewport: { width: 1360, height: 800 } });
+	const task = page.getByRole("region", { name: "Opened task" });
+	const boxOf = async (part: Locator) => {
+		const box = await part.boundingBox();
+
+		return { top: box?.y ?? Number.NaN, bottom: (box?.y ?? Number.NaN) + (box?.height ?? 0) };
+	};
+
+	const title = task.getByRole("heading", { name: "Sort notes" });
+	const snooze = task.getByRole("button", { name: /^Snooze/ });
+
+	await page.getByRole("button", { name: "Sort notes" }).click();
+	expect((await boxOf(snooze)).top).toBeLessThan((await boxOf(title)).bottom);
+
+	// The first window at 200%.
+	await page.setViewportSize({ width: 680, height: 400 });
+	expect((await boxOf(snooze)).top).toBeGreaterThanOrEqual((await boxOf(title)).bottom);
 }, 15_000);
 
 function writeFactoryLogs(): void {
