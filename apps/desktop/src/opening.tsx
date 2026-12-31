@@ -134,7 +134,7 @@ function HomeToCome() {
 function HistoryToCome() {
 	return (
 		<>
-			<h1 className="px-2.5 pt-3 pb-3.5 text-2xl font-semibold tracking-[-0.02em]">History</h1>
+			<h1 className="px-2.5 pt-3 pb-3.5">History</h1>
 			<ul>
 				{["Costs", "Results"].map((name) => (
 					<li key={name} className={`${ROW} py-1.25`}>

@@ -36,9 +36,9 @@ colors:
   line-dark: "#29292d"
   ink: "#17161a"
   ink-dark: "#f5f5f6"
-  soft: "#6a6770"
+  soft: "#66636c"
   soft-dark: "#96969e"
-  project-1: "#7a63ea"
+  project-1: "#806aec"
   project-1-dark: "#9184f7"
   project-2: "#1597a8"
   project-2-dark: "#24a3b5"
@@ -233,7 +233,7 @@ Warm, near-grey neutrals carry the screen, and four factory colours carry the si
 | Hover (`hover`) | #f0eeea / #232327 | The opened row, quiet buttons, icon tiles and loading bars |
 | Line (`line`) | #e3e0db / #29292d | 1px borders and dividers |
 | Ink (`ink`) | #17161a / #f5f5f6 | Main text |
-| Soft (`soft`) | #6a6770 / #96969e | Second-level text and resting icons |
+| Soft (`soft`) | #66636c / #96969e | Second-level text and resting icons |
 | On lit (`on-you`) | #180b04 in both | Text and icons on an orange, green or project fill |
 
 **Hatch** (`bg-hatch`), thin diagonal lines, stands for what is not known or not used yet: the rest of a limit, a step to come, an unsure block.
@@ -261,14 +261,12 @@ One family, so Mira feels like part of the Mac. Size and weight do the work: a d
 
 - **Figure** (500, 54px, 1.1, -0.04em): the one number that a view is about, such as how many things need you, or what 14 days cost. On the lit block its line height is 1.
 - **Stat** (500, 32px, 1.2, -0.03em): the number of a card or a result.
-- **Headline** (600, 24px, 1.2, -0.02em): a task's title, and the title of History. On the lit block its line height is 1.25.
+- **Headline** (600, 24px, 1.2, -0.02em): a task's title, and the title of a screen, such as History or World. An `h1` without its own style has this look, with a line height of 1.25, as on the lit block.
 - **Title** (600, 17px, -0.01em): the lead line of a report, and the name Mira.
 - **Report** (400, 15.5px, 1.6): what an agent wrote, at most 76 characters wide.
 - **Body** (400, 14px, 1.45): the default. A name in a row or a step is 550, a section's heading 600 or 650.
 - **Label** (500, 13px): group headings, filters and second lines. As plain second-level text it is 400.
 - **Caption** (400, 12.5px): ages, amounts and chart axes. Code uses the same size in mono.
-
-An `h1` without its own style is 22px and 700, as on World.
 
 ### Named Rules
 
