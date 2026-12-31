@@ -24,7 +24,7 @@ type Props = {
 	wait: string | null;
 	// Goes beside the button that merges. As below, the same element each time.
 	close?: ReactNode;
-	// Goes between the buttons and the changes. Give it the same element each time, or all is drawn again.
+	// Goes between the buttons and the changes, with what else you check before you press one. Give it the same element each time, or all is drawn again.
 	between?: ReactNode;
 };
 
@@ -52,7 +52,7 @@ function Asked({ core, project, pullRequest, isReady, wait, close, between }: As
 
 	return (
 		<>
-			<div className="flex flex-wrap items-start gap-2.5 empty:hidden">
+			<div className="mb-2 flex flex-wrap items-start gap-2.5 empty:hidden">
 				{changes === undefined ? null : (
 					<Merge
 						core={core}
@@ -211,6 +211,9 @@ function sizeOf({ files }: NewChanges) {
 
 const newCommits = ({ commitCount }: NewChanges) =>
 	commitCount === 1 ? "1 new commit, " : `${commitCount} new commits, `;
+
+// One pull request: the buttons that decide, then a row for each thing to look at first. Closer than two sections.
+export const REVIEW = "grid grid-cols-1 gap-1.5 empty:hidden";
 
 export const SUMMARY =
 	"flex items-baseline gap-3 rounded-md px-2 py-1.75 before:w-2 before:flex-none before:text-soft before:content-['›'] hover:bg-hover [details[open]>&]:before:rotate-90";

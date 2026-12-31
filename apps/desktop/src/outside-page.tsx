@@ -2,7 +2,7 @@ import type { OutsideWork } from "@mira/contract/api";
 import type { Handshake } from "@mira/contract/handshake";
 import { useMemo } from "react";
 import type { Announced } from "./alerts.ts";
-import { Changes } from "./changes.tsx";
+import { Changes, REVIEW } from "./changes.tsx";
 import { Checks } from "./checks.tsx";
 import { Close } from "./close.tsx";
 import { Description } from "./description.tsx";
@@ -30,17 +30,18 @@ type Props = {
 };
 
 export function OutsidePage({ core, work, colour = "project-other", now, onNext }: Props) {
-	const { project, pullRequest, title, issues, since } = work;
+	const { project, pullRequest, title, issues, since, state } = work;
 	const { label, tone, icon } = standingOf(work);
 	// The clock ticks, and the changes below it may hold thousands of rows.
 	const between = useMemo(
 		() => (
 			<>
+				<Checks core={core} project={project} pullRequest={pullRequest} state={state} />
 				<Description core={core} project={project} pullRequest={pullRequest} />
 				<Reviews core={core} project={project} pullRequest={pullRequest} />
 			</>
 		),
-		[core, project, pullRequest],
+		[core, project, pullRequest, state],
 	);
 
 	const close = useMemo(
@@ -95,16 +96,17 @@ export function OutsidePage({ core, work, colour = "project-other", now, onNext 
 			<p className="text-soft">
 				You opened it without the factory, so Mira has no steps or cost for it.
 			</p>
-			<Checks core={core} project={project} pullRequest={pullRequest} state={work.state} />
-			<Changes
-				core={core}
-				project={project}
-				pullRequest={pullRequest}
-				isReady={work.state === "review"}
-				wait={waitOf(work.state)}
-				close={close}
-				between={between}
-			/>
+			<div className={REVIEW}>
+				<Changes
+					core={core}
+					project={project}
+					pullRequest={pullRequest}
+					isReady={state === "review"}
+					wait={waitOf(state)}
+					close={close}
+					between={between}
+				/>
+			</div>
 		</article>
 	);
 }

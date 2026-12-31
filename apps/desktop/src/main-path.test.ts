@@ -406,8 +406,8 @@ it("keeps Merge next to the checks, above the description", async () => {
 
 	const tops = await Promise.all(
 		[
-			opened.getByLabel("Checks"),
 			opened.getByRole("button", { name: "Merge" }),
+			opened.getByLabel("Checks"),
 			opened.getByLabel("Description"),
 			opened.getByLabel("Reviews"),
 			opened.getByLabel("Changes"),
@@ -612,7 +612,11 @@ it("puts the buttons of a pull request below its title when there is no room bes
 	const boxOf = async (part: Locator) => {
 		const box = await part.boundingBox();
 
-		return { top: box?.y ?? Number.NaN, bottom: (box?.y ?? Number.NaN) + (box?.height ?? 0) };
+		return {
+			top: box?.y ?? Number.NaN,
+			bottom: (box?.y ?? Number.NaN) + (box?.height ?? 0),
+			height: box?.height,
+		};
 	};
 
 	const title = task.getByRole("heading", { name: "Sort notes" });
@@ -620,10 +624,49 @@ it("puts the buttons of a pull request below its title when there is no room bes
 
 	await page.getByRole("button", { name: "Sort notes" }).click();
 	expect((await boxOf(snooze)).top).toBeLessThan((await boxOf(title)).bottom);
+	expect((await boxOf(task.locator("[data-main-link]"))).height).toBe(36);
+	expect((await boxOf(snooze)).height).toBe(36);
 
 	// The first window at 200%.
 	await page.setViewportSize({ width: 680, height: 400 });
 	expect((await boxOf(snooze)).top).toBeGreaterThanOrEqual((await boxOf(title)).bottom);
+}, 15_000);
+
+it("gives each task in World a line for its title in the smallest window", async () => {
+	const page = await mira.open({ viewport: { width: 800, height: 560 } });
+
+	// The rows are there without the picture, which freezes the page on CI: it has no graphics card.
+	await page.evaluate(() => {
+		HTMLCanvasElement.prototype.getContext = () => null;
+	});
+	await page.getByRole("navigation", { name: "Screens" }).getByText("World").click();
+
+	const row = page.getByRole("list", { name: "Tasks on the machines" }).getByRole("listitem");
+	const title = row.first().getByRole("button");
+
+	await title.waitFor();
+
+	const stage = await row.first().locator("span").first().boundingBox();
+	const line = await title.boundingBox();
+
+	expect(line?.x).toBe(stage?.x);
+	expect(line?.y).toBeGreaterThan(stage?.y ?? Number.NaN);
+}, 15_000);
+
+it("gives the bar of every day the same width in a narrow pane", async () => {
+	const page = await mira.open({ viewport: { width: 1081, height: 720 } });
+
+	await page.getByRole("navigation", { name: "Screens" }).getByText("History").click();
+
+	const bars = page.getByRole("region", { name: "By day" }).locator("ol [role=img] > :first-child");
+
+	await bars.first().waitFor({ state: "attached" });
+
+	const widths = await bars.evaluateAll((all) =>
+		all.map((bar) => bar.getBoundingClientRect().width),
+	);
+
+	expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(1);
 }, 15_000);
 
 function writeFactoryLogs(): void {

@@ -28,7 +28,7 @@ type MainLinkProps = { project: string; action: MainAction };
 export function MainLink({ project, action: { label, path, isYours } }: MainLinkProps) {
 	return (
 		<a
-			className="flex-none rounded-full bg-hover px-4.5 py-2.25 font-semibold text-ink no-underline inset-ring inset-ring-line hover:bg-panel data-[yours=true]:bg-you data-[yours=true]:text-on-you data-[yours=true]:inset-ring-0 data-[yours=true]:hover:bg-[color-mix(in_oklab,var(--you),white_14%)]"
+			className="flex-none rounded-full bg-hover px-4.5 py-2 leading-5 font-semibold text-ink no-underline inset-ring inset-ring-line hover:bg-panel data-[yours=true]:bg-you data-[yours=true]:text-on-you data-[yours=true]:inset-ring-0 data-[yours=true]:hover:bg-[color-mix(in_oklab,var(--you),white_14%)]"
 			data-main-link
 			data-yours={isYours}
 			href={`https://github.com/${project}/${path}`}

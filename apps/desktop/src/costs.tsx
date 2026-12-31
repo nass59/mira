@@ -120,7 +120,7 @@ function Column({ day: { day, total, parts }, top, colours, now, isLate }: Colum
 				role="img"
 				// Its details show on focus, as on hover.
 				tabIndex={0}
-				className="group relative grid justify-items-center gap-1 rounded-sm hover:bg-hover"
+				className="group relative grid grid-cols-1 justify-items-center gap-1 rounded-sm hover:bg-hover"
 				aria-label={[`${name}: ${amountText(total)}`, ...spoken].join(", ")}
 			>
 				<div className="flex h-55 w-[min(24px,70%)] flex-col-reverse gap-0.5">
@@ -138,7 +138,7 @@ function Column({ day: { day, total, parts }, top, colours, now, isLate }: Colum
 							/>
 						))}
 				</div>
-				<span className="text-xs whitespace-nowrap">
+				<span className="justify-self-center-safe text-xs whitespace-nowrap">
 					{isSameDay(day, now) ? "Today" : new Date(day).getDate()}
 				</span>
 				<div
