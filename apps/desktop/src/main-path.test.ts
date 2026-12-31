@@ -635,6 +635,10 @@ it("puts the buttons of a pull request below its title when there is no room bes
 it("gives each task in World a line for its title in the smallest window", async () => {
 	const page = await mira.open({ viewport: { width: 800, height: 560 } });
 
+	// The rows are there without the picture, which freezes the page on CI: it has no graphics card.
+	await page.evaluate(() => {
+		HTMLCanvasElement.prototype.getContext = () => null;
+	});
 	await page.getByRole("navigation", { name: "Screens" }).getByText("World").click();
 
 	const row = page.getByRole("list", { name: "Tasks on the machines" }).getByRole("listitem");
