@@ -285,11 +285,11 @@ The window is a 240px sidebar and the content, with 8px between panels and to th
 - **Below 1081px** (the one breakpoint, `wide`), a single pane shows either the list or the task, with "Back to the list".
 - **Below 720px of height** (`short`), the sidebar has 12px between its parts and today's card has no bars, so the projects keep their rows. Below 500px the whole sidebar scrolls.
 - **⌘+ and ⌘−** make the whole page larger or smaller, which leaves it fewer pixels. At 200% the first window is 680 by 400px, and every screen must still work there.
-- **An opened task's buttons** are at the right of its title. Where the task has less than 430px, they go below it.
+- **An opened task's buttons** are at the right of its title. Where the task has less than 520px, they go below it.
 - **Reading width:** a task, a project page and the costs sit in a centred column of at most 780px.
-- **World** fills its panel: a title, the picture (at least 340px tall), then the rows.
+- **World** fills its panel: a title, the picture (at least 340px tall), then the rows. Where the rows have less than 600px, a task's title goes on a line of its own.
 
-Spacing is in steps of 4px, with halves and quarters for optical fit. A page has 24px above, 28px at the sides and 32px below. Blocks in a page are 14px apart, and the sections of a task 28px.
+Spacing is in steps of 4px, with halves and quarters for optical fit. A page has 24px above, 28px at the sides and 32px below. Blocks in a page are 14px apart, and the sections of a task 28px. What you review of a pull request is one section: Merge and Close, then 14px below them a row each for its checks, reviews, changes and your request, 6px apart.
 
 Rows are dense on purpose: 26px icon, text, then an age at the right. Text truncates or wraps inside its column (`minmax(0, 1fr)`), so a long title never pushes the age away.
 
@@ -326,7 +326,8 @@ Calm pills that say exactly what they do.
 - **Shape:** fully round, 36px high, 18px at the sides, weight 600.
 - **Your turn:** Furnace Orange fill with nearly black text. It opens the one place on GitHub to go next, and ends with ↗. There is one per task.
 - **Merge:** Go-Lamp Green fill with nearly black text and the merge icon. While GitHub has not said yes, the same button is neutral, so only its colour changes.
-- **Quiet:** `hover` fill with a 1px inset line. Snooze, Cancel and every other action.
+- **Quiet:** `hover` fill with a 1px inset line. Cancel and every other action.
+- **Snooze:** a quiet round button of 36px, like the one it goes beside, with only a moon in `soft`. It is rarely used, so it has no word. The moon is full while the task sleeps, with until when beside it.
 - **Close:** quiet, with a Fault Red icon. The whole button turns red only on hover.
 - **Hover:** a coloured fill gets 14% white. A quiet one goes to `panel`.
 - **Focus:** a 2px ring in `--ui-ring`, 2px outside the button.

@@ -63,7 +63,7 @@ export function Rows({ floor, look, moment, onProject, onStation, onOpen }: Prop
 				</ul>
 			)}
 			{/* As tall with any number of rows, so the picture stays as it is during a replay. */}
-			<div className="h-44 overflow-y-auto rounded-lg border border-line bg-panel">
+			<div className="@container h-44 overflow-y-auto rounded-lg border border-line bg-panel">
 				{crates.length === 0 ? <p className="px-4 py-2 text-soft">No task here</p> : null}
 				<ul aria-label="Tasks on the machines">
 					{crates.map(({ project, crate }) => {
@@ -74,7 +74,7 @@ export function Rows({ floor, look, moment, onProject, onStation, onOpen }: Prop
 						return (
 							<li key={crate.key} className={ROW}>
 								<span className={`text-sm font-semibold ${toneOf(crate)}`}>{placeOf(crate)}</span>
-								<div className="min-w-0">
+								<div className="min-w-0 @max-[600px]:col-span-full @max-[600px]:row-start-2">
 									<button
 										type="button"
 										// Holds the words for a screen reader, which would make the list scroll sideways.
@@ -113,8 +113,9 @@ export function Rows({ floor, look, moment, onProject, onStation, onOpen }: Prop
 const STRIP = "flex flex-wrap gap-1.5";
 const PLACE =
 	"rounded-md border border-line bg-panel px-2.5 py-1 text-start text-sm wrap-anywhere hover:bg-hover aria-pressed:border-work aria-pressed:bg-work-wash";
+// Without room for three columns, the title gets a line of its own.
 const ROW =
-	"grid grid-cols-[128px_minmax(0,1fr)_fit-content(40%)] items-baseline gap-3 border-line px-4 py-2 not-first:border-t";
+	"grid grid-cols-[128px_minmax(0,1fr)_fit-content(40%)] items-baseline gap-3 border-line px-4 py-2 not-first:border-t @max-[600px]:grid-cols-[auto_minmax(0,1fr)] @max-[600px]:gap-y-0.5";
 
 // What runs first, then what waits for you, then what comes next.
 function rankOf({ isGoing, place }: Crate): number {

@@ -6,7 +6,7 @@ import { type ComponentProps, type ReactNode, useEffect, useMemo, useRef, useSta
 import { flushSync } from "react-dom";
 import { Answer } from "./answer.tsx";
 import { AskForChanges, requestKeyOf } from "./ask-for-changes.tsx";
-import { Changes } from "./changes.tsx";
+import { Changes, REVIEW } from "./changes.tsx";
 import { Checks, isOpen } from "./checks.tsx";
 import { Close } from "./close.tsx";
 import { fetchDetail } from "./core-api.ts";
@@ -122,12 +122,18 @@ export function TaskPage({
 	const [details, setDetails] = useState<Details>(new Map());
 	const [failed, setFailed] = useState(false);
 	const { project, latest } = task;
-	const reviewed = isOpen(latest.state) ? latest.pullRequest : null;
+	const { state } = latest;
+	const reviewed = isOpen(state) ? latest.pullRequest : null;
 	// The clock ticks, and the changes below it may hold thousands of rows.
-	const reviews = useMemo(
+	const evidence = useMemo(
 		() =>
-			reviewed === null ? null : <Reviews core={core} project={project} pullRequest={reviewed} />,
-		[core, project, reviewed],
+			reviewed === null ? null : (
+				<>
+					<Checks core={core} project={project} pullRequest={reviewed} state={state} />
+					<Reviews core={core} project={project} pullRequest={reviewed} />
+				</>
+			),
+		[core, project, reviewed, state],
 	);
 
 	const { pullRequest, issue } = latest;
@@ -213,22 +219,18 @@ export function TaskPage({
 				answer={<Answer core={core} aTry={task.latest} />}
 				changes={
 					<NotesContext value={requestKeyOf(task.latest)}>
-						<Checks
-							core={core}
-							project={task.project}
-							pullRequest={task.latest.pullRequest}
-							state={task.latest.state}
-						/>
-						<Changes
-							core={core}
-							project={task.project}
-							pullRequest={task.latest.pullRequest}
-							isReady={task.latest.state === "review" && task.latest.needsYou}
-							wait={waitOf(task.latest.state)}
-							close={close}
-							between={reviews}
-						/>
-						<AskForChanges core={core} aTry={task.latest} />
+						<div className={REVIEW}>
+							<Changes
+								core={core}
+								project={task.project}
+								pullRequest={task.latest.pullRequest}
+								isReady={task.latest.state === "review" && task.latest.needsYou}
+								wait={waitOf(task.latest.state)}
+								close={close}
+								between={evidence}
+							/>
+							<AskForChanges core={core} aTry={task.latest} />
+						</div>
 					</NotesContext>
 				}
 			/>
@@ -251,10 +253,10 @@ export function PageTop({ children, snooze, previews, ...link }: PageTopProps) {
 	return (
 		// Beside a narrow title the buttons would squeeze it, so there they go below it.
 		<div className="@container">
-			<header className="flex items-start justify-between gap-6 @max-[430px]:flex-col @max-[430px]:gap-4">
+			<header className="flex items-start justify-between gap-6 @max-[520px]:flex-col @max-[520px]:gap-4">
 				<div className="grid min-w-0 gap-2">{children}</div>
-				<div className="grid max-w-1/2 flex-none justify-items-end gap-2 text-end wrap-anywhere @max-[430px]:max-w-full @max-[430px]:justify-items-start @max-[430px]:text-start">
-					<div className="flex flex-wrap items-start justify-end gap-2 @max-[430px]:justify-start">
+				<div className="grid max-w-1/2 flex-none justify-items-end gap-2 text-end wrap-anywhere @max-[520px]:max-w-full @max-[520px]:justify-items-start @max-[520px]:text-start">
+					<div className="flex flex-wrap items-center justify-end gap-2 @max-[520px]:justify-start">
 						{snooze}
 						<MainLink {...link} />
 					</div>
