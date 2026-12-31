@@ -77,7 +77,8 @@ export function Diff({ diff, path, readFile }: Props) {
 			ref={box}
 			// Takes the focus when the button that had it goes away.
 			tabIndex={-1}
-			className="overflow-hidden rounded-sm border border-line font-mono text-xs"
+			// Whole pixels, so what you read stays in place when lines open above it.
+			className="overflow-hidden rounded-sm border border-line font-mono text-xs leading-4.5"
 			onKeyDown={moveToLine}
 		>
 			{gaps.map((gap, index) => {
@@ -129,13 +130,16 @@ function Line({ line, pieces, isFirst, onNote }: LineProps) {
 	const { mark, name, look } = LINES[kind];
 
 	return (
-		<div className={`group/line grid grid-cols-[5ch_1ch_minmax(0,1fr)] gap-2 px-2 ${look}`}>
+		// Each cell has the row's air, not the row, so that a number is a target of 24px.
+		<div
+			className={`group/line grid grid-cols-[5ch_1ch_minmax(0,1fr)] gap-2 px-2 *:py-0.75 ${look}`}
+		>
 			{onNote === null || number === null ? (
 				<span className="text-end text-soft select-none">{number}</span>
 			) : (
 				<button
 					type="button"
-					className="h-max min-h-0 rounded-none border-0 bg-transparent p-0 text-end font-[inherit] text-soft select-none group-hover/line:text-work group-hover/line:underline"
+					className="h-max min-h-0 rounded-none border-0 bg-transparent px-0 text-end font-[inherit] text-soft select-none group-hover/line:text-work group-hover/line:underline"
 					aria-label={`Write a note on ${nameOf(line)}`}
 					title="Write a note"
 					tabIndex={isFirst ? 0 : -1}

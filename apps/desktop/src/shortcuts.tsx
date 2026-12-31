@@ -20,6 +20,7 @@ const SHORTCUTS: { keys: string[]; does: string }[] = [
 	{ keys: ["C"], does: "Ask for changes" },
 	{ keys: ["S"], does: "Snooze what is open, or wake it" },
 	{ keys: ["Esc"], does: "Close what is open, or go back to the list in a narrow window" },
+	{ keys: ["⌘+", "⌘−", "⌘0"], does: "Make everything larger, smaller, or its usual size" },
 	{ keys: ["?"], does: "Show these shortcuts" },
 ];
 

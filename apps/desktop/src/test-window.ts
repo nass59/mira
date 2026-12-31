@@ -60,6 +60,8 @@ export type FakeGitHub = {
 
 export type TestWindow = {
 	open(options?: BrowserContextOptions): Promise<Page>;
+	// A page left open goes on drawing World, which slows down every test after it.
+	closePages(): Promise<void>;
 	close(): Promise<void>;
 };
 
@@ -106,6 +108,9 @@ export async function startTestWindow(home: string, github: FakeGitHub): Promise
 				await page.goto(ORIGIN);
 
 				return page;
+			},
+			async closePages() {
+				await Promise.all(browser.contexts().map((context) => context.close()));
 			},
 			close,
 		};

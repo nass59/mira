@@ -71,6 +71,9 @@
 /* What is inside main when Home shows its two panes. */
 @custom-variant panes (&:has(> [data-full="panes"]));
 
+/* A low window, or a larger page in it: the sidebar gives up air and bars, so the projects keep their rows. */
+@custom-variant short (@media (max-height: 719px));
+
 /* ui-sdk's parts read these too. What is always dark needs them again, as each follows the light or
    dark of where it is set. */
 :root,

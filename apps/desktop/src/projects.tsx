@@ -53,8 +53,12 @@ export function Projects({
 	}
 
 	return (
-		// In a short window the projects scroll, so today and the status stay in view.
-		<section ref={section} className="min-h-15 flex-initial overflow-y-auto">
+		// In a short window the projects scroll, so today and the status stay in view. In a very short one there is no room
+		// for that, so the whole sidebar scrolls instead.
+		<section
+			ref={section}
+			className="min-h-24 flex-initial overflow-y-auto [@media(max-height:499px)]:flex-none"
+		>
 			<h2 id="projects" className="px-2.5 pb-1.5 text-sm font-medium text-soft">
 				Projects
 			</h2>

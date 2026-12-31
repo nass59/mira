@@ -1,8 +1,8 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Page } from "playwright-core";
-import { afterAll, beforeAll, expect, it } from "vite-plus/test";
+import type { Locator, Page } from "playwright-core";
+import { afterAll, afterEach, beforeAll, expect, it } from "vite-plus/test";
 import { startTestWindow, type TestWindow } from "./test-window.ts";
 
 const BRANCH = "factory/7-a";
@@ -76,6 +76,8 @@ beforeAll(async () => {
 		readme: `# Notes\n\n<p align="center"><img src="https://example.com/a.png" alt="A shop"></p>\n\n[Docs](docs/a.md)\n\n| Station | Workflow | What it may do |\n|---|---|---|\n| Intake | \`intake.yml\` | ${"Open one issue for each new item. ".repeat(9)} |\n\n${LONG}\n\n\`\`\`\n${LONG}\n\`\`\``,
 	});
 }, 60_000);
+
+afterEach(() => mira?.closePages());
 
 afterAll(async () => {
 	await mira?.close();
@@ -492,6 +494,134 @@ it("sends an issue to the factory from the project's page, with the keyboard alo
 	await issues.getByText("In Up next").waitFor();
 
 	expect(await page.evaluate(() => document.activeElement?.textContent)).toBe("In Up next");
+}, 15_000);
+
+it("keeps the projects and the status in the smallest window, and scrolls to them in a larger page", async () => {
+	const page = await mira.open({ viewport: { width: 800, height: 560 } });
+	const projects = page.getByRole("listbox", { name: "Projects" });
+	const status = page.getByRole("button", { name: /^Factory o/ });
+
+	await projects.getByRole("option", { name: "notes" }).waitFor();
+
+	const placed = await projects.evaluate((list) => {
+		const { bottom } = list.closest("section")!.getBoundingClientRect();
+		const options = [...list.querySelectorAll('[role="option"]')];
+
+		return options.filter((option) => option.getBoundingClientRect().bottom <= bottom).length;
+	});
+
+	expect(placed).toBeGreaterThanOrEqual(3);
+
+	const box = await status.boundingBox();
+
+	expect((box?.y ?? Number.NaN) + (box?.height ?? 0)).toBeLessThanOrEqual(560);
+
+	// The first window at 200%.
+	await page.setViewportSize({ width: 680, height: 400 });
+
+	const cut = await projects.evaluate((list) => {
+		const section = list.closest("section")!;
+
+		return section.scrollHeight - section.clientHeight;
+	});
+
+	expect(cut).toBe(0);
+}, 15_000);
+
+it("changes the list's width with clicks alone, and remembers it", async () => {
+	const page = await mira.open({ viewport: { width: 1360, height: 800 } });
+	const handle = page.getByRole("separator", { name: "Resize the list" });
+	const list = page.getByRole("region", { name: "Tasks" });
+	const width = async () => Math.round((await list.boundingBox())?.width ?? 0);
+
+	await page.getByRole("button", { name: "Sort notes" }).waitFor();
+	expect(await width()).toBe(396);
+
+	await handle.click();
+	await expect.poll(width).toBe(640);
+	await handle.click();
+	await expect.poll(width).toBe(300);
+
+	await handle.click();
+	await expect.poll(width).toBe(396);
+
+	await page.reload();
+	await page.getByRole("button", { name: "Sort notes" }).waitFor();
+	await expect.poll(width).toBe(396);
+
+	// A drag is not a click too.
+	const box = await handle.boundingBox();
+	const x = (box?.x ?? 0) + 4;
+
+	await page.mouse.move(x, 400);
+	await page.mouse.down();
+	await page.mouse.move(x + 100, 400, { steps: 5 });
+	await page.mouse.up();
+	await expect.poll(width).toBe(496);
+}, 15_000);
+
+it("gives every line number of a diff a target of 24px", async () => {
+	const page = await mira.open();
+	const changes = page.getByRole("region", { name: "Opened task" }).getByLabel("Changes");
+
+	await page.getByRole("button", { name: "Sort notes" }).click();
+	await changes.getByText("300 files").click();
+	await changes.getByText("src/2.ts", { exact: true }).click();
+
+	const number = changes.getByRole("button", { name: /^Write a note on/ }).last();
+
+	await number.waitFor();
+
+	const box = await number.boundingBox();
+
+	expect(box?.height).toBeGreaterThanOrEqual(24);
+	expect(box?.width).toBeGreaterThanOrEqual(24);
+}, 15_000);
+
+// Not on CI: without a graphics card, each picture takes it many seconds.
+it.skipIf(process.env["CI"] !== undefined)(
+	"turns World without a drag",
+	async () => {
+		// Small, so a Mac that draws without its graphics card is fast enough too.
+		const page = await mira.open({
+			reducedMotion: "reduce",
+			viewport: { width: 800, height: 560 },
+		});
+		const label = page.locator('main [data-place="acme/shop "]');
+		const place = () => label.evaluate((one) => one.style.transform);
+		const drawn = { timeout: 15_000 };
+
+		await page.getByRole("navigation", { name: "Screens" }).getByText("World").click();
+		await expect.poll(place, drawn).toMatch(/^translate/);
+
+		const before = await place();
+
+		await page.getByRole("button", { name: "Turn left" }).click(drawn);
+		await expect.poll(place, drawn).not.toBe(before);
+		await page.getByRole("button", { name: "Turn right" }).click(drawn);
+		await expect.poll(place, drawn).toBe(before);
+	},
+	60_000,
+);
+
+it("puts the buttons of a pull request below its title when there is no room beside it", async () => {
+	const page = await mira.open({ viewport: { width: 1360, height: 800 } });
+	const task = page.getByRole("region", { name: "Opened task" });
+	const boxOf = async (part: Locator) => {
+		const box = await part.boundingBox();
+
+		return { top: box?.y ?? Number.NaN, bottom: (box?.y ?? Number.NaN) + (box?.height ?? 0) };
+	};
+
+	const title = task.getByRole("heading", { name: "Sort notes" });
+	const snooze = task.getByRole("button", { name: /^Snooze/ });
+
+	await page.getByRole("button", { name: "Sort notes" }).click();
+	expect((await boxOf(snooze)).top).toBeLessThan((await boxOf(title)).bottom);
+
+	// The first window at 200%.
+	await page.setViewportSize({ width: 680, height: 400 });
+	expect((await boxOf(snooze)).top).toBeGreaterThanOrEqual((await boxOf(title)).bottom);
 }, 15_000);
 
 function writeFactoryLogs(): void {

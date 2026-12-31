@@ -67,7 +67,10 @@ export function Sidebar({
 
 	return (
 		// The window's own buttons are above the logo.
-		<aside className="flex flex-col gap-5.5 overflow-y-auto pt-8.5 pl-3" data-tauri-drag-region>
+		<aside
+			className="flex flex-col gap-5.5 overflow-y-auto pt-8.5 pl-3 short:gap-3"
+			data-tauri-drag-region
+		>
 			<div className="flex flex-none items-center" data-tauri-drag-region>
 				<p
 					className="flex flex-1 cursor-default items-center gap-2.5 px-1.5 text-lg font-semibold tracking-[-0.01em] select-none"
@@ -150,7 +153,7 @@ function Waiting({ count }: { count: number }) {
 type TodayProps = Pick<Props, "tries" | "project" | "colours" | "now">;
 
 const CARD =
-	"mt-auto grid flex-none gap-1.5 rounded-xl border border-line bg-page px-3.5 pt-3.25 pb-3.75 text-sm text-soft";
+	"mt-auto grid flex-none gap-1.5 rounded-xl border border-line bg-page px-3.5 pt-3.25 pb-3.75 text-sm text-soft short:py-2.5";
 const CARD_LINE = "flex justify-between whitespace-nowrap";
 const AMOUNT =
 	"flex items-baseline gap-1.5 text-xl leading-[1.2] font-medium tracking-[-0.02em] whitespace-nowrap text-ink data-[close=true]:text-warn";
@@ -164,9 +167,9 @@ function TodayToCome() {
 				<p className={AMOUNT}>
 					<Bar className="w-28" />
 				</p>
-				<div className="mb-1.5 h-2 rounded-[4px] bg-hatch" />
+				<div className="mb-1.5 h-2 rounded-[4px] bg-hatch short:hidden" />
 				<p className={CARD_LINE}>Tries today</p>
-				<div className="h-2 rounded-[3px] bg-hatch" />
+				<div className="h-2 rounded-[3px] bg-hatch short:hidden" />
 			</div>
 			<div className="grid flex-none px-2.5 py-1.5 text-sm" aria-hidden="true">
 				<Bar className="w-20" />
@@ -179,6 +182,7 @@ function TodayToCome() {
 // From here on, a limit is close.
 const CLOSE = 0.8;
 
+// The bars say again what the numbers say, so a short window does without them.
 function Today({ tries, project, colours, now }: TodayProps) {
 	const spent = costOn(tries, now);
 	const limits = dailyLimits(tries, project);
@@ -202,7 +206,7 @@ function Today({ tries, project, colours, now }: TodayProps) {
 				<small className="text-xs font-normal tracking-normal text-soft">of ${limits.usd}</small>
 			</p>
 			<div
-				className="mb-1.5 flex h-2 gap-0.5 overflow-hidden rounded-[4px] bg-hatch"
+				className="mb-1.5 flex h-2 gap-0.5 overflow-hidden rounded-[4px] bg-hatch short:hidden"
 				aria-hidden="true"
 			>
 				{[...colours].map(([name, colour]) => {
@@ -233,7 +237,7 @@ function Today({ tries, project, colours, now }: TodayProps) {
 					{started} of {limits.tries}
 				</span>
 			</p>
-			<div className="flex gap-0.75" aria-hidden="true">
+			<div className="flex gap-0.75 short:hidden" aria-hidden="true">
 				{Array.from({ length: limits.tries }, (_, index) => (
 					<i
 						key={index}

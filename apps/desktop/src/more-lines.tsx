@@ -145,7 +145,7 @@ export function MoreLines({ gap, index, header, more, draw }: Props) {
 		<button
 			key={side}
 			type="button"
-			className="min-h-0 rounded-none border-0 bg-transparent p-0 font-sans text-xs text-work underline"
+			className="min-h-6 rounded-none border-0 bg-transparent p-0 font-sans text-xs text-work underline"
 			aria-disabled={isAsking}
 			onClick={(event) => void show(index, side, count, event.currentTarget)}
 		>
@@ -181,7 +181,7 @@ export function MoreLines({ gap, index, header, more, draw }: Props) {
 		<>
 			{linesOf(gap.first, hidden === undefined ? (gap.last ?? 0) : hidden.first - 1)}
 			{title === undefined && !isEnd && (hidden === undefined || !canShow) ? null : (
-				<div className="flex flex-wrap gap-x-4 bg-panel px-2 py-1 text-soft">
+				<div className="flex flex-wrap items-center gap-x-4 bg-panel px-2 py-px text-soft">
 					{title === undefined ? null : <p className="wrap-anywhere">{title}</p>}
 					{isEnd ? <p className="font-sans">End of the file</p> : null}
 					{hidden === undefined || !canShow ? null : buttons(hidden)}
