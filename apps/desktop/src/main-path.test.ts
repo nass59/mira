@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Locator, Page } from "playwright-core";
-import { afterAll, beforeAll, expect, it } from "vite-plus/test";
+import { afterAll, afterEach, beforeAll, expect, it } from "vite-plus/test";
 import { startTestWindow, type TestWindow } from "./test-window.ts";
 
 const BRANCH = "factory/7-a";
@@ -76,6 +76,8 @@ beforeAll(async () => {
 		readme: `# Notes\n\n<p align="center"><img src="https://example.com/a.png" alt="A shop"></p>\n\n[Docs](docs/a.md)\n\n| Station | Workflow | What it may do |\n|---|---|---|\n| Intake | \`intake.yml\` | ${"Open one issue for each new item. ".repeat(9)} |\n\n${LONG}\n\n\`\`\`\n${LONG}\n\`\`\``,
 	});
 }, 60_000);
+
+afterEach(() => mira?.closePages());
 
 afterAll(async () => {
 	await mira?.close();
